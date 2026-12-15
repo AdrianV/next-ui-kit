@@ -6,10 +6,10 @@ Reference: [w2ui](https://github.com/vitmalina/w2ui) master (2.0 development lin
 
 | w2ui | next-ui component(s) | Status |
 | --- | --- | --- |
-| `w2layout` | `AppShell`/`Layout`, `Pane`, `Splitter` | planned (phase 3) |
-| `w2toolbar` | `Toolbar` | planned (phase 3) |
-| `w2tabs` | `Tabs` | planned (phase 3) |
-| `w2sidebar` | `Sidebar`, `TreeNav` | planned (phase 3) |
+| `w2layout` | `AppShell`/`Layout`, `Pane`, `Splitter` | **done** (responsive sidebar drawer, resizable/collapsible/nested splitter; show/hide and toolbar/tabs per pane by composition) |
+| `w2toolbar` | `Toolbar`, `ToolbarItem` | **done** (items, toggles, menus, separators, spacers, responsive overflow, keyboard focus; item tooltips planned) |
+| `w2tabs` | `Tabs`, `TabItem` | **done** (active/disabled, icons, badges, close callbacks, scrollable strip, keyboard; add/remove/drag planned) |
+| `w2sidebar` | `Sidebar`, `TreeNav`, `TreeNode` | **done** (nested nodes, expand/collapse, selection, keyboard, icons/badges/disabled, search/filter; context menu, expand-all, flat/sort/drag planned) |
 | `w2form` | `Form`, `Field`, `FormState`, `ModelFormState` | **done** (vertical field layout + actions; grid/sections/label-position planned) |
 | `w2field` | `TextField`, `TextArea`, `NumberField`, `MoneyField`, `PercentField`, `DateField`, `TimeField`, `DateTimeField`, `ColorField`, `Select`, `MultiSelect`, `ComboBox`, `RadioGroup`, `Checkbox`, `Toggle`, `Slider`, `FileField`, `HiddenField` | **done** (native date/time inputs; custom calendar popovers and native file picker pending) |
 | `w2grid` | `DataTable<T>`, `DataSource<T>`, `Column<T>`, `Pagination`, `Toolbar` composition | planned (phase 4) |
@@ -79,41 +79,54 @@ Advanced parity slices:
 
 | Feature | Status |
 | --- | --- |
-| resize, collapse, min/max sizes | planned (phase 3) |
-| nested layouts | planned (phase 3) |
-| show/hide/toggle, resize to fit | planned (phase 3) |
-| responsive collapse: sidebar/panel to drawer | planned (phase 3) |
-| toolbar/tabs per pane | planned (phase 3) |
+| resize, collapse, min/max sizes | **done** (`Splitter` drag, arrow/Home/End keys, collapse toggle, ratio min/max) |
+| nested layouts | **done** (nested Splitter fixture) |
+| show/hide/toggle, resize to fit | collapse/expand **done**; conditional rendering by composition; explicit resize-to-fit handle planned |
+| responsive collapse: sidebar/panel to drawer | **done** (`AppShell` sidebar becomes a left Drawer below its breakpoint) |
+| toolbar/tabs per pane | **done** by composition (`Pane` children) |
 
 ## Toolbar (`w2toolbar`)
 
 | Feature | Status |
 | --- | --- |
-| buttons, toggles/checks, icons + labels, disabled | planned |
-| separators, spacers, right-aligned items, custom content | planned |
-| menus/dropdowns | planned |
-| overflow into a menu on narrow containers | planned |
-| keyboard navigation/focus, tooltips | planned |
+| buttons, toggles/checks, icons + labels, disabled | **done** (`Toolbar`/`ToolbarItem`) |
+| separators, spacers, right-aligned items, custom content | **done** (separator/spacer descriptors) |
+| menus/dropdowns | **done** (`ToolbarItemKind.Menu` with `MenuItem`s) |
+| overflow into a menu on narrow containers | **done** (measured container width; overflow "More" menu) |
+| keyboard navigation/focus, tooltips | keyboard/focus **done**; item tooltips planned |
 
 ## Tabs (`w2tabs`)
 
 | Feature | Status |
 | --- | --- |
-| add/remove/active, disabled, scrollable overflow | planned |
-| close buttons, close callback | planned |
-| tooltips, icons | planned |
+| add/remove/active, disabled, scrollable overflow | active/disabled, scrollable strip **done**; add/remove by controlled descriptors |
+| close buttons, close callback | **done** |
+| tooltips, icons | icons/badges **done**; tooltips planned |
 | reorder/drag | planned (later slice) |
 
 ## Sidebar / tree (`w2sidebar`)
 
 | Feature | Status |
 | --- | --- |
-| nested nodes, expand/collapse, expand/collapse all | planned |
-| selection, keyboard navigation | planned |
-| icons/badges, counts, disabled nodes | planned |
-| search/filter, hide/show, lazy children | planned |
+| nested nodes, expand/collapse, expand/collapse all | nested expand/collapse **done**; expand/collapse all planned |
+| selection, keyboard navigation | **done** (Arrow/Home/End/Enter, parent/child navigation) |
+| icons/badges, counts, disabled nodes | **done** |
+| search/filter, hide/show, lazy children | search/filter **done**; lazy children planned |
 | context menu | planned |
 | flat mode, sorting, drag reorder | planned (later slice) |
+
+## Navigation and display components (phase 3 additions)
+
+| Component | Status |
+| --- | --- |
+| `AppShell` (header/sidebar/body, responsive sidebar Drawer) | **done** |
+| `Layout`, `Pane`, `Splitter` | **done** |
+| `MenuBar` (top-level menus, popup menus, arrow-key navigation, Escape focus restore) | **done** |
+| `Breadcrumbs` (links/buttons, current page, separators) | **done** |
+| `Pagination` (prev/next, ellipsis window, current page) | **done** |
+| `Accordion` (multiple open, disabled, keyboard toggle) | **done** |
+| `List` (listbox selection, descriptions/icons/badges, keyboard) | **done** |
+| `VirtualList` (windowed rendering by controlled `start`, keyboard/button paging) | **done**; scroll-offset-driven windowing planned (portable scroll-offset capability) |
 
 ## Popups and overlays (`w2popup`)
 
@@ -172,7 +185,8 @@ Advanced parity slices:
 - Forms: `TextField` (text/password/email/search/tel/url, placeholder, disabled, readonly, invalid, size), `TextArea`, `Checkbox` (controlled + label children), `Toggle` (role=switch).
 - Forms: `Field`, `Form`, `FormState`/`ModelFormState`, `TextField`/`TextArea`/`Checkbox`/`Toggle`, `NumberField`/`MoneyField`/`PercentField`, `DateField`/`TimeField`/`DateTimeField`, `ColorField`, `Select`/`MultiSelect`/`ComboBox`, `RadioGroup`, `Slider`, `FileField`, `HiddenField`; `Locale` format/parse and `Rules` validation (sync/async/cross-field); representative business form fixture.
 - Feedback: `Alert`, `Badge`, `Progress`, `Spinner`, `Skeleton`, `EmptyState`.
+- Layout/navigation: `AppShell`, `Layout`, `Pane`, `Splitter`, `Toolbar`/`ToolbarItem`, `Tabs`/`TabItem`, `Sidebar`/`TreeNav`/`TreeNode`, `MenuBar`/`MenuBarMenu`, `Breadcrumbs`/`BreadcrumbItem`, `Pagination`, `Accordion`/`AccordionItem`, `List`/`ListItem`, `VirtualList`.
 - Overlays: `OverlayController`/`OverlayHost` (confirm/alert/prompt promises, toasts), `Modal`, `Drawer`, `Popover`, `Tooltip`, `Menu`/`MenuItem`, `Dropdown`, `ContextMenu`; focus trap/return focus, Escape/back/backdrop, scroll lock, viewport-clamped anchor and pointer placement.
 - Portable platform capabilities (`portable.Platform`): viewport, element rects, focus/active element, focusable tab order, `scrollIntoView`, resize and focus-within subscriptions, dark/reduced-motion preferences, clipboard, scroll lock and back interception; native uses the Helder document host/App, browser uses the DOM/history.
 - Design tokens: light/dark/system, explicit `data-theme`, `data-density="compact"`, component tokens, z-index tokens.
-- Fixture coverage: native 288 checks and an 1100×900 native `Page`/`SoftCanvas` screenshot; browser 288 checks at 800px and again at a 360×640 mobile emulation (CDP) covering bottom-drawer and form fit, with 1100×900 desktop and 360×640 mobile screenshots; computed styles, controlled interactions, focus/keyboard/Escape/back, scroll lock, overlay promise flows, context menus, anchor flip/shift geometry, clipboard/media/resize, additive classes, deterministic browser CSS, negative compile checks (typed class name, unsupported CSS).
+- Fixture coverage: native 384 checks and an 1100×900 native `Page`/`SoftCanvas` screenshot; browser 375 checks at 800px and 372 at a 360×640 mobile emulation (CDP) covering responsive shell/toolbar overflow/sidebar drawer, bottom-drawer and form fit, with 1100×900 desktop and 360×640 mobile screenshots; computed styles, controlled interactions, focus/keyboard/Escape/back, scroll lock, overlay promise flows, context menus, anchor flip/shift geometry, clipboard/media/resize, additive classes, deterministic browser CSS, negative compile checks (typed class name, unsupported CSS).

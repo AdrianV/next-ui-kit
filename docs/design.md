@@ -12,7 +12,9 @@ One composable UI library for business applications on every target the Coconut 
 - **`nextui.forms`**: `Field`, `Form`, `FormState`/`ModelFormState`, all field controls, validation rules and listbox/combobox interactions. `nextui.util.Locale` is the format/parse/i18n layer.
 - **`nextui.feedback`**: `Alert`, `Badge`, `Progress`, `Spinner`, `Skeleton`, `EmptyState`.
 - **`nextui.overlays`**: app-owned `OverlayController`/`OverlayHost` (confirm/alert/prompt promises, toasts), declarative `Modal`/`Drawer`, anchored `Popover`/`Dropdown`/`Tooltip`, `Menu` and `ContextMenu`. Focus traps, focus return, Escape/back/backdrop dismissal, scroll lock and viewport-clamped flip/shift/pointer positioning are built in.
-- **Later phases**: `nextui.nav` and `nextui.data` as laid out in `plans/004-nextui-business-kit.md`; schema-driven form generation and custom calendar popovers remain later work.
+- **`nextui.layout`**: `AppShell` (responsive sidebar Drawer), `Layout`, `Pane`, `Splitter` (drag/keyboard, collapse, nested).
+- **`nextui.nav`**: `Toolbar`, `Tabs`, `Sidebar`/`TreeNav`, `MenuBar`, `Breadcrumbs`, `Pagination`, `Accordion`, `List`, `VirtualList`.
+- **Later phases**: `nextui.data` as laid out in `plans/004-nextui-business-kit.md`; schema-driven form generation, custom calendar popovers, scroll-driven virtual lists and 768/1280px responsive hardening remain later work.
 
 ## API conventions
 
