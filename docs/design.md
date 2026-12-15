@@ -36,4 +36,4 @@ One composable UI library for business applications on every target the Coconut 
 - Shared fixture views (`tests/kit/shared`) render the same tree on both backends.
 - Native assertions use Helder DOM and `CssCascade` computed styles; browser assertions use DOM APIs and `getComputedStyle`.
 - `check-kit` also verifies deterministic browser CSS and compile-time failures (misspelt typed class names, unsupported CSS with source locations).
-- Per-backend screenshots are kept when possible; native visual capture currently records the known Coconut-mount/SoftCanvas limitation.
+- Per-backend screenshots are kept for visual comparison: native `Page` + `SoftCanvas` capture at 1100×900 matches the browser desktop screenshot, plus a 360×640 browser mobile capture.
