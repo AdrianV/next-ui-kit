@@ -7,6 +7,7 @@ The design is informed by [w2ui](https://github.com/vitmalina/w2ui)'s feature se
 ## Components
 
 - **Primitives**: `Box`, `Stack`, `Surface`, `Card` (named `header`/`body`/`footer` slots), `Text`, `Heading`, `Icon`, `Divider`, `Spacer`, `ScrollArea`, `Button`, `IconButton`, `Link`.
+- **Data**: `Column<T>`, `DataSource<T>`, `DataTable<T>`, `GridState` — typed columns with formatters/renderers, sort/search/filter operators, paging, selection, inline editing/change tracking, cell range/copy/paste, CSV export, state save/restore, column layout, row detail and row reorder, plus remote loader contract with stale-response protection.
 - **Layout**: `AppShell` (responsive sidebar drawer), `Layout`, `Pane`, `Splitter` (drag/keyboard resize, collapse, nested).
 - **Navigation**: `Toolbar`, `Tabs`, `Sidebar`, `TreeNav`, `MenuBar`, `Breadcrumbs`, `Pagination`, `Accordion`, `List`, `VirtualList`.
 - **Forms**: `Field`, `Form`, `FormState`/`ModelFormState`, `TextField`, `TextArea`, `Checkbox`, `Toggle`, `NumberField`, `MoneyField`, `PercentField`, `DateField`, `TimeField`, `DateTimeField`, `ColorField`, `Select`, `MultiSelect`, `ComboBox`, `RadioGroup`, `Slider`, `FileField`, `HiddenField`; `Locale` format/parse and `Rules` validation (sync/async/cross-field).
@@ -63,7 +64,23 @@ The cross-backend fixture lives in the next-ui workspace:
 node tests/scripts/check-kit.mjs
 ```
 
-It builds the shared fixture for native and browser: 384 native checks and 375 browser checks at 800px, run again under a 360×640 mobile emulation (Chrome DevTools Protocol, 372 checks) covering responsive shell, toolbar overflow, sidebar drawer, bottom-drawer and form fit. It asserts DOM structure, ARIA/state attributes, controlled input behavior, computed styles, tokens/themes/density, platform capabilities, feedback components, focus traps/return focus, Escape/back/backdrop dismissal, scroll lock, controller-driven confirm/alert/prompt flows, toasts, context menus, media/clipboard/resize, anchored popup flip/shift placement, locale format/parse, form validation (sync/async/cross-field), field controls, dirty/reset/submit, focus-first-error, coconut.data model binding, shell/layout/splitter, toolbar overflow/menus, tabs, tree navigation/filtering, menubar, breadcrumbs, pagination, accordion, list and virtual-list windows. It also checks deterministic browser CSS and compiles negative fixtures (misspelt class name, unsupported CSS with source location). Reports and screenshots are written under `bin/kit/`: native `native/screenshot.png` (1100×900, captured by painting the shared fixture through Helder `Page` + `SoftCanvas`), browser `browser/screenshot.png` (1100×900, CDP device metrics) and `browser/mobile.png` (360×640). Native style checks use Helder's computed-style cascade while interaction/geometry tests run against a native Helder `Page`.
+It builds the shared fixture for native and browser: 462 native checks and 453 browser checks at 800px, run again under a 360×640 mobile emulation (Chrome DevTools Protocol, 450 checks) covering responsive shell, toolbar overflow, sidebar drawer, grid fit, bottom-drawer and form fit. It asserts DOM structure, ARIA/state attributes, controlled input behavior, computed styles, tokens/themes/density, platform capabilities, feedback components, focus traps/return focus, Escape/back/backdrop dismissal, scroll lock, controller-driven confirm/alert/prompt flows, toasts, context menus, media/clipboard/resize, anchored popup flip/shift placement, locale format/parse, form validation (sync/async/cross-field), field controls, dirty/reset/submit, focus-first-error, coconut.data model binding, shell/layout/splitter, toolbar overflow/menus, tabs, tree navigation/filtering, menubar, breadcrumbs, pagination, accordion, list and virtual-list windows, plus data-grid sorting/filtering/operators/paging/selection/editing/cell range/copy/paste/columns/state/CSV/row-detail/1,200-row paging/remote loader contract. It also checks deterministic browser CSS and compiles negative fixtures (misspelt class name, unsupported CSS with source location). Reports and screenshots are written under `bin/kit/`: native `native/screenshot.png` (1100×900, captured by painting the shared fixture through Helder `Page` + `SoftCanvas`), browser `browser/screenshot.png` (1100×900, CDP device metrics) and `browser/mobile.png` (360×640). Native style checks use Helder's computed-style cascade while interaction/geometry tests run against a native Helder `Page`.
+
+### Data grid
+
+`DataSource<T>` owns the local/remote pipeline and table state; `DataTable<T>` renders it:
+
+```haxe
+final columns = [
+  new Column("id", "Order", (row:OrderRow) -> row.id, 90),
+  new Column("amount", "Amount", (row:OrderRow) -> row.amount, 120)
+];
+columns[1].formatter = (value, row) -> Locale.English.formatMoney(cast value, null, 2);
+final source = new DataSource(rows, columns, {rowKey: row -> row.id, pageSize: 20});
+// <DataTable id="orders" source={source} selectionMode={SelectionMode.Multiple} editable={true} />
+```
+
+`Column` supports formatter/renderer, width/align, sortable/filterable/editable, frozen, filter operators and summary footer cells. `DataSource` supports single/multi sort, quick search, per-column filters with cycling operators, paging, single/multiple/checkbox selection, inline edits with `getChanges`/cancel/clear, cell and range selection, row-detail expansion, column show/hide/resize/reorder, row reorder, `GridState` save/restore and CSV export. Passing a `loader` option switches to remote mode with request sequence stale-protection, loading and error state. `DataTable` adds keyboard cell navigation (arrows/Home/End, Enter/F2 edit), Ctrl/Cmd+C/V copy/paste and a 1,200-row paged fixture. Column groups, tree/group rows and scroll-driven virtualization remain planned slices.
 
 ### Layout and navigation
 

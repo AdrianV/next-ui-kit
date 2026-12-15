@@ -12,7 +12,7 @@ Reference: [w2ui](https://github.com/vitmalina/w2ui) master (2.0 development lin
 | `w2sidebar` | `Sidebar`, `TreeNav`, `TreeNode` | **done** (nested nodes, expand/collapse, selection, keyboard, icons/badges/disabled, search/filter; context menu, expand-all, flat/sort/drag planned) |
 | `w2form` | `Form`, `Field`, `FormState`, `ModelFormState` | **done** (vertical field layout + actions; grid/sections/label-position planned) |
 | `w2field` | `TextField`, `TextArea`, `NumberField`, `MoneyField`, `PercentField`, `DateField`, `TimeField`, `DateTimeField`, `ColorField`, `Select`, `MultiSelect`, `ComboBox`, `RadioGroup`, `Checkbox`, `Toggle`, `Slider`, `FileField`, `HiddenField` | **done** (native date/time inputs; custom calendar popovers and native file picker pending) |
-| `w2grid` | `DataTable<T>`, `DataSource<T>`, `Column<T>`, `Pagination`, `Toolbar` composition | planned (phase 4) |
+| `w2grid` | `DataTable<T>`, `DataSource<T>`, `Column<T>`, `GridState`, `Pagination`, `Toolbar` composition | **done** core + most advanced slices; column groups, tree/group rows and scroll-driven virtualization planned |
 | `w2popup` | `OverlayHost`/`OverlayController`, `Modal`, `Drawer`, `Popover`, `Menu`, `Dropdown`, `ContextMenu`, `Tooltip`, `Toast`; confirm/alert/prompt through the controller | **done** (loading/progress dialog, multi-dialog ordering fixture planned) |
 | `w2tooltip` | `Tooltip`, `Popover` | **done** (hover and focus activation) |
 | `w2utils` | `Locale` (format/parse numbers/money/percent), `Rules` (sync/async/cross-field validation), clipboard helpers | **done** (locale formatting/parsing/validation); CSV/export in phase 4 |
@@ -51,29 +51,37 @@ Phase 4 core (first slice):
 
 | Feature | Status |
 | --- | --- |
-| typed columns: accessor, header, width, align, hidden, cell renderer/formatter | planned |
-| row rendering, empty/loading/error states, stable keys | planned |
-| single/multi-column sorting | planned |
-| quick search, per-column filters and operators | planned |
-| paging | planned |
-| row selection (single/multi/checkbox) | planned |
-| data source: local sort/filter/page and explicit remote contract, stale-request protection | planned |
-| inline editing, commit/cancel, change tracking | planned (second slice) |
+| typed columns: accessor, header, width, align, hidden, cell renderer/formatter | **done** (`Column<T>` accessor/formatter/renderer/align/width/summary) |
+| row rendering, empty/loading/error states, stable keys | **done** (`rowKey`, loading/empty/error states) |
+| single/multi-column sorting | **done** (click, shift-click additive, toggle/clear, aria-sort) |
+| quick search, per-column filters and operators | **done** (search; filter inputs + cycling operators: contains/equals/startsWith/gt/lt/empty/notEmpty) |
+| paging | **done** (`Pagination` integration; page info) |
+| row selection (single/multi/checkbox) | **done** (single/multiple modes, row/checkbox click, select-all visible) |
+| data source: local sort/filter/page and explicit remote contract, stale-request protection | **done** (`DataSource<T>` local pipeline; Promise loader, request sequence, loading/error) |
+| inline editing, commit/cancel, change tracking | **done** (Enter/F2/click active editable cell, Enter commit, Escape cancel, typed coercion, `CellChange`s) |
 
 Advanced parity slices:
 
 | Feature | Status |
 | --- | --- |
-| column show/hide / column menu | planned |
-| column resize, reorder, frozen columns, column groups | planned |
-| expandable rows, tree rows, grouping | planned |
-| summary/footer | planned |
-| cell/range selection | planned |
-| keyboard cell navigation (ARIA grid pattern) | planned |
-| copy/paste, CSV export | planned |
-| state save/restore (column layout, sort, search, page) | planned |
-| row reorder | planned |
-| virtualization for large row sets | planned |
+| column show/hide / column menu | show/hide via `DataSource.setColumnVisible` **done**; column menu planned |
+| column resize, reorder, frozen columns, column groups | resize drag, reorder API, frozen attributes/sticky style **done**; column groups planned |
+| expandable rows, tree rows, grouping | expandable row detail **done**; tree rows and grouping planned |
+| summary/footer | **done** (`Column.summary`, filtered rows) |
+| cell/range selection | **done** (click, shift-click range, selected cell text) |
+| keyboard cell navigation (ARIA grid pattern) | **done** (arrows, Home/End, Enter/F2 edit; active cell focus) |
+| copy/paste, CSV export | **done** (Ctrl/Cmd+C TSV copy, Ctrl/Cmd+V clipboard read + pasteText, `toCsv()`) |
+| state save/restore (column layout, sort, search, page) | **done** (`GridState`: sort/search/filters/page/pageSize/selected/edits/columns/widths) |
+| row reorder | **done** (reorder buttons/API; local unsorted source) |
+| virtualization for large row sets | paging + 1,200-row fixture **done**; scroll-driven windowing planned |
+
+## Data layer (`nextui.data`)
+
+| Component | Status |
+| --- | --- |
+| `Column<T>` (accessor, formatter, renderer, width/align, editable/sortable/filterable, frozen, operators, summary) | **done** |
+| `DataSource<T>` (local filter/sort/page, remote loader contract, selection, edits, cell selection, expansion, column layout, state save/restore, CSV, paste) | **done** |
+| `DataTable<T>` (grid, filters/operators, sorting, paging, selection, editing, row detail, summary, keyboard/cell navigation, copy/paste, reorder, loading/empty/error) | **done** |
 
 ## Layout (`w2layout`)
 
@@ -185,8 +193,9 @@ Advanced parity slices:
 - Forms: `TextField` (text/password/email/search/tel/url, placeholder, disabled, readonly, invalid, size), `TextArea`, `Checkbox` (controlled + label children), `Toggle` (role=switch).
 - Forms: `Field`, `Form`, `FormState`/`ModelFormState`, `TextField`/`TextArea`/`Checkbox`/`Toggle`, `NumberField`/`MoneyField`/`PercentField`, `DateField`/`TimeField`/`DateTimeField`, `ColorField`, `Select`/`MultiSelect`/`ComboBox`, `RadioGroup`, `Slider`, `FileField`, `HiddenField`; `Locale` format/parse and `Rules` validation (sync/async/cross-field); representative business form fixture.
 - Feedback: `Alert`, `Badge`, `Progress`, `Spinner`, `Skeleton`, `EmptyState`.
+- Data: `Column<T>`, `DataSource<T>`, `DataTable<T>`, `GridState`, `SortSpec`, `ColumnFilter`, `CellChange`, `CellAddress`, `SelectionMode`.
 - Layout/navigation: `AppShell`, `Layout`, `Pane`, `Splitter`, `Toolbar`/`ToolbarItem`, `Tabs`/`TabItem`, `Sidebar`/`TreeNav`/`TreeNode`, `MenuBar`/`MenuBarMenu`, `Breadcrumbs`/`BreadcrumbItem`, `Pagination`, `Accordion`/`AccordionItem`, `List`/`ListItem`, `VirtualList`.
 - Overlays: `OverlayController`/`OverlayHost` (confirm/alert/prompt promises, toasts), `Modal`, `Drawer`, `Popover`, `Tooltip`, `Menu`/`MenuItem`, `Dropdown`, `ContextMenu`; focus trap/return focus, Escape/back/backdrop, scroll lock, viewport-clamped anchor and pointer placement.
 - Portable platform capabilities (`portable.Platform`): viewport, element rects, focus/active element, focusable tab order, `scrollIntoView`, resize and focus-within subscriptions, dark/reduced-motion preferences, clipboard, scroll lock and back interception; native uses the Helder document host/App, browser uses the DOM/history.
 - Design tokens: light/dark/system, explicit `data-theme`, `data-density="compact"`, component tokens, z-index tokens.
-- Fixture coverage: native 384 checks and an 1100×900 native `Page`/`SoftCanvas` screenshot; browser 375 checks at 800px and 372 at a 360×640 mobile emulation (CDP) covering responsive shell/toolbar overflow/sidebar drawer, bottom-drawer and form fit, with 1100×900 desktop and 360×640 mobile screenshots; computed styles, controlled interactions, focus/keyboard/Escape/back, scroll lock, overlay promise flows, context menus, anchor flip/shift geometry, clipboard/media/resize, additive classes, deterministic browser CSS, negative compile checks (typed class name, unsupported CSS).
+- Fixture coverage: native 462 checks and an 1100×900 native `Page`/`SoftCanvas` screenshot; browser 453 checks at 800px and 450 at a 360×640 mobile emulation (CDP) covering responsive shell/toolbar overflow/sidebar drawer, grid mobile fit, bottom-drawer and form fit, with 1100×900 desktop and 360×640 mobile screenshots; computed styles, controlled interactions, focus/keyboard/Escape/back, scroll lock, overlay promise flows, context menus, anchor flip/shift geometry, clipboard/media/resize, grid sorting/filtering/paging/selection/editing/state/CSV, additive classes, deterministic browser CSS, negative compile checks (typed class name, unsupported CSS).

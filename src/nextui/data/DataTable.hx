@@ -1,0 +1,635 @@
+package nextui.data;
+
+import coconut.ui.RenderResult;
+import coconut.ui.View;
+import nextui.IconName;
+import nextui.Size;
+import nextui.css.UiCss;
+import nextui.nav.Pagination;
+import nextui.primitives.Icon;
+import nextui.util.Classes;
+import portable.Dom.Element;
+import portable.Dom.Event;
+import portable.Dom.InputElement;
+import portable.Dom.KeyboardEvent;
+import portable.Dom.MouseEvent;
+import portable.Platform;
+
+/**
+ Typed data grid over a DataSource: sort/search/filter/paging, selection,
+ inline editing, cell navigation/selection, column resize/layout, row detail
+ and summary footer. Remote loading/error states come from the DataSource.
+**/
+class DataTable<T> extends View {
+	static final css = UiCss.load("nextui/css/components/data.module.css");
+
+	@:attribute var id:String = null;
+	@:skipCheck @:attribute var source:DataSource<T>;
+	@:attribute var selectionMode:SelectionMode = SelectionMode.Single;
+	@:attribute var editable:Bool = false;
+	@:attribute var reorderable:Bool = false;
+	@:attribute var searchable:Bool = true;
+	@:attribute var filterable:Bool = true;
+	@:attribute var paging:Bool = true;
+	@:attribute var rowDetail:Null<T->RenderResult> = null;
+	@:attribute var ariaLabel:String = "Data table";
+	@:attribute var emptyText:String = "No records";
+	@:attribute var loadingText:String = "Loading…";
+	@:attribute var className:String = "";
+
+	@:ref var root:Element;
+	var resizeColumnId:Null<String> = null;
+	var resizeStartX:Float = 0;
+	var resizeStartWidth:Float = 0;
+	var pendingEditFocus = false;
+
+	function baseId():String
+		return id ?? "grid";
+
+	function rowKey(row:T):String
+		return source.keyOf(row);
+
+	function columnCount():Int {
+		var count = source.visibleColumns().length;
+		if (selectionMode != SelectionMode.None) count++;
+		if (reorderable) count++;
+		if (rowDetail != null) count++;
+		return count;
+	}
+
+	function cellElementId(rowKey:String, columnId:String):String
+		return baseId() + "-cell-" + rowKey + "-" + columnId;
+
+	function editInputId(rowKey:String, columnId:String):String
+		return baseId() + "-edit-" + rowKey + "-" + columnId;
+
+	function focusCell(rowKey:String, columnId:String) {
+		var el = Platform.byId(root, cellElementId(rowKey, columnId));
+		if (el != null) Platform.focus(el);
+	}
+
+	function searchChanged(event:Event) {
+		var input:InputElement = cast event.currentTarget;
+		source.setSearch(input.value);
+	}
+
+	function filterValue(column:Column<T>):String
+		return source.filterValue(column.id);
+
+	function operatorSymbol(op:FilterOperator):String {
+		return switch op {
+			case Contains: "~";
+			case Equals: "=";
+			case StartsWith: "^";
+			case GreaterThan: ">";
+			case LessThan: "<";
+			case IsEmpty: "0";
+			case NotEmpty: "!";
+			default: "?";
+		}
+	}
+
+	function filterHandler(column:Column<T>):Event->Void {
+		return event -> {
+			var input:InputElement = cast event.currentTarget;
+			source.setFilter(column.id, input.value);
+		};
+	}
+
+	function cycleOperator(column:Column<T>):Event->Void
+		return _ -> source.cycleFilterOperator(column.id);
+
+	function sortIcon(column:Column<T>):Null<IconName> {
+		var direction = source.sortDirection(column.id);
+		if (direction == null) return null;
+		return direction == SortDirection.Asc ? ChevronUp : ChevronDown;
+	}
+
+	function sortAria(column:Column<T>):String {
+		var direction = source.sortDirection(column.id);
+		if (direction == null) return "none";
+		return direction == SortDirection.Asc ? "ascending" : "descending";
+	}
+
+	function sortHandler(column:Column<T>):MouseEvent->Void {
+		return event -> {
+			if (!column.sortable) return;
+			source.toggleSort(column.id, event.shiftKey);
+		};
+	}
+
+	function resizeStart(column:Column<T>):MouseEvent->Void {
+		return event -> {
+			event.preventDefault();
+			event.stopPropagation();
+			resizeColumnId = column.id;
+			resizeStartX = event.clientX;
+			resizeStartWidth = source.columnWidth(column.id);
+		};
+	}
+
+	function tableMouseMove(event:MouseEvent) {
+		if (resizeColumnId == null) return;
+		source.resizeColumn(resizeColumnId, resizeStartWidth + (event.clientX - resizeStartX));
+	}
+
+	function tableMouseUp(event:MouseEvent) {
+		resizeColumnId = null;
+	}
+
+	function selectAllHandler(event:MouseEvent) {
+		event.stopPropagation();
+		if (source.allVisibleSelected()) source.clearSelection() else source.selectAllVisible();
+	}
+
+	function rowCheckHandler(row:T):MouseEvent->Void {
+		return event -> {
+			event.stopPropagation();
+			if (selectionMode == SelectionMode.Multiple) source.toggleSelect(row) else source.selectRow(row, false);
+		};
+	}
+
+	function rowClickHandler(row:T):MouseEvent->Void {
+		return event -> {
+			if (selectionMode == SelectionMode.None) return;
+			var additive = selectionMode == SelectionMode.Multiple && (event.ctrlKey || event.metaKey);
+			if (additive) source.toggleSelect(row) else source.selectRow(row, false);
+		};
+	}
+
+	function expandHandler(row:T):MouseEvent->Void {
+		return event -> {
+			event.stopPropagation();
+			source.toggleExpanded(row);
+		};
+	}
+
+	function reorderHandler(row:T, delta:Int):MouseEvent->Void {
+		return event -> {
+			event.stopPropagation();
+			source.moveRow(rowKey(row), delta);
+		};
+	}
+
+	function isActiveCell(rowKey:String, columnId:String):Bool {
+		var cell = source.activeCell();
+		return cell != null && cell.rowKey == rowKey && cell.columnId == columnId;
+	}
+
+	function cellClickHandler(row:T, column:Column<T>):MouseEvent->Void {
+		return event -> {
+			var target:Element = cast event.target;
+			if (target != null && (target.localName == "input" || target.localName == "textarea")) return;
+			var key = rowKey(row);
+			if (editable && column.editable && isActiveCell(key, column.id)) {
+				source.startEdit(row, column.id);
+				pendingEditFocus = true;
+			} else {
+				source.selectCell(row, column.id, event.shiftKey);
+				focusCell(key, column.id);
+			}
+		};
+	}
+
+	function editText(row:T, column:Column<T>):String {
+		var value = source.cellValue(row, column);
+		return value == null ? "" : Std.string(value);
+	}
+
+	function coerceEdit(row:T, column:Column<T>, raw:String):Dynamic {
+		var original = column.accessor(row);
+		if (Std.isOfType(original, Float) || Std.isOfType(original, Int)) {
+			var parsed = Std.parseFloat(raw);
+			return Math.isNaN(parsed) ? raw : parsed;
+		}
+		if (Std.isOfType(original, Bool)) {
+			var normalized = raw.toLowerCase();
+			return normalized == "true" || normalized == "1";
+		}
+		return raw;
+	}
+
+	function editInputHandler(row:T, column:Column<T>):Event->Void {
+		return event -> {
+			var input:InputElement = cast event.currentTarget;
+			source.setEditValue(row, column.id, coerceEdit(row, column, input.value));
+		};
+	}
+
+	function editKeyHandler(row:T, column:Column<T>):KeyboardEvent->Void {
+		return event -> {
+			if (event.key == "Enter") {
+				event.preventDefault();
+				event.stopPropagation();
+				source.commitEdit();
+			} else if (event.key == "Escape") {
+				event.preventDefault();
+				event.stopPropagation();
+				source.cancelEdit();
+			} else if (event.key == "Tab") {
+				event.stopPropagation();
+				source.commitEdit();
+				pendingEditFocus = false;
+			}
+		};
+	}
+
+	function editBlurHandler(row:T, column:Column<T>):Event->Void {
+		return _ -> {
+			if (source.isEditing(row, column.id)) source.commitEdit();
+		};
+	}
+
+	function stopClick(event:MouseEvent) {
+		event.stopPropagation();
+	}
+
+	function activeColumn(row:T, column:Column<T>):Bool
+		return isActiveCell(rowKey(row), column.id);
+
+	override function viewDidUpdate() {
+		if (pendingEditFocus) {
+			var editing = source.editing();
+			if (editing == null) pendingEditFocus = false;
+			else {
+				var input = Platform.byId(root, editInputId(editing.rowKey, editing.columnId));
+				if (input != null) {
+					Platform.focus(input);
+					if (Platform.activeElement(root) == input) pendingEditFocus = false;
+				}
+			}
+		}
+	}
+
+	function moveActive(deltaRow:Int, deltaCol:Int) {
+		var rows = source.visibleRows();
+		var columns = source.visibleColumns();
+		if (rows.length == 0 || columns.length == 0) return;
+		var active = source.activeCell();
+		var rowIndex = -1;
+		var columnIndex = -1;
+		if (active != null) {
+			for (i in 0...rows.length) if (rowKey(rows[i]) == active.rowKey) rowIndex = i;
+			for (i in 0...columns.length) if (columns[i].id == active.columnId) columnIndex = i;
+		}
+		if (rowIndex < 0) rowIndex = 0;
+		if (columnIndex < 0) columnIndex = 0;
+		rowIndex += deltaRow;
+		columnIndex += deltaCol;
+		if (rowIndex < 0) rowIndex = 0;
+		if (rowIndex >= rows.length) rowIndex = rows.length - 1;
+		if (columnIndex < 0) columnIndex = 0;
+		if (columnIndex >= columns.length) columnIndex = columns.length - 1;
+		var row = rows[rowIndex];
+		var column = columns[columnIndex];
+		source.selectCell(row, column.id, false);
+		focusCell(rowKey(row), column.id);
+	}
+
+	function keyDown(event:KeyboardEvent) {
+		var target:Element = cast event.target;
+		if (target != null && (target.localName == "input" || target.localName == "textarea")) return;
+		var key = event.key;
+		if ((event.ctrlKey || event.metaKey) && key.toLowerCase() == "c") {
+			var text = source.selectedCellText();
+			Platform.clipboardWrite(root, text);
+			event.preventDefault();
+			return;
+		}
+		if ((event.ctrlKey || event.metaKey) && key.toLowerCase() == "v") {
+			Platform.clipboardRead(root, text -> { if (text != null) source.pasteText(text); });
+			event.preventDefault();
+			return;
+		}
+		var rows = source.visibleRows();
+		var columns = source.visibleColumns();
+		if (rows.length == 0 || columns.length == 0) return;
+		var active = source.activeCell();
+		if (active == null) {
+			source.selectCell(rows[0], columns[0].id, false);
+			focusCell(rowKey(rows[0]), columns[0].id);
+			event.preventDefault();
+			return;
+		}
+		var rowIndex = -1;
+		var columnIndex = -1;
+		for (i in 0...rows.length) if (rowKey(rows[i]) == active.rowKey) rowIndex = i;
+		for (i in 0...columns.length) if (columns[i].id == active.columnId) columnIndex = i;
+		var nextRow = rowIndex;
+		var nextCol = columnIndex;
+		var handled = true;
+		switch key {
+			case "ArrowUp": nextRow--;
+			case "ArrowDown": nextRow++;
+			case "ArrowLeft": nextCol--;
+			case "ArrowRight": nextCol++;
+			case "Home": if (event.ctrlKey) { nextRow = 0; nextCol = 0; } else nextCol = 0;
+			case "End": if (event.ctrlKey) { nextRow = rows.length - 1; nextCol = columns.length - 1; } else nextCol = columns.length - 1;
+			case "Enter":
+				if (rowIndex >= 0 && columnIndex >= 0 && editable) {
+					var column = columns[columnIndex];
+					if (column.editable) {
+						source.startEdit(rows[rowIndex], column.id);
+						pendingEditFocus = true;
+						event.preventDefault();
+					}
+				}
+				return;
+			case "F2":
+				if (rowIndex >= 0 && columnIndex >= 0 && editable) {
+					var column = columns[columnIndex];
+					if (column.editable) {
+						source.startEdit(rows[rowIndex], column.id);
+						pendingEditFocus = true;
+						event.preventDefault();
+					}
+				}
+				return;
+			default: handled = false;
+		}
+		if (!handled) return;
+		event.preventDefault();
+		if (rowIndex < 0) nextRow = 0;
+		if (columnIndex < 0) nextCol = 0;
+		if (nextRow < 0) nextRow = 0;
+		if (nextRow >= rows.length) nextRow = rows.length - 1;
+		if (nextCol < 0) nextCol = 0;
+		if (nextCol >= columns.length) nextCol = columns.length - 1;
+		var row = rows[nextRow];
+		var column = columns[nextCol];
+		source.selectCell(row, column.id, false);
+		focusCell(rowKey(row), column.id);
+	}
+
+	function hasSummary():Bool {
+		for (column in source.visibleColumns()) if (column.summary != null) return true;
+		return false;
+	}
+
+	function frozenLeft(columnId:String):Float {
+		var offset = 0.0;
+		for (column in source.visibleColumns()) {
+			if (column.id == columnId) return offset;
+			if (column.frozen) offset += source.columnWidth(column.id);
+		}
+		return 0.0;
+	}
+
+	function render() {
+		var base = baseId();
+		var rows = source.visibleRows();
+		var columns = source.visibleColumns();
+		var loading = source.loading();
+		var error = source.error();
+		if (loading || error != null) rows = [];
+		var count = columnCount();
+		var selectedKeys = source.selectedKeys();
+		return <div
+			id={id}
+			ref={root}
+			class={Classes.join(css.grid, className)}
+			data-loading={loading ? "true" : "false"}
+			onkeydown={keyDown}
+			onmousemove={tableMouseMove}
+			onmouseup={tableMouseUp}
+		>
+			<if {searchable}>
+				<div class={css.searchRow}>
+					<input
+						id={base + "-search"}
+						type="search"
+						class={css.searchInput}
+						value={source.search()}
+						placeholder="Search…"
+						aria-label="Search table"
+						oninput={searchChanged}
+					/>
+				</div>
+			</if>
+			<div id={base + "-wrap"} class={css.tableWrap} data-row-count={Std.string(rows.length)}>
+				<table id={base + "-table"} class={css.table} role="grid" aria-label={ariaLabel}>
+					<thead>
+						<tr role="row">
+							<if {rowDetail != null}>
+								<th class={css.expandHeader} aria-hidden="true"></th>
+							</if>
+							<if {selectionMode != SelectionMode.None}>
+								<th class={css.checkHeader}>
+									<if {selectionMode == SelectionMode.Multiple}>
+										<input
+											id={base + "-select-all"}
+											type="checkbox"
+											class={css.rowCheckbox}
+											checked={source.allVisibleSelected()}
+											aria-label="Select all rows"
+											onclick={selectAllHandler}
+										/>
+									</if>
+								</th>
+							</if>
+							<if {reorderable}>
+								<th class={css.reorderHeader} aria-hidden="true"></th>
+							</if>
+							<for {column in columns}>
+								<th
+									id={base + "-th-" + column.id}
+									class={css.th}
+									scope="col"
+									data-column-id={column.id}
+									data-frozen={column.frozen ? "true" : "false"}
+									style={{width: Std.string(source.columnWidth(column.id)) + "px", textAlign: Std.string(column.align)}}
+									aria-sort={sortAria(column)}
+								>
+									<div class={css.thInner}>
+										<button
+											id={base + "-sort-" + column.id}
+											type="button"
+											class={css.sortButton}
+											disabled={!column.sortable}
+											aria-label={"Sort " + column.label}
+											onclick={sortHandler(column)}
+										>
+											<span>{column.label}</span>
+											<if {sortIcon(column) != null}>
+												<Icon name={sortIcon(column)} size={Size.Sm} />
+											</if>
+										</button>
+										<span
+											id={base + "-resize-" + column.id}
+											class={css.resizeHandle}
+											role="separator"
+											aria-orientation="vertical"
+											aria-label={"Resize " + column.label}
+											onmousedown={resizeStart(column)}
+										></span>
+									</div>
+								</th>
+							</for>
+						</tr>
+						<if {filterable}>
+							<tr class={css.filterRow}>
+								<if {rowDetail != null}><th></th></if>
+								<if {selectionMode != SelectionMode.None}><th></th></if>
+								<if {reorderable}><th></th></if>
+								<for {column in columns}>
+									<th class={css.filterCell}>
+										<if {column.filterable}>
+											<div class={css.filterBox}>
+												<button
+													id={base + "-op-" + column.id}
+													type="button"
+													class={css.opButton}
+													aria-label={"Filter operator for " + column.label}
+													title={Std.string(source.filterOperator(column.id))}
+													onclick={cycleOperator(column)}
+												>{operatorSymbol(source.filterOperator(column.id))}</button>
+												<input
+													id={base + "-filter-" + column.id}
+													type="text"
+													class={css.filterInput}
+													value={filterValue(column)}
+													placeholder="Filter"
+													aria-label={"Filter " + column.label}
+													oninput={filterHandler(column)}
+												/>
+											</div>
+										</if>
+									</th>
+								</for>
+							</tr>
+						</if>
+					</thead>
+					<tbody>
+						<if {loading}>
+							<tr role="row" data-row-key={null} data-status="loading"><td class={css.statusCell} colSpan={count} role="status">{loadingText}</td></tr>
+						</if>
+						<if {!loading && error != null}>
+							<tr role="row" data-row-key={null} data-status="error"><td class={Classes.join(css.statusCell, css.statusError)} colSpan={count} role="alert">{error}</td></tr>
+						</if>
+						<if {!loading && error == null && rows.length == 0}>
+							<tr role="row" data-row-key={null} data-status="empty"><td class={css.statusCell} colSpan={count}>{emptyText}</td></tr>
+						</if>
+						<for {row in rows}>
+								<tr
+									class={css.row}
+									role="row"
+									data-row-key={rowKey(row)}
+									data-selected={selectedKeys.indexOf(rowKey(row)) >= 0 ? "true" : "false"}
+									aria-selected={selectionMode != SelectionMode.None ? (selectedKeys.indexOf(rowKey(row)) >= 0 ? "true" : "false") : null}
+									onclick={rowClickHandler(row)}
+								>
+									<if {rowDetail != null}>
+										<td class={css.expandCell}>
+											<button
+												id={base + "-expand-" + rowKey(row)}
+												type="button"
+												class={css.expandButton}
+												aria-label={source.isExpanded(row) ? "Collapse row" : "Expand row"}
+												aria-expanded={source.isExpanded(row) ? "true" : "false"}
+												onclick={expandHandler(row)}
+											>
+												<Icon name={source.isExpanded(row) ? ChevronDown : ChevronRight} size={Size.Sm} />
+											</button>
+										</td>
+									</if>
+									<if {selectionMode != SelectionMode.None}>
+										<td class={css.checkCell}>
+											<input
+												id={base + "-select-" + rowKey(row)}
+												type="checkbox"
+												class={css.rowCheckbox}
+												checked={selectedKeys.indexOf(rowKey(row)) >= 0}
+												aria-label={"Select row " + rowKey(row)}
+												onclick={rowCheckHandler(row)}
+											/>
+										</td>
+									</if>
+									<if {reorderable}>
+										<td class={css.reorderCell}>
+											<button
+												id={base + "-up-" + rowKey(row)}
+												type="button"
+												class={css.reorderButton}
+												aria-label="Move row up"
+												onclick={reorderHandler(row, -1)}
+											>
+												<Icon name={ChevronUp} size={Size.Sm} />
+											</button>
+											<button
+												id={base + "-down-" + rowKey(row)}
+												type="button"
+												class={css.reorderButton}
+												aria-label="Move row down"
+												onclick={reorderHandler(row, 1)}
+											>
+												<Icon name={ChevronDown} size={Size.Sm} />
+											</button>
+										</td>
+									</if>
+									<for {column in columns}>
+										<td
+											id={cellElementId(rowKey(row), column.id)}
+											class={css.td}
+											role="gridcell"
+											data-row-key={rowKey(row)}
+											data-column-id={column.id}
+											data-selected={source.isCellSelected(rowKey(row), column.id) ? "true" : "false"}
+											data-active={isActiveCell(rowKey(row), column.id) ? "true" : "false"}
+											data-editable={(editable && column.editable) ? "true" : "false"}
+											data-frozen={column.frozen ? "true" : "false"}
+											style={column.frozen ? {position: "sticky", left: Std.string(frozenLeft(column.id)) + "px", zIndex: "1"} : null}
+											tabIndex={isActiveCell(rowKey(row), column.id) ? 0 : -1}
+											onclick={cellClickHandler(row, column)}
+										>
+											<if {editable && source.isEditing(row, column.id)}>
+												<input
+													id={editInputId(rowKey(row), column.id)}
+													type="text"
+													class={css.editInput}
+													value={editText(row, column)}
+													aria-label={"Edit " + column.label}
+													onclick={stopClick}
+													oninput={editInputHandler(row, column)}
+													onkeydown={editKeyHandler(row, column)}
+													onblur={editBlurHandler(row, column)}
+												/>
+											<else>
+												<if {column.renderer != null}>
+													{column.renderer(source.cellValue(row, column), row)}
+												<else>
+													{source.cellText(row, column)}
+												</if>
+											</if>
+										</td>
+									</for>
+								</tr>
+								<if {rowDetail != null && source.isExpanded(row)}>
+									<tr class={css.detailRow} role="row">
+										<td colSpan={count}>{rowDetail(row)}</td>
+									</tr>
+								</if>
+							</for>
+					</tbody>
+					<if {hasSummary() && !loading && error == null && rows.length > 0}>
+						<tfoot>
+							<tr class={css.summaryRow}>
+								<if {rowDetail != null}><td></td></if>
+								<if {selectionMode != SelectionMode.None}><td></td></if>
+								<if {reorderable}><td></td></if>
+								<for {column in columns}>
+									<td id={base + "-summary-" + column.id} class={css.summaryCell}>{column.summary != null ? column.summary(source.filteredRows()) : ""}</td>
+								</for>
+							</tr>
+						</tfoot>
+					</if>
+				</table>
+			</div>
+			<if {paging}>
+				<div class={css.pagerRow}>
+					<Pagination id={base + "-pagination"} page={source.page()} pageCount={source.pageCount()} onChange={p -> source.setPage(p)} />
+					<span id={base + "-page-info"} class={css.pageInfo}>{"Page " + source.page() + " of " + source.pageCount() + " · " + source.totalCount() + " rows"}</span>
+				</div>
+			</if>
+		</div>;
+	}
+}
