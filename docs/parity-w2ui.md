@@ -13,8 +13,8 @@ Reference: [w2ui](https://github.com/vitmalina/w2ui) master (2.0 development lin
 | `w2form` | `Form`, `Field`, `FormGrid`/`FormSection`/`FormActions` | planned (phase 2) |
 | `w2field` | `TextField`, `TextArea`, `PasswordField`, `NumberField`, `MoneyField`, `PercentField`, `DateField`, `TimeField`, `DateTimeField`, `ColorField`, `Select`, `MultiSelect`, `ComboBox`, `RadioGroup`, `Checkbox`, `Toggle`, `Slider`, `FileField`, `HiddenField` | `TextField`, `TextArea`, `Checkbox` **done**; `Toggle` **done** (switch); rest planned (phase 2) |
 | `w2grid` | `DataTable<T>`, `DataSource<T>`, `Column<T>`, `Pagination`, `Toolbar` composition | planned (phase 4) |
-| `w2popup` | `OverlayHost`/`OverlayController`, `Modal`, `Dialog`, `Drawer`, `Popover`, `Menu`, `ContextMenu`, `Toast`; confirm/alert/prompt through the controller | planned (phase 1) |
-| `w2tooltip` | `Tooltip`, `Popover` | planned (phase 1) |
+| `w2popup` | `OverlayHost`/`OverlayController`, `Modal`, `Drawer`, `Popover`, `Menu`, `Dropdown`, `Tooltip`, `Toast`; confirm/alert/prompt through the controller | **done** except `ContextMenu`/back navigation (phase 1 remainder) |
+| `w2tooltip` | `Tooltip`, `Popover` | **done** (hover tooltip; focus activation planned) |
 | `w2utils` | `Format`, `Parse`, `I18n`, `Validation`, clipboard/export helpers | i18n/format planned (phase 2); clipboard/export in phase 1/4 |
 
 ## Fields (`w2field` types / behaviors)
@@ -119,14 +119,27 @@ Advanced parity slices:
 
 | Feature | Status |
 | --- | --- |
-| modal/dialog, backdrop, sizes, header/body/footer | planned (phase 1) |
-| focus trap, return focus, Escape/back, scroll lock | planned |
-| confirm/alert/prompt, loading/progress/prompt message | planned |
-| drawer / mobile bottom sheet | planned |
-| stacking/multiple overlays, close callbacks | planned |
-| anchored popover/menu/tooltip positioning with flip/shift | planned (phase 1, needs geometry capability) |
-| toast/notification stack | planned |
+| modal/dialog, backdrop, sizes, header/body/footer | **done** (`Modal`; named `body`/`footer` slots, `Size` scale, backdrop dismissal) |
+| focus trap, return focus, Escape | **done** (Tab/Shift+Tab wrap, initial focus, focus restored on close/unmount) |
+| browser/hardware back navigation, scroll lock | planned (phase 1 remainder) |
+| confirm/alert/prompt | **done** via `OverlayController` promises; loading/progress dialog planned |
+| drawer / mobile bottom sheet | `Drawer` with left/right/bottom sides **done**; automatic responsive bottom-sheet at 360px planned |
+| stacking/multiple overlays, close callbacks | multiple dialogs/toasts supported by controller; ordering/back integration fixture planned |
+| anchored popover/menu/tooltip positioning with flip/shift | **done** (`Popover`, `Dropdown`, `Tooltip`; viewport-clamped via portable geometry) |
+| menu, dropdown, context menu | `Menu`, `Dropdown` **done**; `ContextMenu` planned |
+| toast/notification stack | **done** (tone, manual dismiss, optional timed dismissal) |
 | resize/minimize/maximize | deferred (not needed for initial kit) |
+
+## Feedback components (kit additions)
+
+| Component | Status |
+| --- | --- |
+| `Alert` (tone, title, dismiss action, `role="alert"`) | **done** |
+| `Badge` (tone pill) | **done** |
+| `Progress` (determinate bar, tone, ARIA progressbar) | **done** |
+| `Spinner` (sizes, `role="status"`, accessible label) | **done** |
+| `Skeleton` (text/rect/circle variants, inline size) | **done** |
+| `EmptyState` (title, description, action slot) | **done** |
 
 ## Utilities (`w2utils`) and base concepts
 
@@ -140,9 +153,12 @@ Advanced parity slices:
 | server URL/AJAX protocol | explicitly not provided; use an explicit `DataSource` / callbacks |
 | JSON widget configuration | replaced by typed descriptors; composition preferred |
 
-## Phase-0 delivered surface
+## Delivered surface (phase 0 + phase 1 core)
 
-- Primitives: `Box`, `Stack` (direction/gap/align/justify/wrap), `Surface`, `Card` (header/body/footer slots), `Text` (body/caption/label, tones), `Heading` (h1-h4), `Icon` (built-in SVG registry), `Divider`, `Spacer`, `ScrollArea`, `Button` (variants, sizes, disabled, press), `IconButton` (accessible label), `Link`.
+- Primitives: `Box`, `Stack` (direction/gap/align/justify/wrap), `Surface`, `Card` (named `header`/`body`/`footer` slots), `Text` (body/caption/label, tones), `Heading` (h1-h4), `Icon` (built-in SVG registry), `Divider`, `Spacer`, `ScrollArea`, `Button` (variants, sizes, disabled, press), `IconButton` (accessible label), `Link`.
 - Forms: `TextField` (text/password/email/search/tel/url, placeholder, disabled, readonly, invalid, size), `TextArea`, `Checkbox` (controlled + label children), `Toggle` (role=switch).
-- Design tokens: light/dark/system, explicit `data-theme`, `data-density="compact"`, component tokens.
-- Fixture coverage: native + browser (79 checks each), computed styles, controlled interactions, additive classes, deterministic browser CSS, negative compile checks (typed class name, unsupported CSS).
+- Feedback: `Alert`, `Badge`, `Progress`, `Spinner`, `Skeleton`, `EmptyState`.
+- Overlays: `OverlayController`/`OverlayHost` (confirm/alert/prompt promises, toasts), `Modal`, `Drawer`, `Popover`, `Tooltip`, `Menu`/`MenuItem`, `Dropdown`; focus trap/return focus, Escape, backdrop dismissal, viewport-clamped anchor placement.
+- Portable platform capabilities (`portable.Platform`): viewport, element rects, focus/active element, focusable tab order, scrollIntoView; native uses the Helder document host, browser uses the DOM.
+- Design tokens: light/dark/system, explicit `data-theme`, `data-density="compact"`, component tokens, z-index tokens.
+- Fixture coverage: native + browser (156 checks each), computed styles, controlled interactions, focus/keyboard/Escape, overlay promise flows, anchor flip/shift geometry, additive classes, deterministic browser CSS, negative compile checks (typed class name, unsupported CSS).

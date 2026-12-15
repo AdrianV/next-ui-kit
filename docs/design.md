@@ -8,13 +8,16 @@ One composable UI library for business applications on every target the Coconut 
 
 - **`coconut-portable`**: thin compile-time backend interface (`Ui`, HXX forwarding, DOM aliases). Any capability the kit needs beyond markup belongs here or in a portable capability module with implementations in `coconut-helder` and `coconut-vdom`.
 - **`nextui.css`**: tokens, `UiCss.load`/`include`, component CSS modules. Native uses Helder's `CssModule`; browser emits a deterministic static stylesheet through `CssScope`.
-- **`nextui.primitives`**: layout and display primitives, buttons and links. No backend imports.
+- **`nextui.primitives`**: layout and display primitives, buttons, links, `Card` with named slots. No backend imports.
 - **`nextui.forms`**: controlled input controls, fields and forms (fields/form/validation arrive in later phases).
-- **Later phases**: `nextui.overlays`, `nextui.nav`, `nextui.data`, `nextui.feedback`, `nextui.util` (format/parse/i18n/validation) as laid out in `plans/004-nextui-business-kit.md`.
+- **`nextui.feedback`**: `Alert`, `Badge`, `Progress`, `Spinner`, `Skeleton`, `EmptyState`.
+- **`nextui.overlays`**: app-owned `OverlayController`/`OverlayHost` (confirm/alert/prompt promises, toasts), declarative `Modal`/`Drawer`, anchored `Popover`/`Dropdown`/`Tooltip` and `Menu`. Focus traps, focus return, Escape/backdrop dismissal and viewport-clamped flip/shift positioning are built in.
+- **Later phases**: `nextui.nav`, `nextui.data`, `nextui.util` (format/parse/i18n/validation) as laid out in `plans/004-nextui-business-kit.md`.
 
 ## API conventions
 
-- **Composition first.** Free-form content uses Coconut `children` (and optional named slots such as Card's `header`/`footer`); data-heavy widgets (table columns, toolbar items, tree nodes, tabs) use typed descriptor arrays and return `coconut.ui.RenderResult` from render callbacks.
+- **Composition first.** Free-form content uses Coconut `children`; components with multiple regions use named slots (`Card`: `header`/`body`/`footer`; `Modal`/`Drawer`: `body`/`footer`; `Popover`: `trigger`/`content`). Named slots work through HXX complex attributes, so slot tags contain arbitrary composition. Data-heavy widgets (table columns, toolbar items, tree nodes, tabs) use typed descriptor arrays and return `coconut.ui.RenderResult` from render callbacks.
+- **Portable capabilities.** `portable.Platform` provides viewport/rect geometry, focus/active element, focusable tab order and scrollIntoView; native reads the Helder document host and browser uses the DOM. Components only use `portable.Dom.*` types.
 - **Typed descriptors, no magic strings.** Use `enum abstract` types for closed sets (variant, size, tone, alignment, icon name, input type) and typed accessors for data; avoid `Dynamic` in public component APIs.
 - **Controlled-first.** Inputs take `value`/`checked` and `onChange`; transient interaction state is internal. Overlays and widgets with open/active state use `open`/`active` plus change callbacks.
 - **Handles for imperative needs.** Focus, scroll-into-view, validation/submit, close and export are exposed through typed handles passed via `coconut.ui.Ref<Handle>`; there is no singleton widget registry.

@@ -4,11 +4,14 @@ A portable, composable business UI library for Coconut. One component source com
 
 The design is informed by [w2ui](https://github.com/vitmalina/w2ui)'s feature set, but not its JavaScript usage: components are typed Coconut Views with HXX markup, explicit state/callbacks, slots and typed descriptors instead of DOM strings or global widget registries. See [docs/parity-w2ui.md](docs/parity-w2ui.md) for the feature inventory and [docs/design.md](docs/design.md) for conventions.
 
-## Phase 0 components
+## Components
 
-- **Primitives**: `Box`, `Stack`, `Surface`, `Card`, `Text`, `Heading`, `Icon`, `Divider`, `Spacer`, `ScrollArea`, `Button`, `IconButton`, `Link`.
+- **Primitives**: `Box`, `Stack`, `Surface`, `Card` (named `header`/`body`/`footer` slots), `Text`, `Heading`, `Icon`, `Divider`, `Spacer`, `ScrollArea`, `Button`, `IconButton`, `Link`.
 - **Forms**: `TextField`, `TextArea`, `Checkbox`, `Toggle`.
+- **Feedback**: `Alert`, `Badge`, `Progress`, `Spinner`, `Skeleton`, `EmptyState`.
+- **Overlays**: `OverlayController` + `OverlayHost` (confirm/alert/prompt promises, toasts), `Modal`, `Drawer`, `Popover`, `Tooltip`, `Menu`/`MenuItem`, `Dropdown`.
 - **Styling**: semantic CSS custom properties (light/dark/density), component CSS modules, typed scoped class names.
+- **Portable platform capabilities** (`portable.Platform`): viewport, element rects, focus/active element, focusable tab order, scrollIntoView — implemented for native Helder and the browser.
 
 ## Usage
 
@@ -36,7 +39,7 @@ Components use typed `enum abstract` values (`Variant`, `Size`, `Tone`, `Space`,
 
 All visuals come from `src/nextui/css/tokens.css`:
 
-- `--nextui-color-*`, `--nextui-space-*`, `--nextui-radius-*`, `--nextui-font-*`, `--nextui-control-*`, `--nextui-focus-ring`, `--nextui-shadow-*`.
+- `--nextui-color-*`, `--nextui-space-*`, `--nextui-radius-*`, `--nextui-font-*`, `--nextui-control-*`, `--nextui-focus-ring`, `--nextui-shadow-*`, `--nextui-z-*`.
 - Override tokens to restyle the kit; no component source changes are needed.
 - Light is the default. Dark follows `prefers-color-scheme: dark` unless `data-theme` is set on an ancestor; `data-theme="dark"` / `data-theme="light"` force a theme. `data-density="compact"` gives the desktop density while the default is comfortable/touch-sized.
 - Component CSS lives in `src/nextui/css/components/*.module.css`. Structural selectors are single scoped classes plus `data-*` state attributes; application classes are added through `className`.
@@ -58,4 +61,17 @@ The cross-backend fixture lives in the next-ui workspace:
 node tests/scripts/check-kit.mjs
 ```
 
-It builds the shared fixture for native and browser, asserts DOM structure, ARIA/state attributes, controlled input behavior, computed styles, tokens/themes/density on both backends, checks deterministic browser CSS, and compiles negative fixtures (misspelt class name, unsupported CSS with source location). Reports and the browser screenshot are written under `bin/kit/`. Native visual screenshots are still limited by the recorded Coconut-mount + SoftCanvas shader interaction; native style checks use Helder's computed-style cascade.
+It builds the shared fixture for native and browser (156 checks each), asserting DOM structure, ARIA/state attributes, controlled input behavior, computed styles, tokens/themes/density, platform capabilities, feedback components, focus traps/return focus, Escape/backdrop dismissal, controller-driven confirm/alert/prompt flows, toasts, and anchored popup flip/shift placement. It also checks deterministic browser CSS and compiles negative fixtures (misspelt class name, unsupported CSS with source location). Reports and the browser screenshot are written under `bin/kit/`. Native visual screenshots are still limited by the recorded Coconut-mount + SoftCanvas shader interaction; native style checks use Helder's computed-style cascade while interaction/geometry tests run against a native Helder `Page`.
+
+### Overlays
+
+Create one `OverlayController` per application and render one `<OverlayHost controller={...} />`; dialogs/toasts are explicit app state, not globals:
+
+```haxe
+final overlays = new OverlayController();
+// <OverlayHost controller={overlays} />
+overlays.confirm({title: "Delete?", message: "This cannot be undone."})
+  .handle(outcome -> { /* true when confirmed, false on cancel/Escape/backdrop */ });
+```
+
+`Modal` and `Drawer` are declarative (`open`, `onClose`, named `body`/`footer` slots) with focus trap, focus return, Escape and backdrop dismissal. `Popover` (`trigger` + `content` slots), `Dropdown` and `Tooltip` measure viewport geometry and flip/shift inside the viewport.
