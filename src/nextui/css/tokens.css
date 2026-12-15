@@ -1,0 +1,148 @@
+/* next-ui design tokens. Change these custom properties to restyle the kit. */
+
+:root {
+  --nextui-color-bg: #f4f6f9;
+  --nextui-color-surface: #ffffff;
+  --nextui-color-surface-muted: #eef2f7;
+  --nextui-color-text: #1a2029;
+  --nextui-color-text-muted: #5a6472;
+  --nextui-color-border: #d3dae3;
+  --nextui-color-border-strong: #aeb8c4;
+  --nextui-color-primary: #1f5fd6;
+  --nextui-color-primary-hover: #194fb4;
+  --nextui-color-on-primary: #ffffff;
+  --nextui-color-danger: #c62828;
+  --nextui-color-danger-hover: #a61e1e;
+  --nextui-color-success: #1b7a4b;
+  --nextui-color-warning: #a85f00;
+  --nextui-color-info: #0066b3;
+  --nextui-color-focus: #3b82f6;
+  --nextui-color-disabled-bg: #e9edf3;
+  --nextui-color-disabled-text: #8b95a3;
+  --nextui-color-backdrop: rgba(15, 23, 42, 0.45);
+
+  --nextui-font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --nextui-font-size-xs: 12px;
+  --nextui-font-size-sm: 13px;
+  --nextui-font-size-md: 14px;
+  --nextui-font-size-lg: 16px;
+  --nextui-font-size-xl: 20px;
+  --nextui-font-size-2xl: 26px;
+  --nextui-line-height-normal: 1.4;
+  --nextui-line-height-tight: 1.2;
+  --nextui-font-weight-normal: 400;
+  --nextui-font-weight-medium: 500;
+  --nextui-font-weight-bold: 600;
+
+  --nextui-space-0: 0px;
+  --nextui-space-1: 4px;
+  --nextui-space-2: 8px;
+  --nextui-space-3: 12px;
+  --nextui-space-4: 16px;
+  --nextui-space-5: 24px;
+  --nextui-space-6: 32px;
+
+  --nextui-radius-none: 0px;
+  --nextui-radius-sm: 4px;
+  --nextui-radius-md: 6px;
+  --nextui-radius-lg: 10px;
+  --nextui-radius-pill: 999px;
+
+  --nextui-border-width: 1px;
+  --nextui-control-height-sm: 28px;
+  --nextui-control-height-md: 34px;
+  --nextui-control-height-lg: 42px;
+  --nextui-control-padding-sm: 6px 8px;
+  --nextui-control-padding-md: 8px 12px;
+  --nextui-control-padding-lg: 10px 14px;
+  --nextui-focus-ring: 0 0 0 3px rgba(59, 130, 246, 0.35);
+  --nextui-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.08);
+  --nextui-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.14);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --nextui-color-bg: #10141a;
+    --nextui-color-surface: #191f28;
+    --nextui-color-surface-muted: #232b36;
+    --nextui-color-text: #e6ebf2;
+    --nextui-color-text-muted: #9aa6b5;
+    --nextui-color-border: #333e4c;
+    --nextui-color-border-strong: #4d5b6d;
+    --nextui-color-primary: #6ea0ff;
+    --nextui-color-primary-hover: #8ab4ff;
+    --nextui-color-on-primary: #0b1220;
+    --nextui-color-danger: #ff7b7b;
+    --nextui-color-danger-hover: #ff9a9a;
+    --nextui-color-success: #5fd39a;
+    --nextui-color-warning: #f0b45a;
+    --nextui-color-info: #6fc2ff;
+    --nextui-color-focus: #7fb0ff;
+    --nextui-color-disabled-bg: #1d242e;
+    --nextui-color-disabled-text: #6f7b8b;
+    --nextui-color-backdrop: rgba(0, 0, 0, 0.6);
+    --nextui-focus-ring: 0 0 0 3px rgba(127, 176, 255, 0.4);
+    --nextui-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --nextui-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+  }
+}
+
+[data-theme="dark"] {
+  --nextui-color-bg: #10141a;
+  --nextui-color-surface: #191f28;
+  --nextui-color-surface-muted: #232b36;
+  --nextui-color-text: #e6ebf2;
+  --nextui-color-text-muted: #9aa6b5;
+  --nextui-color-border: #333e4c;
+  --nextui-color-border-strong: #4d5b6d;
+  --nextui-color-primary: #6ea0ff;
+  --nextui-color-primary-hover: #8ab4ff;
+  --nextui-color-on-primary: #0b1220;
+  --nextui-color-danger: #ff7b7b;
+  --nextui-color-danger-hover: #ff9a9a;
+  --nextui-color-success: #5fd39a;
+  --nextui-color-warning: #f0b45a;
+  --nextui-color-info: #6fc2ff;
+  --nextui-color-focus: #7fb0ff;
+  --nextui-color-disabled-bg: #1d242e;
+  --nextui-color-disabled-text: #6f7b8b;
+  --nextui-color-backdrop: rgba(0, 0, 0, 0.6);
+  --nextui-focus-ring: 0 0 0 3px rgba(127, 176, 255, 0.4);
+  --nextui-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --nextui-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="light"] {
+  --nextui-color-bg: #f4f6f9;
+  --nextui-color-surface: #ffffff;
+  --nextui-color-surface-muted: #eef2f7;
+  --nextui-color-text: #1a2029;
+  --nextui-color-text-muted: #5a6472;
+  --nextui-color-border: #d3dae3;
+  --nextui-color-border-strong: #aeb8c4;
+  --nextui-color-primary: #1f5fd6;
+  --nextui-color-primary-hover: #194fb4;
+  --nextui-color-on-primary: #ffffff;
+  --nextui-color-danger: #c62828;
+  --nextui-color-danger-hover: #a61e1e;
+  --nextui-color-success: #1b7a4b;
+  --nextui-color-warning: #a85f00;
+  --nextui-color-info: #0066b3;
+  --nextui-color-focus: #3b82f6;
+  --nextui-color-disabled-bg: #e9edf3;
+  --nextui-color-disabled-text: #8b95a3;
+  --nextui-color-backdrop: rgba(15, 23, 42, 0.45);
+  --nextui-focus-ring: 0 0 0 3px rgba(59, 130, 246, 0.35);
+  --nextui-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.08);
+  --nextui-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.14);
+}
+
+[data-density="compact"] {
+  --nextui-control-height-sm: 24px;
+  --nextui-control-height-md: 28px;
+  --nextui-control-height-lg: 34px;
+  --nextui-control-padding-sm: 4px 6px;
+  --nextui-control-padding-md: 5px 8px;
+  --nextui-control-padding-lg: 7px 10px;
+  --nextui-font-size-md: 13px;
+}

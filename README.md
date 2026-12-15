@@ -1,0 +1,61 @@
+# next-ui-kit (`nextui`)
+
+A portable, composable business UI library for Coconut. One component source compiles for native Helder (`coconut-helder` + hxmc) and the browser (`coconut-vdom` + hxmc js-gen), with no backend `#if` in components.
+
+The design is informed by [w2ui](https://github.com/vitmalina/w2ui)'s feature set, but not its JavaScript usage: components are typed Coconut Views with HXX markup, explicit state/callbacks, slots and typed descriptors instead of DOM strings or global widget registries. See [docs/parity-w2ui.md](docs/parity-w2ui.md) for the feature inventory and [docs/design.md](docs/design.md) for conventions.
+
+## Phase 0 components
+
+- **Primitives**: `Box`, `Stack`, `Surface`, `Card`, `Text`, `Heading`, `Icon`, `Divider`, `Spacer`, `ScrollArea`, `Button`, `IconButton`, `Link`.
+- **Forms**: `TextField`, `TextArea`, `Checkbox`, `Toggle`.
+- **Styling**: semantic CSS custom properties (light/dark/density), component CSS modules, typed scoped class names.
+
+## Usage
+
+```haxe
+import nextui.Space;
+import nextui.Variant;
+import nextui.primitives.Button;
+import nextui.primitives.Stack;
+import nextui.forms.TextField;
+
+class Example extends coconut.ui.View {
+	@:state var name = "";
+
+	function render()
+		<Stack gap={Space.Md} direction={Row}>
+			<TextField id="name" value={name} onChange={v -> name = v} placeholder="Name" />
+			<Button variant={Variant.Primary} onPress={save}>Save</Button>
+		</Stack>;
+}
+```
+
+Components use typed `enum abstract` values (`Variant`, `Size`, `Tone`, `Space`, `Direction`, `Align`, `Justify`, `TextVariant`, `HeadingLevel`, `IconName`, `ButtonType`, `TextInputType`). Inputs are controlled: pass `value`/`checked` and `onChange`; buttons expose `onPress`; pass app classes through `className` (structural classes are kept).
+
+## Styling
+
+All visuals come from `src/nextui/css/tokens.css`:
+
+- `--nextui-color-*`, `--nextui-space-*`, `--nextui-radius-*`, `--nextui-font-*`, `--nextui-control-*`, `--nextui-focus-ring`, `--nextui-shadow-*`.
+- Override tokens to restyle the kit; no component source changes are needed.
+- Light is the default. Dark follows `prefers-color-scheme: dark` unless `data-theme` is set on an ancestor; `data-theme="dark"` / `data-theme="light"` force a theme. `data-density="compact"` gives the desktop density while the default is comfortable/touch-sized.
+- Component CSS lives in `src/nextui/css/components/*.module.css`. Structural selectors are single scoped classes plus `data-*` state attributes; application classes are added through `className`.
+
+### CSS pipeline (`nextui.css.UiCss`)
+
+`UiCss.load("nextui/css/components/button.module.css")` returns typed, scoped class names from the same `CssScope` implementation on both targets:
+
+- **native (`target.name == "hxmc"`)**: delegates to Helder's `CssModule` (build-time registration and development swaps);
+- **browser (`target.name == "js"`)**: generates the names type and writes one deterministic stylesheet after typing to `-D nextui.css.out=<path>` (default `nextui.css` in the working directory). There is no runtime stylesheet injection.
+
+Loading any module also registers `tokens.css` and `base.css`. Scoped names hash the CSS path from the project root; set the same root on both lanes with `-D helder.root=<path>` (native) and `-D nextui.css.root=<path>` (browser). The kit's fixtures do this so builds are reproducible.
+
+## Testing
+
+The cross-backend fixture lives in the next-ui workspace:
+
+```sh
+node tests/scripts/check-kit.mjs
+```
+
+It builds the shared fixture for native and browser, asserts DOM structure, ARIA/state attributes, controlled input behavior, computed styles, tokens/themes/density on both backends, checks deterministic browser CSS, and compiles negative fixtures (misspelt class name, unsupported CSS with source location). Reports and the browser screenshot are written under `bin/kit/`. Native visual screenshots are still limited by the recorded Coconut-mount + SoftCanvas shader interaction; native style checks use Helder's computed-style cascade.

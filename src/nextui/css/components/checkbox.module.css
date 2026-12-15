@@ -1,0 +1,28 @@
+.root {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nextui-space-2);
+  font-family: var(--nextui-font-sans);
+  font-size: var(--nextui-font-size-md);
+  color: var(--nextui-color-text);
+  cursor: pointer;
+}
+
+.root[data-disabled="true"] {
+  color: var(--nextui-color-disabled-text);
+  cursor: not-allowed;
+}
+
+.input {
+  box-sizing: border-box;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--nextui-color-primary);
+}
+
+.label {
+  display: inline-block;
+}

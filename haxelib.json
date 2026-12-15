@@ -1,0 +1,13 @@
+{
+  "name": "nextui",
+  "version": "0.1.0",
+  "description": "Portable business UI components for Coconut, targeting native Helder and browser builds",
+  "classPath": "src",
+  "dependencies": {
+    "coconut.ui": "",
+    "coconut.portable": "",
+    "tink_hxx": "",
+    "tink_domspec": ""
+  },
+  "tags": ["coconut", "ui", "helder", "portable", "components"]
+}

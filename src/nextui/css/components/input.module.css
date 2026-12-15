@@ -1,0 +1,47 @@
+.root {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--nextui-control-height-md);
+  padding: var(--nextui-control-padding-md);
+  border: var(--nextui-border-width) solid var(--nextui-color-border-strong);
+  border-radius: var(--nextui-radius-md);
+  background-color: var(--nextui-color-surface);
+  color: var(--nextui-color-text);
+  font-family: inherit;
+  font-size: var(--nextui-font-size-md);
+  line-height: var(--nextui-line-height-normal);
+  outline: none;
+}
+
+.root[data-size="sm"] {
+  min-height: var(--nextui-control-height-sm);
+  padding: var(--nextui-control-padding-sm);
+  font-size: var(--nextui-font-size-sm);
+}
+
+.root[data-size="lg"] {
+  min-height: var(--nextui-control-height-lg);
+  padding: var(--nextui-control-padding-lg);
+  font-size: var(--nextui-font-size-lg);
+}
+
+.root:focus {
+  border-color: var(--nextui-color-focus);
+  box-shadow: var(--nextui-focus-ring);
+}
+
+.root[data-invalid="true"] {
+  border-color: var(--nextui-color-danger);
+}
+
+.root:disabled {
+  background-color: var(--nextui-color-disabled-bg);
+  color: var(--nextui-color-disabled-text);
+  cursor: not-allowed;
+}
+
+.textarea {
+  min-height: 80px;
+}

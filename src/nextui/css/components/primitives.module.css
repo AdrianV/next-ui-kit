@@ -1,0 +1,146 @@
+.box {
+  box-sizing: border-box;
+}
+
+.stack {
+  box-sizing: border-box;
+  display: flex;
+  min-width: 0;
+}
+
+.stack[data-direction="column"] {
+  flex-direction: column;
+}
+
+.stack[data-wrap="true"] {
+  flex-wrap: wrap;
+}
+
+.stack[data-align="start"] {
+  align-items: flex-start;
+}
+
+.stack[data-align="center"] {
+  align-items: center;
+}
+
+.stack[data-align="end"] {
+  align-items: flex-end;
+}
+
+.stack[data-align="stretch"] {
+  align-items: stretch;
+}
+
+.stack[data-align="baseline"] {
+  align-items: baseline;
+}
+
+.stack[data-justify="start"] {
+  justify-content: flex-start;
+}
+
+.stack[data-justify="center"] {
+  justify-content: center;
+}
+
+.stack[data-justify="end"] {
+  justify-content: flex-end;
+}
+
+.stack[data-justify="between"] {
+  justify-content: space-between;
+}
+
+.stack[data-justify="around"] {
+  justify-content: space-around;
+}
+
+.stack[data-justify="evenly"] {
+  justify-content: space-evenly;
+}
+
+.stack[data-gap="xs"] {
+  gap: var(--nextui-space-1);
+}
+
+.stack[data-gap="sm"] {
+  gap: var(--nextui-space-2);
+}
+
+.stack[data-gap="md"] {
+  gap: var(--nextui-space-3);
+}
+
+.stack[data-gap="lg"] {
+  gap: var(--nextui-space-4);
+}
+
+.stack[data-gap="xl"] {
+  gap: var(--nextui-space-5);
+}
+
+.surface {
+  box-sizing: border-box;
+  background-color: var(--nextui-color-surface);
+  color: var(--nextui-color-text);
+  border: var(--nextui-border-width) solid var(--nextui-color-border);
+  border-radius: var(--nextui-radius-lg);
+}
+
+.divider {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: 0;
+  margin: 0;
+  border: 0;
+  border-top: var(--nextui-border-width) solid var(--nextui-color-border);
+}
+
+.spacer {
+  flex: 1 1 auto;
+  align-self: stretch;
+}
+
+.scrollArea {
+  box-sizing: border-box;
+  overflow: auto;
+  min-height: 0;
+  min-width: 0;
+}
+
+.icon {
+  display: inline-block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+
+.icon[data-size="sm"] {
+  width: 16px;
+  height: 16px;
+}
+
+.icon[data-size="lg"] {
+  width: 22px;
+  height: 22px;
+}
+
+.link {
+  box-sizing: border-box;
+  color: var(--nextui-color-primary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link:hover {
+  color: var(--nextui-color-primary-hover);
+}
+
+.link:focus-visible {
+  outline: none;
+  box-shadow: var(--nextui-focus-ring);
+  border-radius: var(--nextui-radius-sm);
+}

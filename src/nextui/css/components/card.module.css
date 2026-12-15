@@ -1,0 +1,21 @@
+.root {
+  overflow: hidden;
+}
+
+.header {
+  box-sizing: border-box;
+  padding: var(--nextui-space-4);
+  border-bottom: var(--nextui-border-width) solid var(--nextui-color-border);
+  font-weight: var(--nextui-font-weight-bold);
+}
+
+.body {
+  box-sizing: border-box;
+  padding: var(--nextui-space-4);
+}
+
+.footer {
+  box-sizing: border-box;
+  padding: var(--nextui-space-4);
+  border-top: var(--nextui-border-width) solid var(--nextui-color-border);
+}

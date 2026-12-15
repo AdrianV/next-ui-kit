@@ -1,0 +1,61 @@
+.root {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nextui-space-2);
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: var(--nextui-color-text);
+  font-family: var(--nextui-font-sans);
+  font-size: var(--nextui-font-size-md);
+  cursor: pointer;
+}
+
+.root:focus-visible {
+  outline: none;
+  box-shadow: var(--nextui-focus-ring);
+  border-radius: var(--nextui-radius-sm);
+}
+
+.root[data-disabled="true"] {
+  color: var(--nextui-color-disabled-text);
+  cursor: not-allowed;
+}
+
+.track {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  padding: 2px;
+  border-radius: var(--nextui-radius-pill);
+  background-color: var(--nextui-color-border-strong);
+}
+
+.root[data-checked="true"] .track {
+  background-color: var(--nextui-color-primary);
+}
+
+.root[data-disabled="true"] .track {
+  background-color: var(--nextui-color-disabled-bg);
+}
+
+.thumb {
+  box-sizing: border-box;
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--nextui-radius-pill);
+  background-color: var(--nextui-color-surface);
+}
+
+.root[data-checked="true"] .thumb {
+  margin-left: 16px;
+}
+
+.label {
+  display: inline-block;
+}
