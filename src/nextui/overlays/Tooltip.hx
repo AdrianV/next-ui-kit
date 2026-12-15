@@ -27,17 +27,40 @@ class Tooltip extends View {
 	@:state var left:Float = 0;
 	@:state var activePlacement:PopoverPlacement = PopoverPlacement.Top;
 	@:state var measured:Bool = false;
+	var resizeUnsub:Null<Void->Void> = null;
+	var focusUnsub:Null<Void->Void> = null;
 
-	function show(event:Event) {
+	function showNow() {
 		if (!visible) visible = true;
 	}
 
-	function hide(event:Event) {
+	function hideNow() {
 		if (visible) visible = false;
 	}
 
+	function show(event:Event) showNow();
+
+	function hide(event:Event) hideNow();
+
 	function keyDown(event:KeyboardEvent) {
-		if (event.key == "Escape" && visible) visible = false;
+		if (event.key == "Escape") hideNow();
+	}
+
+	function subscribeFocus() {
+		if (focusUnsub == null && anchor != null)
+			focusUnsub = Platform.onFocusWithin(anchor, showNow, hideNow);
+	}
+
+	function subscribeResize() {
+		var target = panel != null ? panel : anchor;
+		if (resizeUnsub == null && target != null) resizeUnsub = Platform.onResize(target, measure);
+	}
+
+	function unsubscribeResize() {
+		if (resizeUnsub != null) {
+			resizeUnsub();
+			resizeUnsub = null;
+		}
 	}
 
 	function measure() {
@@ -63,12 +86,30 @@ class Tooltip extends View {
 	}
 
 	override function viewDidMount() {
-		if (visible) measure();
+		subscribeFocus();
+		if (visible) {
+			subscribeResize();
+			measure();
+		}
 	}
 
 	override function viewDidUpdate() {
-		if (visible) measure();
-		else if (measured) tink.state.Scheduler.atomically(() -> { measured = false; });
+		subscribeFocus();
+		if (visible) {
+			subscribeResize();
+			measure();
+		} else {
+			unsubscribeResize();
+			if (measured) tink.state.Scheduler.atomically(() -> { measured = false; });
+		}
+	}
+
+	override function viewWillUnmount() {
+		unsubscribeResize();
+		if (focusUnsub != null) {
+			focusUnsub();
+			focusUnsub = null;
+		}
 	}
 
 	function render()

@@ -13,8 +13,8 @@ Reference: [w2ui](https://github.com/vitmalina/w2ui) master (2.0 development lin
 | `w2form` | `Form`, `Field`, `FormGrid`/`FormSection`/`FormActions` | planned (phase 2) |
 | `w2field` | `TextField`, `TextArea`, `PasswordField`, `NumberField`, `MoneyField`, `PercentField`, `DateField`, `TimeField`, `DateTimeField`, `ColorField`, `Select`, `MultiSelect`, `ComboBox`, `RadioGroup`, `Checkbox`, `Toggle`, `Slider`, `FileField`, `HiddenField` | `TextField`, `TextArea`, `Checkbox` **done**; `Toggle` **done** (switch); rest planned (phase 2) |
 | `w2grid` | `DataTable<T>`, `DataSource<T>`, `Column<T>`, `Pagination`, `Toolbar` composition | planned (phase 4) |
-| `w2popup` | `OverlayHost`/`OverlayController`, `Modal`, `Drawer`, `Popover`, `Menu`, `Dropdown`, `Tooltip`, `Toast`; confirm/alert/prompt through the controller | **done** except `ContextMenu`/back navigation (phase 1 remainder) |
-| `w2tooltip` | `Tooltip`, `Popover` | **done** (hover tooltip; focus activation planned) |
+| `w2popup` | `OverlayHost`/`OverlayController`, `Modal`, `Drawer`, `Popover`, `Menu`, `Dropdown`, `ContextMenu`, `Tooltip`, `Toast`; confirm/alert/prompt through the controller | **done** (loading/progress dialog, multi-dialog ordering fixture planned) |
+| `w2tooltip` | `Tooltip`, `Popover` | **done** (hover and focus activation) |
 | `w2utils` | `Format`, `Parse`, `I18n`, `Validation`, clipboard/export helpers | i18n/format planned (phase 2); clipboard/export in phase 1/4 |
 
 ## Fields (`w2field` types / behaviors)
@@ -121,12 +121,12 @@ Advanced parity slices:
 | --- | --- |
 | modal/dialog, backdrop, sizes, header/body/footer | **done** (`Modal`; named `body`/`footer` slots, `Size` scale, backdrop dismissal) |
 | focus trap, return focus, Escape | **done** (Tab/Shift+Tab wrap, initial focus, focus restored on close/unmount) |
-| browser/hardware back navigation, scroll lock | planned (phase 1 remainder) |
+| browser/hardware back navigation, scroll lock | **done** (browser history/popstate, Helders `App.onBack`, body scroll lock with nesting count) |
 | confirm/alert/prompt | **done** via `OverlayController` promises; loading/progress dialog planned |
-| drawer / mobile bottom sheet | `Drawer` with left/right/bottom sides **done**; automatic responsive bottom-sheet at 360px planned |
+| drawer / mobile bottom sheet | `Drawer` left/right/bottom sides **done**; 360px mobile fixture verifying bottom sheet width/fit **done**; automatic viewport-based side switching planned |
 | stacking/multiple overlays, close callbacks | multiple dialogs/toasts supported by controller; ordering/back integration fixture planned |
 | anchored popover/menu/tooltip positioning with flip/shift | **done** (`Popover`, `Dropdown`, `Tooltip`; viewport-clamped via portable geometry) |
-| menu, dropdown, context menu | `Menu`, `Dropdown` **done**; `ContextMenu` planned |
+| menu, dropdown, context menu | `Menu`, `Dropdown`, `ContextMenu` (pointer-positioned, viewport-clamped) **done** |
 | toast/notification stack | **done** (tone, manual dismiss, optional timed dismissal) |
 | resize/minimize/maximize | deferred (not needed for initial kit) |
 
@@ -140,6 +140,19 @@ Advanced parity slices:
 | `Spinner` (sizes, `role="status"`, accessible label) | **done** |
 | `Skeleton` (text/rect/circle variants, inline size) | **done** |
 | `EmptyState` (title, description, action slot) | **done** |
+
+## Platform capabilities (`portable.Platform`)
+
+| Capability | Status |
+| --- | --- |
+| viewport, element rects, focus/active element, focusable tab order, `scrollIntoView` | **done** (native Helder document host; browser DOM) |
+| viewport resize subscription | **done** (`onResize`; used by anchored overlays) |
+| dark scheme / reduced motion preferences | **done** (`darkScheme`, `reducedMotion`) |
+| clipboard read/write | **done** (native document host memory clipboard; browser `navigator.clipboard` with fallback) |
+| scroll lock | **done** (nested count; restores prior body style/overflow) |
+| back interception | **done** (native Helders `App.onBack`/`backDepth`; browser history entry + `popstate`) |
+| focus-within subscription | **done** (`focusin`/`focusout`; used by `Tooltip`) |
+| file picker | deferred to phase 2 (`FileField`): native needs a Helders window dialog, browser a File input; the capability shape belongs with the field API |
 
 ## Utilities (`w2utils`) and base concepts
 
@@ -158,7 +171,7 @@ Advanced parity slices:
 - Primitives: `Box`, `Stack` (direction/gap/align/justify/wrap), `Surface`, `Card` (named `header`/`body`/`footer` slots), `Text` (body/caption/label, tones), `Heading` (h1-h4), `Icon` (built-in SVG registry), `Divider`, `Spacer`, `ScrollArea`, `Button` (variants, sizes, disabled, press), `IconButton` (accessible label), `Link`.
 - Forms: `TextField` (text/password/email/search/tel/url, placeholder, disabled, readonly, invalid, size), `TextArea`, `Checkbox` (controlled + label children), `Toggle` (role=switch).
 - Feedback: `Alert`, `Badge`, `Progress`, `Spinner`, `Skeleton`, `EmptyState`.
-- Overlays: `OverlayController`/`OverlayHost` (confirm/alert/prompt promises, toasts), `Modal`, `Drawer`, `Popover`, `Tooltip`, `Menu`/`MenuItem`, `Dropdown`; focus trap/return focus, Escape, backdrop dismissal, viewport-clamped anchor placement.
-- Portable platform capabilities (`portable.Platform`): viewport, element rects, focus/active element, focusable tab order, scrollIntoView; native uses the Helder document host, browser uses the DOM.
+- Overlays: `OverlayController`/`OverlayHost` (confirm/alert/prompt promises, toasts), `Modal`, `Drawer`, `Popover`, `Tooltip`, `Menu`/`MenuItem`, `Dropdown`, `ContextMenu`; focus trap/return focus, Escape/back/backdrop, scroll lock, viewport-clamped anchor and pointer placement.
+- Portable platform capabilities (`portable.Platform`): viewport, element rects, focus/active element, focusable tab order, `scrollIntoView`, resize and focus-within subscriptions, dark/reduced-motion preferences, clipboard, scroll lock and back interception; native uses the Helder document host/App, browser uses the DOM/history.
 - Design tokens: light/dark/system, explicit `data-theme`, `data-density="compact"`, component tokens, z-index tokens.
-- Fixture coverage: native + browser (156 checks each), computed styles, controlled interactions, focus/keyboard/Escape, overlay promise flows, anchor flip/shift geometry, additive classes, deterministic browser CSS, negative compile checks (typed class name, unsupported CSS).
+- Fixture coverage: native 187 checks; browser 185 checks at 800px and again at a 360×640 mobile emulation (CDP) covering bottom-drawer fit; computed styles, controlled interactions, focus/keyboard/Escape/back, scroll lock, overlay promise flows, context menus, anchor flip/shift geometry, clipboard/media/resize, additive classes, deterministic browser CSS, negative compile checks (typed class name, unsupported CSS).

@@ -198,6 +198,33 @@
   visibility: hidden;
 }
 
+.contextRoot {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: var(--nextui-z-popover);
+}
+
+.contextPanel {
+  box-sizing: border-box;
+  position: fixed;
+  z-index: var(--nextui-z-popover);
+  min-width: 160px;
+  padding: var(--nextui-space-1);
+  background-color: var(--nextui-color-surface);
+  color: var(--nextui-color-text);
+  border: var(--nextui-border-width) solid var(--nextui-color-border);
+  border-radius: var(--nextui-radius-md);
+  box-shadow: var(--nextui-shadow-md);
+  outline: none;
+}
+
+.contextPanel[data-ready="false"] {
+  visibility: hidden;
+}
+
 .menu {
   box-sizing: border-box;
   display: flex;

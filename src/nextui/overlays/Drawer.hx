@@ -32,6 +32,8 @@ class Drawer extends View {
 	@:ref var footerEl:Element;
 	var wasOpen = false;
 	var returnFocus:Element = null;
+	var lockEl:Element = null;
+	var backUnsub:Null<Void->Void> = null;
 
 	function close() {
 		if (onClose != null) onClose();
@@ -45,15 +47,32 @@ class Drawer extends View {
 		if (panel != null) OverlaySupport.keyDown(event, panel, dismissOnEscape, onClose == null ? null : close);
 	}
 
+	function backPressed():Bool {
+		if (onClose == null) return false;
+		close();
+		return true;
+	}
+
 	function focusIn() {
 		if (panel == null) return;
 		returnFocus = Platform.activeElement(panel);
 		var target = OverlaySupport.firstFocusable(bodyEl);
 		if (target == null) target = OverlaySupport.firstFocusable(footerEl);
 		if (target != null) Platform.focus(target) else Platform.focus(panel);
+		lockEl = panel;
+		Platform.lockScroll(panel, true);
+		if (onClose != null && backUnsub == null) backUnsub = Platform.onBack(backPressed);
 	}
 
 	function focusOut() {
+		if (backUnsub != null) {
+			backUnsub();
+			backUnsub = null;
+		}
+		if (lockEl != null) {
+			Platform.lockScroll(lockEl, false);
+			lockEl = null;
+		}
 		if (returnFocus != null) {
 			Platform.focus(returnFocus);
 			returnFocus = null;

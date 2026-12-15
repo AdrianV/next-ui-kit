@@ -79,4 +79,15 @@ class OverlaySupport {
 		if (y < margin) y = margin;
 		return {x: x, y: y, placement: placement};
 	}
+	/** Clamps a fixed-position panel to a viewport starting at a pointer. */
+	public static function atPoint(x:Float, y:Float, panel:{width:Float, height:Float}, viewport:{width:Float, height:Float}, margin:Float = 8.0):{x:Float, y:Float} {
+		var px = x;
+		var py = y;
+		if (px + panel.width > viewport.width - margin) px = viewport.width - margin - panel.width;
+		if (px < margin) px = margin;
+		if (py + panel.height > viewport.height - margin) py = viewport.height - margin - panel.height;
+		if (py < margin) py = margin;
+		return {x: px, y: py};
+	}
+
 }

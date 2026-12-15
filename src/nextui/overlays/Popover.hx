@@ -33,6 +33,8 @@ class Popover extends View {
 	@:state var left:Float = 0;
 	@:state var activePlacement:PopoverPlacement = PopoverPlacement.Bottom;
 	@:state var measured:Bool = false;
+	var backUnsub:Null<Void->Void> = null;
+	var resizeUnsub:Null<Void->Void> = null;
 
 	function keyDown(event:KeyboardEvent) {
 		if (event.key == "Escape" && dismissOnEscape && onClose != null) {
@@ -64,13 +66,48 @@ class Popover extends View {
 		}
 	}
 
+	function backPressed():Bool {
+		if (!open || onClose == null) return false;
+		onClose();
+		return true;
+	}
+
+	function subscribe() {
+		if (onClose != null && backUnsub == null) backUnsub = Platform.onBack(backPressed);
+		var target = panel != null ? panel : anchor;
+		if (resizeUnsub == null && target != null) resizeUnsub = Platform.onResize(target, measure);
+	}
+
+	function unsubscribe() {
+		if (backUnsub != null) {
+			backUnsub();
+			backUnsub = null;
+		}
+		if (resizeUnsub != null) {
+			resizeUnsub();
+			resizeUnsub = null;
+		}
+	}
+
 	override function viewDidMount() {
-		if (open) measure();
+		if (open) {
+			subscribe();
+			measure();
+		}
 	}
 
 	override function viewDidUpdate() {
-		if (open) measure();
-		else if (measured) tink.state.Scheduler.atomically(() -> { measured = false; });
+		if (open) {
+			subscribe();
+			measure();
+		} else {
+			unsubscribe();
+			if (measured) tink.state.Scheduler.atomically(() -> { measured = false; });
+		}
+	}
+
+	override function viewWillUnmount() {
+		unsubscribe();
 	}
 
 	function render()
