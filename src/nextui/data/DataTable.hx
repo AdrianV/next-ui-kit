@@ -46,6 +46,7 @@ class DataTable<T> extends View {
 	@:ref var scrollWrap:Element;
 	@:ref var tbodyRef:Element;
 	@:state var scrollTop:Float = 0;
+	@:state var scrollLeft:Float = 0;
 	@:state var headerHeight:Float = 0;
 	@:state var dragColumn:String = "";
 	@:state var dropColumn:String = "";
@@ -330,10 +331,20 @@ class DataTable<T> extends View {
 		return isActiveCell(rowKey(row), column.id);
 
 	function subscribeScroll() {
-		if (!virtual || scrollUnsub != null || scrollWrap == null) return;
+		if (!needsScrollTracking() || scrollUnsub != null || scrollWrap == null) return;
+		if (virtual && rowDetail == null) {
+			// (a changing top spacer would otherwise make the browser's scroll anchoring chase it)
+			Platform.disableScrollAnchoring(scrollWrap);
+		}
 		scrollUnsub = Platform.onScroll(scrollWrap, () -> {
 			var top = Platform.scrollTop(scrollWrap);
-			if (Math.abs(top - scrollTop) > 0.01) scrollTop = top;
+			var left = Platform.scrollLeft(scrollWrap);
+			if (Math.abs(top - scrollTop) > 0.01 || Math.abs(left - scrollLeft) > 0.01) {
+				tink.state.Scheduler.atomically(() -> {
+					if (Math.abs(top - scrollTop) > 0.01) scrollTop = top;
+					if (Math.abs(left - scrollLeft) > 0.01) scrollLeft = left;
+				});
+			}
 		});
 	}
 
@@ -357,7 +368,7 @@ class DataTable<T> extends View {
 	}
 
 	override function viewDidMount() {
-		if (virtual) subscribeScroll();
+		if (needsScrollTracking()) subscribeScroll();
 	}
 
 	override function viewDidUpdate() {
@@ -372,9 +383,9 @@ class DataTable<T> extends View {
 				}
 			}
 		}
-		if (virtual) {
+		if (needsScrollTracking()) {
 			subscribeScroll();
-			measureHeader();
+			if (virtual && rowDetail == null) measureHeader();
 		} else unsubscribeScroll();
 	}
 
@@ -490,14 +501,64 @@ class DataTable<T> extends View {
 		return false;
 	}
 
+	function hasFrozenColumns():Bool {
+		for (column in source.visibleColumns()) if (column.frozen) return true;
+		return false;
+	}
+
+	function needsScrollTracking():Bool
+		return (virtual && rowDetail == null) || hasFrozenColumns();
+
+	function pinTransform(withX:Bool, withY:Bool):String {
+		var tx = withX ? scrollLeft : 0.0;
+		var ty = withY && virtual && rowDetail == null ? scrollTop : 0.0;
+		return "translate(" + Std.string(tx) + "px, " + Std.string(ty) + "px)";
+	}
+
 	function headerStyle(column:Column<T>):Dynamic {
 		var style:Dynamic = {width: Std.string(source.columnWidth(column.id)) + "px", textAlign: Std.string(column.align)};
-		if (column.frozen) {
-			style.position = "sticky";
-			style.left = Std.string(frozenLeft(column.id)) + "px";
-			style.zIndex = "4";
-		}
+		var withY = virtual && rowDetail == null;
+		if (withY) style.zIndex = "5";
+		if (column.frozen || withY) style.transform = pinTransform(column.frozen, withY);
+		if (column.frozen) style.zIndex = "6";
 		return style;
+	}
+
+	function filterHeaderStyle(column:Column<T>):Dynamic {
+		var style:Dynamic = {};
+		var withY = virtual && rowDetail == null;
+		if (withY) style.zIndex = "4";
+		if (column.frozen || withY) style.transform = pinTransform(column.frozen, withY);
+		if (column.frozen) style.zIndex = "5";
+		return style;
+	}
+
+	function actionHeaderStyle():Dynamic {
+		var style:Dynamic = {};
+		var withY = virtual && rowDetail == null;
+		if (withY) style.zIndex = "5";
+		style.transform = pinTransform(true, withY);
+		return style;
+	}
+
+	function actionCellStyle():Dynamic {
+		if (scrollLeft == 0 && !(virtual && rowDetail == null)) return null;
+		return {transform: pinTransform(true, false), zIndex: "2"};
+	}
+
+	function cellStyle(column:Column<T>):Dynamic {
+		if (!column.frozen) return null;
+		return {transform: pinTransform(true, false), zIndex: "2"};
+	}
+
+	function summaryStyle(column:Column<T>):Dynamic {
+		if (!column.frozen) return null;
+		return {transform: pinTransform(true, false), zIndex: "3"};
+	}
+
+	function summaryActionStyle():Dynamic {
+		if (scrollLeft == 0) return null;
+		return {transform: pinTransform(true, false), zIndex: "3"};
 	}
 
 	function frozenLeft(columnId:String):Float {
@@ -575,12 +636,12 @@ class DataTable<T> extends View {
 					data-virtual={useVirtual ? "true" : "false"}
 				>
 					<thead>
-						<tr role="row" class={css.headerRow}>
+						<tr role="row">
 							<if {rowDetail != null}>
-								<th class={css.expandHeader} aria-hidden="true"></th>
+								<th class={css.expandHeader} data-pinned="true" style={actionHeaderStyle()} aria-hidden="true"></th>
 							</if>
 							<if {selectionMode != SelectionMode.None}>
-								<th class={css.checkHeader}>
+								<th class={css.checkHeader} data-pinned="true" style={actionHeaderStyle()}>
 									<if {selectionMode == SelectionMode.Multiple}>
 										<input
 											id={base + "-select-all"}
@@ -594,7 +655,7 @@ class DataTable<T> extends View {
 								</th>
 							</if>
 							<if {reorderable}>
-								<th class={css.reorderHeader} aria-hidden="true"></th>
+								<th class={css.reorderHeader} data-pinned="true" style={actionHeaderStyle()} aria-hidden="true"></th>
 							</if>
 							<for {column in columns}>
 								<th
@@ -647,11 +708,11 @@ class DataTable<T> extends View {
 						</tr>
 						<if {filterable}>
 							<tr class={css.filterRow}>
-								<if {rowDetail != null}><th></th></if>
-								<if {selectionMode != SelectionMode.None}><th></th></if>
-								<if {reorderable}><th></th></if>
+								<if {rowDetail != null}><th data-pinned="true" style={actionHeaderStyle()}></th></if>
+								<if {selectionMode != SelectionMode.None}><th data-pinned="true" style={actionHeaderStyle()}></th></if>
+								<if {reorderable}><th data-pinned="true" style={actionHeaderStyle()}></th></if>
 								<for {column in columns}>
-									<th class={css.filterCell}>
+									<th id={base + "-filter-th-" + column.id} class={css.filterCell} style={filterHeaderStyle(column)}>
 										<if {column.filterable}>
 											<div class={css.filterBox}>
 												<button
@@ -759,7 +820,8 @@ class DataTable<T> extends View {
 											data-active={isActiveCell(rowKey(row), column.id) ? "true" : "false"}
 											data-editable={(editable && column.editable) ? "true" : "false"}
 											data-frozen={column.frozen ? "true" : "false"}
-											style={column.frozen ? {position: "sticky", left: Std.string(frozenLeft(column.id)) + "px", zIndex: "1"} : null}
+											data-pinned={column.frozen ? "true" : "false"}
+											style={cellStyle(column)}
 											tabIndex={isActiveCell(rowKey(row), column.id) ? 0 : -1}
 											onclick={cellClickHandler(row, column)}
 										>
@@ -798,11 +860,11 @@ class DataTable<T> extends View {
 					<if {hasSummary() && !loading && error == null && rows.length > 0}>
 						<tfoot>
 							<tr class={css.summaryRow}>
-								<if {rowDetail != null}><td></td></if>
-								<if {selectionMode != SelectionMode.None}><td></td></if>
-								<if {reorderable}><td></td></if>
+								<if {rowDetail != null}><td data-pinned="true" style={summaryActionStyle()}></td></if>
+								<if {selectionMode != SelectionMode.None}><td data-pinned="true" style={summaryActionStyle()}></td></if>
+								<if {reorderable}><td data-pinned="true" style={summaryActionStyle()}></td></if>
 								<for {column in columns}>
-									<td id={base + "-summary-" + column.id} class={css.summaryCell}>{column.summary != null ? column.summary(source.filteredRows()) : ""}</td>
+									<td id={base + "-summary-" + column.id} class={css.summaryCell} style={summaryStyle(column)}>{column.summary != null ? column.summary(source.filteredRows()) : ""}</td>
 								</for>
 							</tr>
 						</tfoot>

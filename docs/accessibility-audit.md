@@ -1,8 +1,8 @@
 # Accessibility audit — 0.1
 
 Scope: the 0.1 component surface, audited from source, the shared kit fixture (native, browser
-desktop and 360px mobile; 515/506/503 checks) and the gallery/story app (1280×900, 768×900 and
-390×844; 12 native visual, 11 interactive native window and 37 browser checks). The audit is assertion-based rather than an axe scan:
+desktop and 360px mobile; 522/511/508 checks) and the gallery/story app (1280×900, 768×900 and
+390×844; 12 native visual, 19 interactive native window and 40 browser checks). The audit is assertion-based rather than an axe scan:
 roles, accessible names, controlled state, keyboard paths, focus trap/return, focus-visible
 styles and reduced motion are exercised directly.
 
@@ -65,6 +65,10 @@ styles and reduced motion are exercised directly.
   select/multiselect/combobox/tooltip/menu/dropdown.
 - `DataTable` virtual scrolling reports the full filtered row count in `aria-rowcount` while
   rendering only the window; column move handles are labelled buttons with keyboard support.
+- Virtual headers/filter rows and frozen/action columns are pinned with transforms driven by
+  `scrollTop`/`scrollLeft`; this keeps them in view on native Helder (sticky table cells do not move
+  vertically) and the browser, and the interactive native smoke asserts the header/frozen geometry
+  after real scrolls.
 
 ## Known gaps / follow-ups
 

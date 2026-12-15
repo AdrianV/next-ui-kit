@@ -30,6 +30,14 @@
 
 ### Fixed
 
+- **Virtual header/filter rows and frozen columns stay pinned on native and browser**: table-cell
+  `position: sticky` does not move vertically in native Helder, and nested interactive windows did
+  not pin frozen columns horizontally. Header/filter rows and action/frozen columns are now pinned
+  with scroll-driven transforms (`scrollTop`/`scrollLeft` state tracked via `Platform.onScroll`);
+  browser scroll anchoring is disabled on virtual scrollers so spacer heights do not chase the
+  scroll position. Regression checks cover headless native/browser/mobile and the real `UiWindow`
+  smoke (virtual header pinned, virtual frozen cells/headers pinned after vertical+horizontal
+  scroll, fixed-grid frozen cells/header pinned after horizontal scroll).
 - `Select`, `MultiSelect` and `ComboBox` now fill their field width on native (the Department
   combo previously collapsed to a tiny width); tested against the text field width.
 - Outside clicks close multiselect/select/combobox popups on both backends; focus is only returned

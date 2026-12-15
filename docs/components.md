@@ -146,11 +146,14 @@ final virtualSource = new DataSource(rows, columns, {rowKey: row -> row.id, page
 ```
 
 `DataTable` virtual mode renders a fixed-height scroll container (`virtualHeight`, default 360px)
-with sticky header/filter rows, top/bottom spacer rows and rows of `rowHeight` (default 36px)
+with pinned header/filter rows, top/bottom spacer rows and rows of `rowHeight` (default 36px)
 around `scrollTop`; `overscan` (default 4) controls the extra rendered rows. Sorting, searching
 and filtering reset the scroll position. `rowDetail` disables virtual windowing (it falls back to
-paged rows to keep expanded heights correct). Frozen columns use sticky positioning in both
-directions. Column moving is available from the header drag handle (`{id}-move-{columnId}`):
+paged rows to keep expanded heights correct). Action columns (expand/check/reorder) and frozen
+columns are pinned with scroll-driven transforms, and virtual header/filter rows are translated by
+`scrollTop`; this works on native Helder (CSS sticky table cells do not move vertically there) and
+on the browser, where scroll anchoring is disabled on the virtual scroller so spacer heights do not
+fight the scroll position. Column moving is available from the header drag handle (`{id}-move-{columnId}`):
 drag with the pointer or focus the handle and use ArrowLeft/ArrowRight; `moveColumn`/`moveColumnTo`
 remain available on the source. Read-only grids are `editable={false}` (and typically
 `reorderable={false}`); editable grids use `editable={true}` plus `source.addRow` /
