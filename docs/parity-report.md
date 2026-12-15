@@ -9,7 +9,7 @@ Detailed per-feature checklist: [parity-w2ui.md](parity-w2ui.md).
 | Lane | Result |
 | --- | --- |
 | Shared kit fixture (`check-kit`) | **462 native checks**, **453 browser checks** at 800px, **450 mobile checks** at 360×640; deterministic browser CSS; native/browser/mobile screenshots |
-| Gallery/story app (`check-gallery`) | **12 native checks** + 3 captures; **30 browser checks** at 1280×900, 768×900 and 390×844; 4/4 visual baselines matched; overlay/modal/toolbar/mobile-drawer/story-switch smoke; a11y audit clean |
+| Gallery/story app (`check-gallery`) | **12 native visual checks** + 3 captures; **interactive native app** (`UiWindow`, `--smoke`: 7 checks / 12 frames when a display is available); **30 browser checks** at 1280×900, 768×900 and 390×844; 4/4 visual baselines matched; overlay/modal/toolbar/mobile-drawer/story-switch smoke; a11y audit clean |
 | Existing gates | native, browser, PDF render + softCanvas, plugin (91 checks), HXX probe (30 checks), core aggregate — all green (`check-all --plugin`) |
 | Styling output | 55,079 bytes deterministic static browser CSS; no runtime stylesheet injection |
 | Gallery browser bundle | 937,779 bytes (unminified ES modules for the 0.1 dev fixture) |
@@ -69,6 +69,7 @@ Detailed per-feature checklist: [parity-w2ui.md](parity-w2ui.md).
 ```sh
 node tests/scripts/check-kit.mjs
 node tests/scripts/check-gallery.mjs
+node tests/scripts/run-gallery-native.mjs   # interactive native window (needs a display)
 node tests/scripts/check-all.mjs --plugin
 ```
 

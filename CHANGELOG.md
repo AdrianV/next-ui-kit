@@ -32,9 +32,13 @@ Helder (`coconut-helder` + hxmc) and the browser (`coconut-vdom` + hxmc js-gen).
 - **Portable platform capability layer** (`portable.Platform`/`portable.Dom`): viewport, rects,
   focus, focusables, scroll, subscriptions, clipboard, scroll lock, back interception, file
   metadata.
-- **Gallery/story app** (`tests/gallery`): Overview, Forms, Navigation and Data grid stories on
-  native and browser at 1280×900, 768×900 and 390×844; committed per-backend visual baselines;
-  12 native and 30 browser checks; overlay/modal/toolbar/mobile-drawer/story-switch smoke tests.
+- **Gallery/story app** (`tests/gallery`): Overview, Forms, Navigation and Data grid stories.
+  Native is a real interactive Helder window (`helder.app.ui.UiWindow`, `node
+  tests/scripts/run-gallery-native.mjs`), with a `--smoke` self-closing check; browser is served
+  and driven via Chromium CDP at 1280×900, 768×900 and 390×844. Headless native visual captures
+  live in `tests/gallery/native-visual`. Committed per-backend visual baselines; 12 native visual,
+  7 interactive native and 30 browser checks; overlay/modal/toolbar/mobile-drawer/story-switch
+  smoke tests.
 - **Docs**: this changelog, `docs/tokens.md`, `docs/components.md`,
   `docs/accessibility-audit.md`, `docs/parity-report.md`, and root `doc/performance.md`.
 

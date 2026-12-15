@@ -2,7 +2,7 @@
 
 Scope: the 0.1 component surface, audited from source, the shared kit fixture (native, browser
 desktop and 360px mobile; 462/453/450 checks) and the gallery/story app (1280×900, 768×900 and
-390×844; 12 native and 30 browser checks). The audit is assertion-based rather than an axe scan:
+390×844; 12 native visual, 7 interactive native window and 30 browser checks). The audit is assertion-based rather than an axe scan:
 roles, accessible names, controlled state, keyboard paths, focus trap/return, focus-visible
 styles and reduced motion are exercised directly.
 
