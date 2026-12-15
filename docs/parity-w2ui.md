@@ -1,6 +1,6 @@
 # w2ui feature parity checklist
 
-Reference: [w2ui](https://github.com/vitmalina/w2ui) master (2.0 development line, MIT), reviewed for feature ideas only. No w2ui source or assets are used. Status values: **done** (phase-0 fixture covers it), **planned** (roadmap slice), **deferred** (not required initially).
+Reference: [w2ui](https://github.com/vitmalina/w2ui) master (2.0 development line, MIT), reviewed for feature ideas only. No w2ui source or assets are used. Status values: **done** (covered by the kit/gallery fixture), **planned** (roadmap slice), **deferred** (not required initially). The 0.1 release snapshot is in [parity-report.md](parity-report.md).
 
 ## Widgets to next-ui components
 
@@ -43,11 +43,11 @@ Reference: [w2ui](https://github.com/vitmalina/w2ui) master (2.0 development lin
 | dirty tracking, `getChanges`, reset | **done** (`FormState`; field-level and overall dirty, changes map, reset restores baseline/errors) |
 | async submit, lock/disabled state, error summary, focus first error | async submit waits for Promise rules; `focusFirstError` **done**; lock/disabled state and error summary planned |
 | coconut.data model binding; schema-driven generation as later sugar | `ModelFormState` explicit read/write binding **done**; schema-driven generation later |
-| tabs/groups inside a form | planned (phase 3) |
+| tabs/groups inside a form | planned (later) |
 
 ## Data grid (`w2grid`) features
 
-Phase 4 core (first slice):
+Core:
 
 | Feature | Status |
 | --- | --- |
@@ -173,25 +173,24 @@ Advanced parity slices:
 | scroll lock | **done** (nested count; restores prior body style/overflow) |
 | back interception | **done** (native Helders `App.onBack`/`backDepth`; browser history entry + `popstate`) |
 | focus-within subscription | **done** (`focusin`/`focusout`; used by `Tooltip`) |
-| file picker | deferred to phase 2 (`FileField`): native needs a Helders window dialog, browser a File input; the capability shape belongs with the field API |
+| file picker | browser **done** (`FileField` metadata via `Platform.inputFiles`); native Helders window dialog pending |
 
 ## Utilities (`w2utils`) and base concepts
 
 | Feature | Status |
 | --- | --- |
-| number/currency/date/time format and parse; locale bundles | planned (phase 2) |
-| i18n messages and locale provider | planned (phase 2) |
-| validation rules | planned (phase 2) |
-| event hooks | replaced by typed attributes/callbacks; controlled components **done** for phase 0 |
+| number/currency/date/time format and parse; locale bundles | **done** (`Locale`: English, German, French; numbers/money/percent/date/time) |
+| i18n message catalog and locale provider | partial: locale-sensitive format/parse bundles exist; a message catalog/provider is not part of 0.1 |
+| validation rules | **done** (`Rules`: required/email/length/min/max/pattern/custom/async + cross-field context) |
+| event hooks | replaced by typed attributes/callbacks; controlled components **done** |
 | imperative widget methods (`refresh`, `set`, ...) | replaced by reactive props plus typed handles; no global registry |
 | server URL/AJAX protocol | explicitly not provided; use an explicit `DataSource` / callbacks |
 | JSON widget configuration | replaced by typed descriptors; composition preferred |
 
-## Delivered surface (phase 0 + phase 1 core)
+## Delivered surface (0.1)
 
 - Primitives: `Box`, `Stack` (direction/gap/align/justify/wrap), `Surface`, `Card` (named `header`/`body`/`footer` slots), `Text` (body/caption/label, tones), `Heading` (h1-h4), `Icon` (built-in SVG registry), `Divider`, `Spacer`, `ScrollArea`, `Button` (variants, sizes, disabled, press), `IconButton` (accessible label), `Link`.
-- Forms: `TextField` (text/password/email/search/tel/url, placeholder, disabled, readonly, invalid, size), `TextArea`, `Checkbox` (controlled + label children), `Toggle` (role=switch).
-- Forms: `Field`, `Form`, `FormState`/`ModelFormState`, `TextField`/`TextArea`/`Checkbox`/`Toggle`, `NumberField`/`MoneyField`/`PercentField`, `DateField`/`TimeField`/`DateTimeField`, `ColorField`, `Select`/`MultiSelect`/`ComboBox`, `RadioGroup`, `Slider`, `FileField`, `HiddenField`; `Locale` format/parse and `Rules` validation (sync/async/cross-field); representative business form fixture.
+- Forms: `Field`, `Form`, `FormState`/`ModelFormState`, `TextField` (text/password/email/search/tel/url, placeholder, disabled, readonly, invalid, size), `TextArea`, `Checkbox`, `Toggle` (role=switch), `NumberField`/`MoneyField`/`PercentField`, `DateField`/`TimeField`/`DateTimeField`, `ColorField`, `Select`/`MultiSelect`/`ComboBox`, `RadioGroup`, `Slider`, `FileField`, `HiddenField`; `Locale` format/parse and `Rules` validation (sync/async/cross-field); representative business form fixture.
 - Feedback: `Alert`, `Badge`, `Progress`, `Spinner`, `Skeleton`, `EmptyState`.
 - Data: `Column<T>`, `DataSource<T>`, `DataTable<T>`, `GridState`, `SortSpec`, `ColumnFilter`, `CellChange`, `CellAddress`, `SelectionMode`.
 - Layout/navigation: `AppShell`, `Layout`, `Pane`, `Splitter`, `Toolbar`/`ToolbarItem`, `Tabs`/`TabItem`, `Sidebar`/`TreeNav`/`TreeNode`, `MenuBar`/`MenuBarMenu`, `Breadcrumbs`/`BreadcrumbItem`, `Pagination`, `Accordion`/`AccordionItem`, `List`/`ListItem`, `VirtualList`.
@@ -199,3 +198,5 @@ Advanced parity slices:
 - Portable platform capabilities (`portable.Platform`): viewport, element rects, focus/active element, focusable tab order, `scrollIntoView`, resize and focus-within subscriptions, dark/reduced-motion preferences, clipboard, scroll lock and back interception; native uses the Helder document host/App, browser uses the DOM/history.
 - Design tokens: light/dark/system, explicit `data-theme`, `data-density="compact"`, component tokens, z-index tokens.
 - Fixture coverage: native 462 checks and an 1100×900 native `Page`/`SoftCanvas` screenshot; browser 453 checks at 800px and 450 at a 360×640 mobile emulation (CDP) covering responsive shell/toolbar overflow/sidebar drawer, grid mobile fit, bottom-drawer and form fit, with 1100×900 desktop and 360×640 mobile screenshots; computed styles, controlled interactions, focus/keyboard/Escape/back, scroll lock, overlay promise flows, context menus, anchor flip/shift geometry, clipboard/media/resize, grid sorting/filtering/paging/selection/editing/state/CSV, additive classes, deterministic browser CSS, negative compile checks (typed class name, unsupported CSS).
+- Gallery/story app (`tests/gallery`, 0.1): Overview, Forms, Navigation and Data grid stories; 12 native checks + 3 captures (1280×900, 390×844, data story), 30 browser checks at 1280×900, 768×900 and 390×844; overlay/modal/toolbar/mobile-drawer/story-switch smoke; committed per-backend visual baselines (`tests/gallery/baselines`); deterministic static CSS (55,079 bytes at 0.1) and reduced-motion-stable screenshots.
+- Documentation: [tokens.md](tokens.md), [components.md](components.md), [accessibility-audit.md](accessibility-audit.md), [parity-report.md](parity-report.md), [CHANGELOG.md](../CHANGELOG.md), root [performance.md](../../doc/performance.md).

@@ -406,8 +406,15 @@ class DataTable<T> extends View {
 					/>
 				</div>
 			</if>
-			<div id={base + "-wrap"} class={css.tableWrap} data-row-count={Std.string(rows.length)}>
-				<table id={base + "-table"} class={css.table} role="grid" aria-label={ariaLabel}>
+			<div id={base + "-wrap"} class={css.tableWrap}>
+				<table
+					id={base + "-table"}
+					class={css.table}
+					role="grid"
+					aria-label={ariaLabel}
+					aria-rowcount={Std.string(source.totalCount())}
+					aria-colcount={Std.string(columns.length)}
+				>
 					<thead>
 						<tr role="row">
 							<if {rowDetail != null}>

@@ -156,6 +156,12 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
 .skeleton {
   box-sizing: border-box;
   background-color: var(--nextui-color-surface-muted);

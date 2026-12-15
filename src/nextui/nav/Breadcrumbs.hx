@@ -30,8 +30,8 @@ class Breadcrumbs extends View {
 	}
 
 	function render()
-		<nav id={id} class={Classes.join(css.breadcrumbs, className)} aria-label="Breadcrumb">
-			<ol class={css.breadcrumbs} style={{margin: "0", padding: "0", listStyle: "none"}}>
+		<nav id={id} aria-label="Breadcrumb">
+			<ol class={Classes.join(css.breadcrumbs, className)}>
 				<for {item in items}>
 					<li class={css.crumb}>
 						<if {!isFirst(item)}>

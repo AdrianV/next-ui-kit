@@ -127,9 +127,9 @@ class Toolbar extends View {
 		Platform.focus(buttons[next]);
 	}
 
-	function renderButton(item:ToolbarItem, inMenu:Bool = false) {
+	function renderButton(item:ToolbarItem) {
 		return <button
-			id={inMenu ? id + "-overflow-" + item.id : item.id}
+			id={item.id}
 			type="button"
 			class={css.toolbarButton}
 			data-active={item.active ? "true" : "false"}

@@ -15,7 +15,8 @@ One composable UI library for business applications on every target the Coconut 
 - **`nextui.data`**: `Column<T>`, `DataSource<T>`, `DataTable<T>` with local/remote query pipeline, selection, edits, cell range, column layout, state save/restore, CSV and row detail.
 - **`nextui.layout`**: `AppShell` (responsive sidebar Drawer), `Layout`, `Pane`, `Splitter` (drag/keyboard, collapse, nested).
 - **`nextui.nav`**: `Toolbar`, `Tabs`, `Sidebar`/`TreeNav`, `MenuBar`, `Breadcrumbs`, `Pagination`, `Accordion`, `List`, `VirtualList`.
-- **Later phases**: phase 5 hardening/demo/0.1 and phase 6 TIM migration; schema-driven form generation, custom calendar popovers, scroll-driven virtualization, data-grid column groups/tree-group rows and 768/1280px responsive hardening remain later work.
+- **0.1 release**: gallery/story app (`tests/gallery`) and per-backend visual baselines, accessibility audit, component/token docs, performance pass and parity report; see [parity-report.md](parity-report.md), [components.md](components.md), [tokens.md](tokens.md), [accessibility-audit.md](accessibility-audit.md) and [../CHANGELOG.md](../CHANGELOG.md).
+- **Later work**: phase 6 TIM migration on the kit; schema-driven form generation, custom calendar popovers, scroll-driven virtualization, data-grid column groups/tree-group rows, native file picker and remaining TreeNav/overlay polish.
 
 ## API conventions
 
@@ -36,7 +37,8 @@ One composable UI library for business applications on every target the Coconut 
 
 ## Testing model
 
-- Shared fixture views (`tests/kit/shared`) render the same tree on both backends.
+- Shared fixture views (`tests/kit/shared`) render the same tree on both backends; the gallery (`tests/gallery/shared`) composes the kit as a story app.
 - Native assertions use Helder DOM and `CssCascade` computed styles; browser assertions use DOM APIs and `getComputedStyle`.
-- `check-kit` also verifies deterministic browser CSS and compile-time failures (misspelt typed class names, unsupported CSS with source locations).
-- Per-backend screenshots are kept for visual comparison: native `Page` + `SoftCanvas` capture at 1100×900 matches the browser desktop screenshot, plus a 360×640 browser mobile capture.
+- `check-kit` verifies deterministic browser CSS, controlled behavior, keyboard/focus/ARIA and compile-time failures (misspelt typed class names, unsupported CSS with source locations).
+- `check-gallery` builds the native (Page + SoftCanvas) and browser (CDP) gallery at 1280×900, 768×900 and 390×844, runs overlay/modal/toolbar/mobile-drawer/story-switch and ARIA/id checks, records perf samples and compares committed per-backend visual baselines (`tests/gallery/baselines`). Backends are not cross-compared pixel-for-pixel.
+- All fixture and gallery runs honor `prefers-reduced-motion: reduce` for deterministic visual captures; the spinner stops animating under that preference.

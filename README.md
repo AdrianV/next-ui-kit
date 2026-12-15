@@ -2,7 +2,7 @@
 
 A portable, composable business UI library for Coconut. One component source compiles for native Helder (`coconut-helder` + hxmc) and the browser (`coconut-vdom` + hxmc js-gen), with no backend `#if` in components.
 
-The design is informed by [w2ui](https://github.com/vitmalina/w2ui)'s feature set, but not its JavaScript usage: components are typed Coconut Views with HXX markup, explicit state/callbacks, slots and typed descriptors instead of DOM strings or global widget registries. See [docs/parity-w2ui.md](docs/parity-w2ui.md) for the feature inventory and [docs/design.md](docs/design.md) for conventions.
+The design is informed by [w2ui](https://github.com/vitmalina/w2ui)'s feature set, but not its JavaScript usage: components are typed Coconut Views with HXX markup, explicit state/callbacks, slots and typed descriptors instead of DOM strings or global widget registries. **0.1.0** is the first tagged release; see [CHANGELOG.md](CHANGELOG.md) and the [0.1 parity report](docs/parity-report.md). Feature inventory: [docs/parity-w2ui.md](docs/parity-w2ui.md); conventions: [docs/design.md](docs/design.md); component catalog: [docs/components.md](docs/components.md); tokens: [docs/tokens.md](docs/tokens.md); accessibility audit: [docs/accessibility-audit.md](docs/accessibility-audit.md).
 
 ## Components
 
@@ -56,6 +56,14 @@ All visuals come from `src/nextui/css/tokens.css`:
 
 Loading any module also registers `tokens.css` and `base.css`. Scoped names hash the CSS path from the project root; set the same root on both lanes with `-D helder.root=<path>` (native) and `-D nextui.css.root=<path>` (browser). The kit's fixtures do this so builds are reproducible.
 
+## Gallery
+
+The gallery/story app lives in `tests/gallery` and reuses the shared kit fixture views:
+
+- Stories: **Overview** (primitives, feedback, toolbar, confirm/toast/modal overlay demos), **Forms**, **Navigation** and **Data grid** (editable orders + 1,200-row paged dataset).
+- Both backends: native Helder (`Page` + `SoftCanvas` captures) and browser (Chromium CDP) at desktop, 768px and mobile viewports.
+- Run `node tests/scripts/check-gallery.mjs`; it builds both lanes, asserts 12 native and 30 browser checks (overlay/modal/toolbar/mobile drawer/story switching/ARIA/id audit), records perf samples, and compares screenshots against the committed baselines in `tests/gallery/baselines/`. Use `--update-baselines` after an intentional visual change. Reports and screenshots are written under `bin/gallery/`; see [tests/gallery/baselines/README.md](../tests/gallery/baselines/README.md).
+
 ## Testing
 
 The cross-backend fixture lives in the next-ui workspace:
@@ -64,7 +72,7 @@ The cross-backend fixture lives in the next-ui workspace:
 node tests/scripts/check-kit.mjs
 ```
 
-It builds the shared fixture for native and browser: 462 native checks and 453 browser checks at 800px, run again under a 360×640 mobile emulation (Chrome DevTools Protocol, 450 checks) covering responsive shell, toolbar overflow, sidebar drawer, grid fit, bottom-drawer and form fit. It asserts DOM structure, ARIA/state attributes, controlled input behavior, computed styles, tokens/themes/density, platform capabilities, feedback components, focus traps/return focus, Escape/back/backdrop dismissal, scroll lock, controller-driven confirm/alert/prompt flows, toasts, context menus, media/clipboard/resize, anchored popup flip/shift placement, locale format/parse, form validation (sync/async/cross-field), field controls, dirty/reset/submit, focus-first-error, coconut.data model binding, shell/layout/splitter, toolbar overflow/menus, tabs, tree navigation/filtering, menubar, breadcrumbs, pagination, accordion, list and virtual-list windows, plus data-grid sorting/filtering/operators/paging/selection/editing/cell range/copy/paste/columns/state/CSV/row-detail/1,200-row paging/remote loader contract. It also checks deterministic browser CSS and compiles negative fixtures (misspelt class name, unsupported CSS with source location). Reports and screenshots are written under `bin/kit/`: native `native/screenshot.png` (1100×900, captured by painting the shared fixture through Helder `Page` + `SoftCanvas`), browser `browser/screenshot.png` (1100×900, CDP device metrics) and `browser/mobile.png` (360×640). Native style checks use Helder's computed-style cascade while interaction/geometry tests run against a native Helder `Page`.
+It builds the shared fixture for native and browser: 462 native checks and 453 browser checks at 800px, run again under a 360×640 mobile emulation (Chrome DevTools Protocol, 450 checks) covering responsive shell, toolbar overflow, sidebar drawer, grid fit, bottom-drawer and form fit. The gallery lane adds 12 native checks and 30 browser checks at 1280×900, 768×900 and 390×844. It asserts DOM structure, ARIA/state attributes, controlled input behavior, computed styles, tokens/themes/density, platform capabilities, feedback components, focus traps/return focus, Escape/back/backdrop dismissal, scroll lock, controller-driven confirm/alert/prompt flows, toasts, context menus, media/clipboard/resize, anchored popup flip/shift placement, locale format/parse, form validation (sync/async/cross-field), field controls, dirty/reset/submit, focus-first-error, coconut.data model binding, shell/layout/splitter, toolbar overflow/menus, tabs, tree navigation/filtering, menubar, breadcrumbs, pagination, accordion, list and virtual-list windows, plus data-grid sorting/filtering/operators/paging/selection/editing/cell range/copy/paste/columns/state/CSV/row-detail/1,200-row paging/remote loader contract. It also checks deterministic browser CSS and compiles negative fixtures (misspelt class name, unsupported CSS with source location). Reports and screenshots are written under `bin/kit/`: native `native/screenshot.png` (1100×900, captured by painting the shared fixture through Helder `Page` + `SoftCanvas`), browser `browser/screenshot.png` (1100×900, CDP device metrics) and `browser/mobile.png` (360×640). Native style checks use Helder's computed-style cascade while interaction/geometry tests run against a native Helder `Page`.
 
 ### Data grid
 
@@ -81,6 +89,10 @@ final source = new DataSource(rows, columns, {rowKey: row -> row.id, pageSize: 2
 ```
 
 `Column` supports formatter/renderer, width/align, sortable/filterable/editable, frozen, filter operators and summary footer cells. `DataSource` supports single/multi sort, quick search, per-column filters with cycling operators, paging, single/multiple/checkbox selection, inline edits with `getChanges`/cancel/clear, cell and range selection, row-detail expansion, column show/hide/resize/reorder, row reorder, `GridState` save/restore and CSV export. Passing a `loader` option switches to remote mode with request sequence stale-protection, loading and error state. `DataTable` adds keyboard cell navigation (arrows/Home/End, Enter/F2 edit), Ctrl/Cmd+C/V copy/paste and a 1,200-row paged fixture. Column groups, tree/group rows and scroll-driven virtualization remain planned slices.
+
+### Gallery and stories
+
+The 0.1 gallery is in [tests/gallery](../tests/gallery): `GalleryView` composes the shared `FormDemoView`, `NavigationDemoView` and `GridDemoView` with an `OverviewView`, an `AppShell` sidebar story list and an `OverlayHost`. It is the quickest way to see the kit assembled as an app on both backends. Visual references and the baseline workflow are in [tests/gallery/baselines/README.md](../tests/gallery/baselines/README.md).
 
 ### Layout and navigation
 
