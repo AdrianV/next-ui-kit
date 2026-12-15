@@ -333,3 +333,75 @@
   z-index: 1;
   background-color: var(--nextui-color-surface);
 }
+
+/* virtual scrolling, fixed headers and column drag moving */
+
+.tableWrapVirtual {
+  overflow: auto;
+}
+
+.tableWrapVirtual .table thead th {
+  position: sticky;
+  background-color: var(--nextui-color-surface-muted);
+}
+
+.tableWrapVirtual .table thead tr.headerRow th {
+  top: 0;
+  z-index: 3;
+}
+
+.tableWrapVirtual .table thead tr.filterRow th {
+  top: 35px;
+  z-index: 2;
+}
+
+.table[data-virtual="true"] tbody tr[data-virtual="true"] {
+  height: 36px;
+}
+
+.table[data-virtual="true"] tbody tr[data-virtual="true"] td {
+  height: inherit;
+}
+
+.spacerRow td {
+  padding: 0;
+  border-bottom: none;
+}
+
+.table tbody tr.spacerRow:hover td {
+  background-color: transparent;
+}
+
+.dragHandle {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: var(--nextui-radius-sm);
+  background-color: transparent;
+  color: var(--nextui-color-text-muted);
+  cursor: grab;
+  outline: none;
+}
+
+.dragHandle:hover {
+  background-color: var(--nextui-color-border);
+  color: var(--nextui-color-text);
+}
+
+.dragHandle:focus-visible {
+  box-shadow: var(--nextui-focus-ring);
+}
+
+.th[data-dragging="true"] {
+  opacity: 0.45;
+}
+
+.th[data-drop="true"] {
+  box-shadow: inset 2px 0 0 var(--nextui-color-primary);
+}

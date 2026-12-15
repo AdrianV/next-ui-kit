@@ -25,10 +25,12 @@ class Popover extends View {
 	@:attribute var dismissOnEscape:Bool = true;
 	@:attribute var panelRole:String = null;
 	@:attribute var panelAriaMultiselectable:Bool = false;
+	@:attribute var fullWidth:Bool = false;
 	@:attribute var className:String = "";
 	@:attribute var trigger:Children;
 	@:attribute var content:Children;
 
+	@:ref var root:Element;
 	@:ref var anchor:Element;
 	@:ref var panel:Element;
 	@:state var top:Float = 0;
@@ -37,6 +39,7 @@ class Popover extends View {
 	@:state var measured:Bool = false;
 	var backUnsub:Null<Void->Void> = null;
 	var resizeUnsub:Null<Void->Void> = null;
+	var outsideUnsub:Null<Void->Void> = null;
 
 	function keyDown(event:KeyboardEvent) {
 		if (event.key == "Escape" && dismissOnEscape && onClose != null) {
@@ -76,6 +79,9 @@ class Popover extends View {
 
 	function subscribe() {
 		if (onClose != null && backUnsub == null) backUnsub = Platform.onBack(backPressed);
+		if (onClose != null && outsideUnsub == null && root != null) outsideUnsub = Platform.onOutsideClick(root, [root], () -> {
+			if (open) onClose();
+		});
 		var target = panel != null ? panel : anchor;
 		if (resizeUnsub == null && target != null) resizeUnsub = Platform.onResize(target, measure);
 	}
@@ -84,6 +90,10 @@ class Popover extends View {
 		if (backUnsub != null) {
 			backUnsub();
 			backUnsub = null;
+		}
+		if (outsideUnsub != null) {
+			outsideUnsub();
+			outsideUnsub = null;
 		}
 		if (resizeUnsub != null) {
 			resizeUnsub();
@@ -113,7 +123,7 @@ class Popover extends View {
 	}
 
 	function render()
-		<div id={id} class={Classes.join(css.anchor, className)} onkeydown={keyDown}>
+		<div id={id} ref={root} class={Classes.many([css.anchor, fullWidth ? css.anchorFull : "", className])} onkeydown={keyDown}>
 			<div class={css.trigger} ref={anchor}>{...trigger}</div>
 			<if {open}>
 				<div

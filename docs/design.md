@@ -15,8 +15,8 @@ One composable UI library for business applications on every target the Coconut 
 - **`nextui.data`**: `Column<T>`, `DataSource<T>`, `DataTable<T>` with local/remote query pipeline, selection, edits, cell range, column layout, state save/restore, CSV and row detail.
 - **`nextui.layout`**: `AppShell` (responsive sidebar Drawer), `Layout`, `Pane`, `Splitter` (drag/keyboard, collapse, nested).
 - **`nextui.nav`**: `Toolbar`, `Tabs`, `Sidebar`/`TreeNav`, `MenuBar`, `Breadcrumbs`, `Pagination`, `Accordion`, `List`, `VirtualList`.
-- **0.1 release**: gallery/story app (`tests/gallery`) and per-backend visual baselines, accessibility audit, component/token docs, performance pass and parity report; see [parity-report.md](parity-report.md), [components.md](components.md), [tokens.md](tokens.md), [accessibility-audit.md](accessibility-audit.md) and [../CHANGELOG.md](../CHANGELOG.md).
-- **Later work**: phase 6 TIM migration on the kit; schema-driven form generation, custom calendar popovers, scroll-driven virtualization, data-grid column groups/tree-group rows, native file picker and remaining TreeNav/overlay polish.
+- **0.1 release + parity/grid update**: gallery/story app (`tests/gallery`) and per-backend visual baselines, accessibility audit, component/token docs, performance pass and parity report; the follow-up update adds portable temporal pickers, system file dialog, outside-click dismissal, select sizing, 5,000-row virtual scrolling, drag/keyboard column moving and the editable/paged/virtual/fixed grid story. See [parity-report.md](parity-report.md), [components.md](components.md), [tokens.md](tokens.md), [accessibility-audit.md](accessibility-audit.md) and [../CHANGELOG.md](../CHANGELOG.md).
+- **Later work**: phase 6 TIM migration on the kit; data-grid column groups/tree-group rows, native multi-file selection, virtual+row-detail, row drag reorder, schema-driven form generation, and remaining TreeNav/overlay polish.
 
 ## API conventions
 
@@ -37,7 +37,8 @@ One composable UI library for business applications on every target the Coconut 
 
 ## Testing model
 
-- Shared fixture views (`tests/kit/shared`) render the same tree on both backends; the gallery (`tests/gallery/shared`) composes the kit as a story app.
+- Shared fixture views (`tests/kit/shared`) render the same tree on both backends; the gallery (`tests/gallery/shared`) composes the kit as a story app, including the complete grid story (editable, paged, 5,000-row virtual and fixed-column read-only grids).
+- Portable capabilities used by the parity/grid update: `Platform.onOutsideClick` (popover dismissal), `Platform.scrollTop`/`setScrollTop`/`scrollLeft`/`setScrollLeft`/`onScroll` (virtual grid and fixed-column tests), `Platform.startPointerDrag` (header column moving), `Platform.pickFiles`/`hasSystemFileDialog` (system file dialog) and `Platform.startPointerDrag`-based column reordering.
 - Native assertions use Helder DOM and `CssCascade` computed styles; browser assertions use DOM APIs and `getComputedStyle`.
 - `check-kit` verifies deterministic browser CSS, controlled behavior, keyboard/focus/ARIA and compile-time failures (misspelt typed class names, unsupported CSS with source locations).
 - `check-gallery` builds the interactive native gallery (`tests/gallery/native`, a real `UiWindow` app; smoke-run when a display exists), the headless native visual lane (`tests/gallery/native-visual`, Page + SoftCanvas) and the browser lane (CDP) at 1280×900, 768×900 and 390×844; runs overlay/modal/toolbar/mobile-drawer/story-switch and ARIA/id checks, records perf samples and compares committed per-backend visual baselines (`tests/gallery/baselines`). Backends are not cross-compared pixel-for-pixel.

@@ -11,8 +11,8 @@ Reference: [w2ui](https://github.com/vitmalina/w2ui) master (2.0 development lin
 | `w2tabs` | `Tabs`, `TabItem` | **done** (active/disabled, icons, badges, close callbacks, scrollable strip, keyboard; add/remove/drag planned) |
 | `w2sidebar` | `Sidebar`, `TreeNav`, `TreeNode` | **done** (nested nodes, expand/collapse, selection, keyboard, icons/badges/disabled, search/filter; context menu, expand-all, flat/sort/drag planned) |
 | `w2form` | `Form`, `Field`, `FormState`, `ModelFormState` | **done** (vertical field layout + actions; grid/sections/label-position planned) |
-| `w2field` | `TextField`, `TextArea`, `NumberField`, `MoneyField`, `PercentField`, `DateField`, `TimeField`, `DateTimeField`, `ColorField`, `Select`, `MultiSelect`, `ComboBox`, `RadioGroup`, `Checkbox`, `Toggle`, `Slider`, `FileField`, `HiddenField` | **done** (native date/time inputs; custom calendar popovers and native file picker pending) |
-| `w2grid` | `DataTable<T>`, `DataSource<T>`, `Column<T>`, `GridState`, `Pagination`, `Toolbar` composition | **done** core + most advanced slices; column groups, tree/group rows and scroll-driven virtualization planned |
+| `w2field` | `TextField`, `TextArea`, `NumberField`, `MoneyField`, `PercentField`, `DateField`, `TimeField`, `DateTimeField`, `ColorField`, `Select`, `MultiSelect`, `ComboBox`, `RadioGroup`, `Checkbox`, `Toggle`, `Slider`, `FileField`, `HiddenField` | **done** (portable calendar/time pickers; native system file dialog, single-file on native) |
+| `w2grid` | `DataTable<T>`, `DataSource<T>`, `Column<T>`, `GridState`, `Pagination`, `Toolbar` composition | **done** core + advanced slices including scroll-driven virtualization, drag column moving, fixed columns and editable add/delete; column groups and tree/group rows planned |
 | `w2popup` | `OverlayHost`/`OverlayController`, `Modal`, `Drawer`, `Popover`, `Menu`, `Dropdown`, `ContextMenu`, `Tooltip`, `Toast`; confirm/alert/prompt through the controller | **done** (loading/progress dialog, multi-dialog ordering fixture planned) |
 | `w2tooltip` | `Tooltip`, `Popover` | **done** (hover and focus activation) |
 | `w2utils` | `Locale` (format/parse numbers/money/percent), `Rules` (sync/async/cross-field validation), clipboard helpers | **done** (locale formatting/parsing/validation); CSV/export in phase 4 |
@@ -26,10 +26,10 @@ Reference: [w2ui](https://github.com/vitmalina/w2ui) master (2.0 development lin
 | toggle/switch | **done** (role=switch, controlled, disabled, label children/aria) |
 | password, email, search, tel, url | **done** through `TextField` `TextInputType` |
 | int, float, money/currency, percent | **done** (`NumberField`, `MoneyField`, `PercentField`, locale-aware `Locale` format/parse) |
-| date, time, datetime (calendar/time popover) | **done** as controlled `DateField`/`TimeField`/`DateTimeField` native inputs; custom calendar/time popovers planned |
+| date, time, datetime (calendar/time popover) | **done** (`DateField`/`TimeField`/`DateTimeField` keep native input type and add a portable calendar/time selection popover with day/hour/minute buttons, Today/Now/Clear/Apply) |
 | color (palette + hex) | **done** (`ColorField`; system color input + hex label) |
 | list, combo, enum (single/multi select, searchable) | **done** (`Select`, `MultiSelect`, `ComboBox`; keyboard navigation, filtering, ARIA listbox) |
-| file field (platform file picker) | `FileField` **done** for browser file input/metadata; native Helders window file dialog pending |
+| file field (platform file picker) | **done**: browser file input + "Choose file" button; native `FileDialog` system dialog (Linux xdg-desktop-portal, Windows IFileOpenDialog, macOS NSOpenPanel). Native dialog selects one file; multiple selection is browser-only |
 | radio group, slider, hidden | **done** (`RadioGroup`, `Slider`, `HiddenField`) |
 | formats/masks | number/money/percent format/parse **done**; input masks planned |
 
@@ -58,14 +58,14 @@ Core:
 | paging | **done** (`Pagination` integration; page info) |
 | row selection (single/multi/checkbox) | **done** (single/multiple modes, row/checkbox click, select-all visible) |
 | data source: local sort/filter/page and explicit remote contract, stale-request protection | **done** (`DataSource<T>` local pipeline; Promise loader, request sequence, loading/error) |
-| inline editing, commit/cancel, change tracking | **done** (Enter/F2/click active editable cell, Enter commit, Escape cancel, typed coercion, `CellChange`s) |
+| inline editing, commit/cancel, change tracking, row add/delete | **done** (Enter/F2/click active editable cell, Enter commit, Escape cancel, typed coercion, `CellChange`s; `DataSource.addRow`/`removeRows`/`removeSelected` + editable-grid toolbar) |
 
 Advanced parity slices:
 
 | Feature | Status |
 | --- | --- |
 | column show/hide / column menu | show/hide via `DataSource.setColumnVisible` **done**; column menu planned |
-| column resize, reorder, frozen columns, column groups | resize drag, reorder API, frozen attributes/sticky style **done**; column groups planned |
+| column resize, reorder, frozen columns, column groups | **done** for resize drag, drag/keyboard column moving (`moveColumnTo`/`moveColumn`), frozen headings/cells + sticky scroll; column groups planned |
 | expandable rows, tree rows, grouping | expandable row detail **done**; tree rows and grouping planned |
 | summary/footer | **done** (`Column.summary`, filtered rows) |
 | cell/range selection | **done** (click, shift-click range, selected cell text) |
@@ -73,14 +73,14 @@ Advanced parity slices:
 | copy/paste, CSV export | **done** (Ctrl/Cmd+C TSV copy, Ctrl/Cmd+V clipboard read + pasteText, `toCsv()`) |
 | state save/restore (column layout, sort, search, page) | **done** (`GridState`: sort/search/filters/page/pageSize/selected/edits/columns/widths) |
 | row reorder | **done** (reorder buttons/API; local unsorted source) |
-| virtualization for large row sets | paging + 1,200-row fixture **done**; scroll-driven windowing planned |
+| virtualization for large row sets | **done**: scroll-driven `DataTable` windowing (`virtual`/`virtualHeight`/`rowHeight`) with a 5,000-row gallery fixture, spacers and fixed headers/frozen columns; paging remains for the 1,200-row grid |
 
 ## Data layer (`nextui.data`)
 
 | Component | Status |
 | --- | --- |
 | `Column<T>` (accessor, formatter, renderer, width/align, editable/sortable/filterable, frozen, operators, summary) | **done** |
-| `DataSource<T>` (local filter/sort/page, remote loader contract, selection, edits, cell selection, expansion, column layout, state save/restore, CSV, paste) | **done** |
+| `DataSource<T>` (local filter/sort/page, remote loader contract, selection, edits, row add/remove, cell selection, expansion, column layout/moving, state save/restore, CSV, paste) | **done** |
 | `DataTable<T>` (grid, filters/operators, sorting, paging, selection, editing, row detail, summary, keyboard/cell navigation, copy/paste, reorder, loading/empty/error) | **done** |
 
 ## Layout (`w2layout`)
@@ -167,13 +167,14 @@ Advanced parity slices:
 | Capability | Status |
 | --- | --- |
 | viewport, element rects, focus/active element, focusable tab order, `scrollIntoView` | **done** (native Helder document host; browser DOM) |
+| element scroll offsets, `onScroll`, outside-click subscription, pointer drag tracking | **done** (used by virtual grid, popover dismissal and column moving) |
 | viewport resize subscription | **done** (`onResize`; used by anchored overlays) |
 | dark scheme / reduced motion preferences | **done** (`darkScheme`, `reducedMotion`) |
 | clipboard read/write | **done** (native document host memory clipboard; browser `navigator.clipboard` with fallback) |
 | scroll lock | **done** (nested count; restores prior body style/overflow) |
 | back interception | **done** (native Helders `App.onBack`/`backDepth`; browser history entry + `popstate`) |
 | focus-within subscription | **done** (`focusin`/`focusout`; used by `Tooltip`) |
-| file picker | browser **done** (`FileField` metadata via `Platform.inputFiles`); native Helders window dialog pending |
+| file picker | **done** (`FileField` + `Platform.pickFiles`: browser input dialog; native `FileDialog` system dialog; single file on native); browser `inputFiles` metadata, native reports name/size/mime/path |
 
 ## Utilities (`w2utils`) and base concepts
 
@@ -197,6 +198,6 @@ Advanced parity slices:
 - Overlays: `OverlayController`/`OverlayHost` (confirm/alert/prompt promises, toasts), `Modal`, `Drawer`, `Popover`, `Tooltip`, `Menu`/`MenuItem`, `Dropdown`, `ContextMenu`; focus trap/return focus, Escape/back/backdrop, scroll lock, viewport-clamped anchor and pointer placement.
 - Portable platform capabilities (`portable.Platform`): viewport, element rects, focus/active element, focusable tab order, `scrollIntoView`, resize and focus-within subscriptions, dark/reduced-motion preferences, clipboard, scroll lock and back interception; native uses the Helder document host/App, browser uses the DOM/history.
 - Design tokens: light/dark/system, explicit `data-theme`, `data-density="compact"`, component tokens, z-index tokens.
-- Fixture coverage: native 462 checks and an 1100×900 native `Page`/`SoftCanvas` screenshot; browser 453 checks at 800px and 450 at a 360×640 mobile emulation (CDP) covering responsive shell/toolbar overflow/sidebar drawer, grid mobile fit, bottom-drawer and form fit, with 1100×900 desktop and 360×640 mobile screenshots; computed styles, controlled interactions, focus/keyboard/Escape/back, scroll lock, overlay promise flows, context menus, anchor flip/shift geometry, clipboard/media/resize, grid sorting/filtering/paging/selection/editing/state/CSV, additive classes, deterministic browser CSS, negative compile checks (typed class name, unsupported CSS).
-- Gallery/story app (`tests/gallery`, 0.1): Overview, Forms, Navigation and Data grid stories. Native is an interactive Helder `UiWindow` app (`node tests/scripts/run-gallery-native.mjs`, `--smoke`: 7 checks / 12 frames) with headless visual captures in `tests/gallery/native-visual` (12 checks + 3 captures at 1280×900, 390×844 and data story); 30 browser checks at 1280×900, 768×900 and 390×844; overlay/modal/toolbar/mobile-drawer/story-switch smoke; committed per-backend visual baselines (`tests/gallery/baselines`); deterministic static CSS (55,079 bytes at 0.1) and reduced-motion-stable screenshots.
+- Fixture coverage: native 515 checks and an 1100×900 native `Page`/`SoftCanvas` screenshot; browser 506 checks at 800px and 503 at a 360×640 mobile emulation (CDP) covering responsive shell/toolbar overflow/sidebar drawer, grid mobile fit, bottom-drawer and form fit, with 1100×900 desktop and 360×640 mobile screenshots; computed styles, controlled interactions, focus/keyboard/Escape/back, scroll lock, overlay promise flows, context menus, anchor flip/shift geometry, clipboard/media/resize, grid sorting/filtering/paging/selection/editing/state/CSV, 5,000-row virtual scrolling, fixed columns, drag/keyboard column moving, row add/delete, temporal pickers, file-dialog hook, popover outside-click dismissal, select sizing, additive classes, deterministic browser CSS (63,098 bytes), negative compile checks (typed class name, unsupported CSS).
+- Gallery/story app (`tests/gallery`, 0.1 + grid update): Overview, Forms, Navigation and complete Data grid stories. Native is an interactive Helder `UiWindow` app (`node tests/scripts/run-gallery-native.mjs`, `--smoke`: 11 checks / 18 frames, including scrolling the virtual grid to row 1,000) with headless visual captures in `tests/gallery/native-visual` (12 checks + 3 captures at 1280×900, 390×844 and data story); 37 browser checks at 1280×900, 768×900 and 390×844; overlay/modal/toolbar/mobile-drawer/story-switch smoke; committed per-backend visual baselines (`tests/gallery/baselines`); deterministic static CSS (63,098 bytes) and reduced-motion-stable screenshots.
 - Documentation: [tokens.md](tokens.md), [components.md](components.md), [accessibility-audit.md](accessibility-audit.md), [parity-report.md](parity-report.md), [CHANGELOG.md](../CHANGELOG.md), root [performance.md](../../doc/performance.md).

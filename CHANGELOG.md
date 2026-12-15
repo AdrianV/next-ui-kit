@@ -1,5 +1,43 @@
 # Changelog
 
+## Unreleased — parity and complete grid story (2026-12-15)
+
+### Added
+
+- **Portable date/time/datetime pickers**: `DateField`, `TimeField` and `DateTimeField` keep the
+  native input types and add a calendar/time selection popover (month navigation, day/hour/minute
+  buttons, Today/Now, Clear, Apply for datetime). Works on native and browser.
+- **System file selection**: `FileField` keeps the HTML file input and adds a labelled "Choose
+  file" button. Browser opens the file input dialog; native apps use `helder.app.os.FileDialog`
+  (`Platform.pickFiles`, single file on native) and report name/size/mime/path.
+- **Popover outside-click dismissal**: `Popover` closes on document clicks outside its root
+  (select, multiselect, combobox, menus, dropdown, tooltip), without stealing focus from a clicked
+  control.
+- **Virtual scrolling grid**: `DataTable` `virtual`/`virtualHeight`/`rowHeight`/`overscan` render
+  only the visible window of a 5,000-row source, with spacer rows, sticky headers/filter row,
+  scroll-position reset on query changes and frozen columns.
+- **Column moving**: draggable header handles (`{id}-move-{columnId}`) reorder columns by pointer
+  drag or ArrowLeft/ArrowRight; `DataSource.moveColumn` is insert-based and `moveColumnTo` targets
+  a column. Frozen column headings and cells are sticky on both axes.
+- **Editable grid actions**: `DataSource.addRow`, `removeRows`, `removeSelected` and an
+  editable-grid toolbar (Add order / Delete selected) in the gallery fixture.
+- **Complete grid story**: gallery Data grid now shows an editable orders grid, a 1,200-row paged
+  grid, a 5,000-row virtual grid (frozen Order/Customer, sort/filter/resize/drag-move/single
+  selection/read-only) and a wide read-only fixed-column grid with two frozen columns.
+- **Platform capabilities**: `onOutsideClick`, `scrollTop`/`setScrollTop`, `scrollLeft`/
+  `setScrollLeft`, `onScroll`, `pickFiles`, `hasSystemFileDialog`, `startPointerDrag`, plus
+  `FileInfo.path`.
+
+### Fixed
+
+- `Select`, `MultiSelect` and `ComboBox` now fill their field width on native (the Department
+  combo previously collapsed to a tiny width); tested against the text field width.
+- Outside clicks close multiselect/select/combobox popups on both backends; focus is only returned
+  to the trigger when focus did not move to another control.
+- Column drag reordering no longer swaps distant columns; it inserts at the target position.
+- `copySnapshot` duplicate field cleanup; frozen header style now applies sticky positioning
+  (previously only cells had it).
+
 ## 0.1.0 — 2026-12-15
 
 First tagged release of the portable business UI kit. One component source compiles for native

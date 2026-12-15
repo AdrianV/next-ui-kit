@@ -239,6 +239,44 @@ class DataSource<T> {
 
 	public function setError(error:Null<String>) update(s -> { s.error = error; });
 
+	/** Appends (or inserts) a row on a local source and refreshes the query cache. */
+	public function addRow(row:T, ?index:Int) {
+		var snap = data.value;
+		var rows = snap.rows.copy();
+		var at = index ?? rows.length;
+		if (at < 0) at = 0;
+		if (at > rows.length) at = rows.length;
+		rows.insert(at, row);
+		update(s -> {
+			s.rows = rows;
+			s.total = rows.length;
+		});
+		queryChanged();
+	}
+
+	/** Removes rows by key on a local source; returns how many were removed. */
+	public function removeRows(keys:Array<String>):Int {
+		if (keys.length == 0) return 0;
+		var snap = data.value;
+		var rows:Array<T> = [];
+		var removed = 0;
+		for (row in snap.rows) {
+			if (keys.indexOf(keyOf(row)) >= 0) removed++ else rows.push(row);
+		}
+		if (removed == 0) return 0;
+		update(s -> {
+			s.rows = rows;
+			s.total = rows.length;
+			s.selected = [for (key in s.selected) if (keys.indexOf(key) < 0) key];
+			s.editing = null;
+		});
+		queryChanged();
+		return removed;
+	}
+
+	public function removeSelected():Int
+		return removeRows(selectedKeys());
+
 	public function setRows(rows:Array<T>, ?total:Int) {
 		update(s -> {
 			s.rows = rows.copy();
@@ -831,9 +869,22 @@ class DataSource<T> {
 		if (index < 0) return;
 		var target = index + delta;
 		if (target < 0 || target >= order.length) return;
-		var tmp = order[index];
-		order[index] = order[target];
-		order[target] = tmp;
+		order.splice(index, 1);
+		order.insert(target, columnId);
+		update(s -> { s.columnOrder = order; });
+	}
+
+	/** Moves a column to the position currently held by `targetId` (insert before/after as w2ui's drag does). */
+	public function moveColumnTo(columnId:String, targetId:String) {
+		if (columnId == targetId) return;
+		var snap = data.value;
+		var order = snap.columnOrder.copy();
+		var from = order.indexOf(columnId);
+		var target = order.indexOf(targetId);
+		if (from < 0 || target < 0) return;
+		order.splice(from, 1);
+		var insertAt = target > from ? target : target;
+		order.insert(insertAt, columnId);
 		update(s -> { s.columnOrder = order; });
 	}
 

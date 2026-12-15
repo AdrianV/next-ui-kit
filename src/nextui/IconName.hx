@@ -16,4 +16,6 @@ enum abstract IconName(String) to String {
 	var Warning = "warning";
 	var Error = "error";
 	var Success = "success";
+	var Calendar = "calendar";
+	var Clock = "clock";
 }

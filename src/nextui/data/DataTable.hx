@@ -31,6 +31,11 @@ class DataTable<T> extends View {
 	@:attribute var searchable:Bool = true;
 	@:attribute var filterable:Bool = true;
 	@:attribute var paging:Bool = true;
+	@:attribute var virtual:Bool = false;
+	@:attribute var virtualHeight:Float = 360;
+	@:attribute var rowHeight:Float = 36;
+	@:attribute var overscan:Int = 4;
+	@:attribute var movable:Bool = true;
 	@:attribute var rowDetail:Null<T->RenderResult> = null;
 	@:attribute var ariaLabel:String = "Data table";
 	@:attribute var emptyText:String = "No records";
@@ -38,10 +43,17 @@ class DataTable<T> extends View {
 	@:attribute var className:String = "";
 
 	@:ref var root:Element;
+	@:ref var scrollWrap:Element;
+	@:ref var tbodyRef:Element;
+	@:state var scrollTop:Float = 0;
+	@:state var headerHeight:Float = 0;
+	@:state var dragColumn:String = "";
+	@:state var dropColumn:String = "";
 	var resizeColumnId:Null<String> = null;
 	var resizeStartX:Float = 0;
 	var resizeStartWidth:Float = 0;
 	var pendingEditFocus = false;
+	var scrollUnsub:Null<Void->Void> = null;
 
 	function baseId():String
 		return id ?? "grid";
@@ -68,9 +80,16 @@ class DataTable<T> extends View {
 		if (el != null) Platform.focus(el);
 	}
 
+	function resetScroll() {
+		if (!virtual) return;
+		if (scrollWrap != null) Platform.setScrollTop(scrollWrap, 0);
+		if (scrollTop != 0) scrollTop = 0;
+	}
+
 	function searchChanged(event:Event) {
 		var input:InputElement = cast event.currentTarget;
 		source.setSearch(input.value);
+		resetScroll();
 	}
 
 	function filterValue(column:Column<T>):String
@@ -93,11 +112,15 @@ class DataTable<T> extends View {
 		return event -> {
 			var input:InputElement = cast event.currentTarget;
 			source.setFilter(column.id, input.value);
+			resetScroll();
 		};
 	}
 
 	function cycleOperator(column:Column<T>):Event->Void
-		return _ -> source.cycleFilterOperator(column.id);
+		return _ -> {
+			source.cycleFilterOperator(column.id);
+			resetScroll();
+		};
 
 	function sortIcon(column:Column<T>):Null<IconName> {
 		var direction = source.sortDirection(column.id);
@@ -115,6 +138,65 @@ class DataTable<T> extends View {
 		return event -> {
 			if (!column.sortable) return;
 			source.toggleSort(column.id, event.shiftKey);
+			resetScroll();
+		};
+	}
+
+	// ---- column drag moving
+
+	function columnAtX(x:Float):Null<String> {
+		var columns = source.visibleColumns();
+		var first:Null<String> = null;
+		var last:Null<String> = null;
+		for (column in columns) {
+			var el = Platform.byId(root, baseId() + "-th-" + column.id);
+			if (el == null) continue;
+			var rect = Platform.rect(el);
+			if (rect == null) continue;
+			if (first == null) first = column.id;
+			last = column.id;
+			if (x >= rect.x && x <= rect.x + rect.width) return column.id;
+		}
+		if (first == null) return null;
+		var firstEl = Platform.byId(root, baseId() + "-th-" + first);
+		var firstRect = firstEl == null ? null : Platform.rect(firstEl);
+		if (firstRect != null && x < firstRect.x) return first;
+		return last;
+	}
+
+	function dragStart(column:Column<T>):MouseEvent->Void {
+		return event -> {
+			if (event.button != 0) return;
+			event.preventDefault();
+			event.stopPropagation();
+			var columns = source.visibleColumns();
+			if (columns.length < 2) return;
+			dragColumn = column.id;
+			dropColumn = column.id;
+			Platform.startPointerDrag(root, (x, _) -> {
+				var target = columnAtX(x);
+				if (target != null && target != dropColumn) dropColumn = target;
+			}, (x, _) -> {
+				var target = columnAtX(x);
+				var from = dragColumn;
+				dragColumn = "";
+				dropColumn = "";
+				if (target != null && target != from) source.moveColumnTo(from, target);
+			});
+		};
+	}
+
+	function moveKeyHandler(column:Column<T>):KeyboardEvent->Void {
+		return event -> {
+			var delta = switch event.key {
+				case "ArrowLeft": -1;
+				case "ArrowRight": 1;
+				default: 0;
+			};
+			if (delta == 0) return;
+			event.preventDefault();
+			event.stopPropagation();
+			source.moveColumn(column.id, delta);
 		};
 	}
 
@@ -247,6 +329,37 @@ class DataTable<T> extends View {
 	function activeColumn(row:T, column:Column<T>):Bool
 		return isActiveCell(rowKey(row), column.id);
 
+	function subscribeScroll() {
+		if (!virtual || scrollUnsub != null || scrollWrap == null) return;
+		scrollUnsub = Platform.onScroll(scrollWrap, () -> {
+			var top = Platform.scrollTop(scrollWrap);
+			if (Math.abs(top - scrollTop) > 0.01) scrollTop = top;
+		});
+	}
+
+	function unsubscribeScroll() {
+		if (scrollUnsub != null) {
+			scrollUnsub();
+			scrollUnsub = null;
+		}
+	}
+
+	function measureHeader() {
+		if (scrollWrap == null || tbodyRef == null) return;
+		var wrapRect = Platform.rect(scrollWrap);
+		var bodyRect = Platform.rect(tbodyRef);
+		if (wrapRect == null || bodyRect == null) return;
+		var offset = bodyRect.y - wrapRect.y + Platform.scrollTop(scrollWrap);
+		if (offset < 0) offset = 0;
+		if (Math.abs(offset - headerHeight) > 0.5) {
+			tink.state.Scheduler.atomically(() -> { headerHeight = offset; });
+		}
+	}
+
+	override function viewDidMount() {
+		if (virtual) subscribeScroll();
+	}
+
 	override function viewDidUpdate() {
 		if (pendingEditFocus) {
 			var editing = source.editing();
@@ -259,10 +372,21 @@ class DataTable<T> extends View {
 				}
 			}
 		}
+		if (virtual) {
+			subscribeScroll();
+			measureHeader();
+		} else unsubscribeScroll();
 	}
 
+	override function viewWillUnmount() {
+		unsubscribeScroll();
+	}
+
+	function navigationRows():Array<T>
+		return virtual && rowDetail == null ? source.filteredRows() : source.visibleRows();
+
 	function moveActive(deltaRow:Int, deltaCol:Int) {
-		var rows = source.visibleRows();
+		var rows = navigationRows();
 		var columns = source.visibleColumns();
 		if (rows.length == 0 || columns.length == 0) return;
 		var active = source.activeCell();
@@ -301,7 +425,7 @@ class DataTable<T> extends View {
 			event.preventDefault();
 			return;
 		}
-		var rows = source.visibleRows();
+		var rows = navigationRows();
 		var columns = source.visibleColumns();
 		if (rows.length == 0 || columns.length == 0) return;
 		var active = source.activeCell();
@@ -366,6 +490,16 @@ class DataTable<T> extends View {
 		return false;
 	}
 
+	function headerStyle(column:Column<T>):Dynamic {
+		var style:Dynamic = {width: Std.string(source.columnWidth(column.id)) + "px", textAlign: Std.string(column.align)};
+		if (column.frozen) {
+			style.position = "sticky";
+			style.left = Std.string(frozenLeft(column.id)) + "px";
+			style.zIndex = "4";
+		}
+		return style;
+	}
+
 	function frozenLeft(columnId:String):Float {
 		var offset = 0.0;
 		for (column in source.visibleColumns()) {
@@ -377,11 +511,30 @@ class DataTable<T> extends View {
 
 	function render() {
 		var base = baseId();
-		var rows = source.visibleRows();
 		var columns = source.visibleColumns();
 		var loading = source.loading();
 		var error = source.error();
+		var useVirtual = virtual && rowDetail == null && !loading && error == null;
+		var allRows = useVirtual ? source.filteredRows() : [];
+		var rows = useVirtual ? [] : source.visibleRows();
+		var totalRows = useVirtual ? allRows.length : source.totalCount();
+		var startIndex = 0;
+		var endIndex = rows.length;
 		if (loading || error != null) rows = [];
+		if (useVirtual) {
+			var first = Math.floor(Math.max(0, scrollTop - headerHeight) / rowHeight);
+			if (first < 0) first = 0;
+			startIndex = first - overscan;
+			if (startIndex < 0) startIndex = 0;
+			if (startIndex > allRows.length) startIndex = allRows.length;
+			var visibleCount = Math.ceil(virtualHeight / rowHeight) + overscan * 2 + 1;
+			endIndex = startIndex + visibleCount;
+			if (endIndex > allRows.length) endIndex = allRows.length;
+			rows = allRows.slice(startIndex, endIndex);
+			totalRows = allRows.length;
+		}
+		var topSpacer = useVirtual ? startIndex * rowHeight : 0.0;
+		var bottomSpacer = useVirtual ? (allRows.length - endIndex) * rowHeight : 0.0;
 		var count = columnCount();
 		var selectedKeys = source.selectedKeys();
 		return <div
@@ -406,17 +559,23 @@ class DataTable<T> extends View {
 					/>
 				</div>
 			</if>
-			<div id={base + "-wrap"} class={css.tableWrap}>
+			<div
+				id={base + "-wrap"}
+				ref={scrollWrap}
+				class={Classes.join(css.tableWrap, useVirtual ? css.tableWrapVirtual : "")}
+				style={useVirtual ? {height: Std.string(virtualHeight) + "px"} : null}
+			>
 				<table
 					id={base + "-table"}
 					class={css.table}
 					role="grid"
 					aria-label={ariaLabel}
-					aria-rowcount={Std.string(source.totalCount())}
+					aria-rowcount={Std.string(totalRows)}
 					aria-colcount={Std.string(columns.length)}
+					data-virtual={useVirtual ? "true" : "false"}
 				>
 					<thead>
-						<tr role="row">
+						<tr role="row" class={css.headerRow}>
 							<if {rowDetail != null}>
 								<th class={css.expandHeader} aria-hidden="true"></th>
 							</if>
@@ -444,10 +603,23 @@ class DataTable<T> extends View {
 									scope="col"
 									data-column-id={column.id}
 									data-frozen={column.frozen ? "true" : "false"}
-									style={{width: Std.string(source.columnWidth(column.id)) + "px", textAlign: Std.string(column.align)}}
+									data-dragging={dragColumn == column.id ? "true" : "false"}
+									data-drop={dropColumn == column.id && dragColumn != "" && dragColumn != column.id ? "true" : "false"}
+									style={headerStyle(column)}
 									aria-sort={sortAria(column)}
 								>
 									<div class={css.thInner}>
+										<if {movable}>
+											<button
+												id={base + "-move-" + column.id}
+												type="button"
+												class={css.dragHandle}
+												aria-label={"Move column " + column.label}
+												title="Drag or use arrow keys to move column"
+												onmousedown={dragStart(column)}
+												onkeydown={moveKeyHandler(column)}
+											><Icon name={More} size={Size.Sm} /></button>
+										</if>
 										<button
 											id={base + "-sort-" + column.id}
 											type="button"
@@ -506,7 +678,10 @@ class DataTable<T> extends View {
 							</tr>
 						</if>
 					</thead>
-					<tbody>
+					<tbody ref={tbodyRef}>
+						<if {useVirtual && startIndex > 0}>
+							<tr class={css.spacerRow} aria-hidden="true"><td colSpan={count} style={{height: Std.string(topSpacer) + "px", padding: "0", border: "none"}}></td></tr>
+						</if>
 						<if {loading}>
 							<tr role="row" data-row-key={null} data-status="loading"><td class={css.statusCell} colSpan={count} role="status">{loadingText}</td></tr>
 						</if>
@@ -616,6 +791,9 @@ class DataTable<T> extends View {
 									</tr>
 								</if>
 							</for>
+						<if {useVirtual && endIndex < allRows.length}>
+							<tr class={css.spacerRow} aria-hidden="true"><td colSpan={count} style={{height: Std.string(bottomSpacer) + "px", padding: "0", border: "none"}}></td></tr>
+						</if>
 					</tbody>
 					<if {hasSummary() && !loading && error == null && rows.length > 0}>
 						<tfoot>
@@ -631,10 +809,15 @@ class DataTable<T> extends View {
 					</if>
 				</table>
 			</div>
-			<if {paging}>
+			<if {paging && !useVirtual}>
 				<div class={css.pagerRow}>
 					<Pagination id={base + "-pagination"} page={source.page()} pageCount={source.pageCount()} onChange={p -> source.setPage(p)} />
 					<span id={base + "-page-info"} class={css.pageInfo}>{"Page " + source.page() + " of " + source.pageCount() + " · " + source.totalCount() + " rows"}</span>
+				</div>
+			</if>
+			<if {useVirtual}>
+				<div class={css.pagerRow}>
+					<span id={base + "-page-info"} class={css.pageInfo}>{"Virtual scroll · " + totalRows + " rows"}</span>
 				</div>
 			</if>
 		</div>;

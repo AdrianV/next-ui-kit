@@ -162,6 +162,14 @@
   display: inline-block;
 }
 
+.anchorFull {
+  width: 100%;
+}
+
+.anchorFull .trigger {
+  width: 100%;
+}
+
 .popover {
   box-sizing: border-box;
   position: fixed;

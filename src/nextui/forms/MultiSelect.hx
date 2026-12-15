@@ -132,6 +132,16 @@ class MultiSelect extends View {
 		}
 	}
 
+	function focusIsElsewhere():Bool {
+		if (root == null) return false;
+		var active = Platform.activeElement(root);
+		if (active == null) return false;
+		if (active == root || root.contains(cast active)) return false;
+		var doc = root.ownerDocument;
+		if (doc != null && (active == doc.body || active == doc.documentElement)) return false;
+		return true;
+	}
+
 	override function viewDidMount() {
 		wasOpen = open;
 	}
@@ -155,7 +165,7 @@ class MultiSelect extends View {
 				if (Platform.activeElement(root) == target) pendingFocus = false;
 			}
 		}
-		if (!open && wasOpen) {
+		if (!open && wasOpen && !focusIsElsewhere()) {
 			var t = triggerButton();
 			if (t != null) Platform.focus(t);
 		}
@@ -167,7 +177,7 @@ class MultiSelect extends View {
 		var panelIdentifier = resolvedPanelId();
 		var selectedLabels = summary();
 		return <div id={id == null ? null : id + "-field"} ref={root} class={Classes.join(css.selectRoot, className)} data-open={isOpen ? "true" : "false"} onkeydown={keyDown}>
-			<Popover panelId={panelIdentifier} open={isOpen} onClose={close} placement={placement} panelRole="listbox" panelAriaMultiselectable={true}>
+			<Popover panelId={panelIdentifier} open={isOpen} onClose={close} placement={placement} fullWidth={true} panelRole="listbox" panelAriaMultiselectable={true}>
 				<trigger>
 					<button
 						id={id}

@@ -60,12 +60,12 @@ Example:
 | `TextField` / `TextArea` | Controlled `value`/`onChange`; `type` (`TextInputType`), `placeholder`, `disabled`, `readOnly`, `invalid`, `size`, `name`. |
 | `Checkbox` / `Toggle` | Controlled `checked`/`onChange`; label children; `Toggle` uses `role="switch"`. |
 | `NumberField` / `MoneyField` / `PercentField` | Numeric controls with `Locale`, min/max/step, `NumberKind`, invalid/disabled states. |
-| `DateField` / `TimeField` / `DateTimeField` | Native `input type=date/time/datetime-local` with `TemporalKind`, controlled string value, min/max. |
+| `DateField` / `TimeField` / `DateTimeField` | Native `input type=date/time/datetime-local` plus a portable calendar/time popover (`{id}-picker` button, `{id}-picker-panel`): month navigation and day buttons for dates, hour/minute grids for times, Today/Now, Clear and Apply (datetime); controlled ISO-style value, min/max, Escape/outside-click close. |
 | `ColorField` | Native colour input + text value (`value`/`onChange`). |
-| `Select` / `MultiSelect` / `ComboBox` | Keyboard listbox/popup controls built on `Popover`; `options` (`SelectOption`), `value`/`onChange`; MultiSelect uses a joined-string or array contract per fixture; ComboBox supports free text + options. |
+| `Select` / `MultiSelect` / `ComboBox` | Keyboard listbox/popup controls built on `Popover`: `options` (`SelectOption`), `value`/`onChange`; MultiSelect uses a string array; ComboBox supports free text + options. Full-width triggers/inputs; outside clicks close the popup without stealing focus from a clicked control. |
 | `RadioGroup` | `RadioOption` descriptors, controlled `value`/`onChange`, `name`. |
 | `Slider` | Range input with min/max/step and value output; keyboard native. |
-| `FileField` | Browser reports `FileInfo` metadata via `Platform.inputFiles`; native file-picking capability is deferred. |
+| `FileField` | HTML file input + labelled "Choose file" button (`{id}-browse`); browser opens the input's file dialog; native apps use the system `FileDialog` (`Platform.pickFiles`) and report `name`/`size`/`mimeType`/`path`. Native picks one file; browser supports `multiple`. |
 | `HiddenField` | Hidden input for form submission/values. |
 
 Example form state:
@@ -129,8 +129,8 @@ overlays.confirm({title: "Delete?", message: "This cannot be undone.", confirmLa
 | Component | Summary / key API |
 | --- | --- |
 | `Column<T>` | `id`, `label`, `width`/`minWidth`, `align`, `accessor` (`T -> Dynamic`), `formatter`, `renderer` (`(Dynamic, T) -> RenderResult`), `sortable`, `filterable`, `editable`, `visible`, `frozen`, `group`, `operators:Array<FilterOperator>`, `summary`. |
-| `DataSource<T>` | `new(rows, columns, ?options)` with `rowKey`, `pageSize`, `loader`. Local filter/sort/page; optional remote `loader(request):Promise<DataSourceResult<T>>` with request sequence + stale protection and `loading`/`error`; selection, edits, cell/range selection, expansion, row reorder, column show/hide/resize/reorder, `GridState` save/restore, `toCsv()`, `pasteText()`. |
-| `DataTable<T>` | Renders a `DataSource<T>`: search box, filter row with cycling operator buttons, sortable headers, selection/expand/reorder columns, inline edit inputs, row detail rows, summary footer, paging info + `Pagination`, loading/empty/error rows, column resize handles, frozen column styles, keyboard cell navigation, Ctrl/Cmd+C/V copy/paste; attributes `id`, `source`, `selectionMode`, `editable`, `reorderable`, `searchable`, `filterable`, `paging`, `rowDetail`, `ariaLabel`, `emptyText`, `loadingText`, `className`. |
+| `DataSource<T>` | `new(rows, columns, ?options)` with `rowKey`, `pageSize`, `loader`. Local filter/sort/page; optional remote `loader(request):Promise<DataSourceResult<T>>` with request sequence + stale protection and `loading`/`error`; selection, edits, `addRow`/`removeRows`/`removeSelected`, cell/range selection, expansion, row reorder, column show/hide/resize/moving (`moveColumn`, `moveColumnTo`), `GridState` save/restore, `toCsv()`, `pasteText()`. |
+| `DataTable<T>` | Renders a `DataSource<T>`: search box, filter row with cycling operator buttons, sortable headers, selection/expand/reorder columns, inline edit inputs, row detail rows, summary footer, paging info + `Pagination`, loading/empty/error rows, column resize handles, drag/keyboard column moving, frozen headings/cells, scroll-driven virtual rows (spacers + fixed headers), keyboard cell navigation, Ctrl/Cmd+C/V copy/paste; attributes `id`, `source`, `selectionMode`, `editable`, `reorderable`, `movable`, `searchable`, `filterable`, `paging`, `virtual`, `virtualHeight`, `rowHeight`, `overscan`, `rowDetail`, `ariaLabel`, `emptyText`, `loadingText`, `className`. |
 | `GridState` | Serialisable snapshot of `sort`, `search`, `filters`, `page`, `pageSize`, `selected`, `edits`, `hiddenColumns`, `columnOrder`, `columnWidths`; `saveState()`/`restoreState()`. |
 | Support types | `SortSpec`, `SortDirection`, `ColumnFilter` (`op`), `FilterOperator`, `CellAddress`, `CellChange`, `ColumnWidth`, `SelectionMode`, `DataSourceRequest`, `DataSourceResult`, `DataSourceOptions`. |
 
@@ -139,7 +139,22 @@ Data grid example:
 ```haxe
 final source = new DataSource(rows, columns, {rowKey: row -> row.id, pageSize: 20});
 // <DataTable id="orders" source={source} selectionMode={SelectionMode.Multiple} editable={true} reorderable={true} rowDetail={orderDetail} />
+
+// Scroll-driven virtual grid: all filtered rows in the source, only the visible window in the DOM.
+final virtualSource = new DataSource(rows, columns, {rowKey: row -> row.id, pageSize: rows.length});
+// <DataTable id="virtual-grid" source={virtualSource} virtual={true} virtualHeight={360} paging={false} editable={false} />
 ```
+
+`DataTable` virtual mode renders a fixed-height scroll container (`virtualHeight`, default 360px)
+with sticky header/filter rows, top/bottom spacer rows and rows of `rowHeight` (default 36px)
+around `scrollTop`; `overscan` (default 4) controls the extra rendered rows. Sorting, searching
+and filtering reset the scroll position. `rowDetail` disables virtual windowing (it falls back to
+paged rows to keep expanded heights correct). Frozen columns use sticky positioning in both
+directions. Column moving is available from the header drag handle (`{id}-move-{columnId}`):
+drag with the pointer or focus the handle and use ArrowLeft/ArrowRight; `moveColumn`/`moveColumnTo`
+remain available on the source. Read-only grids are `editable={false}` (and typically
+`reorderable={false}`); editable grids use `editable={true}` plus `source.addRow` /
+`removeRows` / `removeSelected` for toolbar actions.
 
 `DataSource` local query semantics:
 
@@ -167,10 +182,11 @@ aliases or `portable.Dom.Event`.
 
 ## Known limitations (0.1)
 
-- Column groups/column menu, tree/group rows and scroll-driven virtualization (grid); the 1,200-row
-  fixture uses paging and `VirtualList` uses a controlled window.
-- Native file picking (browser-only `FileField`); custom calendar/time popovers (native inputs are
-  used); schema-driven form generation; form lock/error summary.
+- Column groups/column menu and tree/group rows (grid); virtual scrolling currently falls back
+  to paging when `rowDetail` is set; `VirtualList` itself still uses a controlled window.
+- Native `FileDialog` picks one file (browser supports `multiple`; Linux requires
+  xdg-desktop-portal); temporal picker day/hour buttons are not disabled by min/max (validation
+  applies); schema-driven form generation; form lock/error summary.
 - TreeNav context menu, expand/collapse-all, flat/sort/drag; toolbar/tab tooltips; splitter
   resize-to-fit handle; roving tabindex in TreeNav; tooltip trigger `aria-describedby` auto-wiring.
 - Other native OS targets compile from the same sources when their Helder toolchains are present;

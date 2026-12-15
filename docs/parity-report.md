@@ -1,6 +1,6 @@
 # 0.1 parity report
 
-Release: **nextui 0.1.0** (2026-12-15)  
+Release: **nextui 0.1.0** (2026-12-15) + parity/grid update (same day)
 Scope: portable business UI kit for native Helder (hxmc) and browser (coconut-vdom/js-gen).  
 Detailed per-feature checklist: [parity-w2ui.md](parity-w2ui.md).
 
@@ -8,11 +8,11 @@ Detailed per-feature checklist: [parity-w2ui.md](parity-w2ui.md).
 
 | Lane | Result |
 | --- | --- |
-| Shared kit fixture (`check-kit`) | **462 native checks**, **453 browser checks** at 800px, **450 mobile checks** at 360×640; deterministic browser CSS; native/browser/mobile screenshots |
-| Gallery/story app (`check-gallery`) | **12 native visual checks** + 3 captures; **interactive native app** (`UiWindow`, `--smoke`: 7 checks / 12 frames when a display is available); **30 browser checks** at 1280×900, 768×900 and 390×844; 4/4 visual baselines matched; overlay/modal/toolbar/mobile-drawer/story-switch smoke; a11y audit clean |
+| Shared kit fixture (`check-kit`) | **515 native checks**, **506 browser checks** at 800px, **503 mobile checks** at 360×640; deterministic browser CSS (63,098 bytes); native/browser/mobile screenshots |
+| Gallery/story app (`check-gallery`) | **12 native visual checks** + 3 captures; **interactive native app** (`UiWindow`, `--smoke`: 11 checks / 18 frames when a display is available, including scrolling the 5,000-row virtual grid); **37 browser checks** at 1280×900, 768×900 and 390×844; 4/4 visual baselines matched; overlay/modal/toolbar/mobile-drawer/story-switch/virtual-scroll/fixed-column smoke; a11y audit clean |
 | Existing gates | native, browser, PDF render + softCanvas, plugin (91 checks), HXX probe (30 checks), core aggregate — all green (`check-all --plugin`) |
-| Styling output | 55,079 bytes deterministic static browser CSS; no runtime stylesheet injection |
-| Gallery browser bundle | 937,779 bytes (unminified ES modules for the 0.1 dev fixture) |
+| Styling output | 63,098 bytes deterministic static browser CSS; no runtime stylesheet injection |
+| Gallery browser bundle | 999,940 bytes (unminified ES modules for the dev fixture) |
 | Platforms verified | native Linux via hxmc/Helder; Chromium headless (desktop, 768px and 390px mobile emulation) |
 
 ## w2ui parity summary
@@ -23,9 +23,9 @@ Detailed per-feature checklist: [parity-w2ui.md](parity-w2ui.md).
 | Toolbar (`w2toolbar`) | **done** core | buttons/toggles/menus/separators/spacers, measured overflow menu, keyboard, ARIA | item tooltips; custom content slots |
 | Tabs (`w2tabs`) | **done** core | active/disabled, icons/badges, close callbacks, scrollable strip, roving keyboard | add/remove by controlled descriptors is app-owned; tooltips and drag reorder deferred |
 | Sidebar/tree (`w2sidebar`) | **done** core | nested nodes, expand/collapse, selection, keyboard tree navigation, icons/badges/disabled, search/filter | context menu, expand/collapse-all, flat mode, sorting, drag reorder, lazy children |
-| Forms (`w2form`/`w2field`) | **done** core | `Form`/`Field`/`FormState`/`ModelFormState`, all listed field controls, `Locale` format/parse, `Rules` sync/async/cross-field, dirty/reset/getChanges, focus-first-error | schema-driven form generation, grid/sections/label positions, form lock/error summary, input masks, custom calendar/time popovers, native file picker |
-| Data grid (`w2grid`) | **done** core + most advanced | typed columns, formatters/renderers, sort/search/filter operators, paging, selection, inline editing, cell range/copy/paste, CSV, state save/restore, column show/hide/resize/reorder, frozen attrs, row detail, row reorder, summary, keyboard grid, remote loader with stale protection, 1,200-row paged fixture | column groups, column menu, tree/group rows, scroll-driven virtualization, row drag reorder, remote query-change auto-reload |
-| Popups/overlays (`w2popup`) | **done** core | controller confirm/alert/prompt/toast, `Modal`/`Drawer`/`Popover`/`Dropdown`/`ContextMenu`/`Tooltip`/`Menu`, focus trap/return, Escape/back/backdrop, scroll lock, flip/shift anchoring | loading/progress dialog, multi-dialog ordering fixture, automatic viewport side switching |
+| Forms (`w2form`/`w2field`) | **done** core | `Form`/`Field`/`FormState`/`ModelFormState`, all listed field controls, `Locale` format/parse, `Rules` sync/async/cross-field, dirty/reset/getChanges, focus-first-error, portable calendar/time pickers, native system file dialog + browser file browse, popover outside-click dismissal, full-width select/combo sizing | schema-driven form generation, grid/sections/label positions, form lock/error summary, input masks, native multiple-file selection |
+| Data grid (`w2grid`) | **done** core + advanced | typed columns, formatters/renderers, sort/search/filter operators, paging, selection, inline editing + row add/delete, cell range/copy/paste, CSV, state save/restore, column show/hide/resize, drag/keyboard column moving, frozen columns, row detail, row reorder, summary, keyboard grid, remote loader with stale protection, 1,200-row paged fixture, 5,000-row scroll-driven virtual grid, read-only fixed-column grid | column groups, column menu, tree/group rows, row drag reorder, remote query-change auto-reload, virtual+row-detail combination |
+| Popups/overlays (`w2popup`) | **done** core | controller confirm/alert/prompt/toast, `Modal`/`Drawer`/`Popover`/`Dropdown`/`ContextMenu`/`Tooltip`/`Menu`, focus trap/return, Escape/back/backdrop, outside-click dismissal, scroll lock, flip/shift anchoring | loading/progress dialog, multi-dialog ordering fixture, automatic viewport side switching |
 | Navigation additions | **done** | `MenuBar`, `Breadcrumbs`, `Pagination`, `Accordion`, `List`, controlled-window `VirtualList` | scroll-offset-driven virtual windowing |
 | Utilities (`w2utils`) | **done** core | `Locale`, `Rules`, clipboard helpers, grid CSV export, portable platform capabilities | additional locales/format masks as needed |
 
@@ -50,14 +50,16 @@ Detailed per-feature checklist: [parity-w2ui.md](parity-w2ui.md).
 
 ## Known limitations carried into 0.1
 
-1. **Grid advanced slices**: column groups and column menu; tree rows and grouping; scroll-driven
-   virtualization (paging + 1,200-row fixture cover large data); drag reorder; automatic remote
-   reload on query changes.
-2. **Forms/media**: native file picker (browser `FileField` works); custom calendar/time popovers
-   (native platform inputs are used); schema-driven form generation; form lock/error summary.
+1. **Grid advanced slices**: column groups and column menu; tree rows and grouping; row drag
+   reorder; automatic remote reload on query changes; virtual scrolling combined with row detail
+   (rowDetail falls back to non-virtual); native multi-file selection (native `FileDialog` picks
+   one file, browser supports `multiple`).
+2. **Forms/media**: schema-driven form generation; form lock/error summary; input masks; native
+   file dialog on Linux requires an xdg-desktop-portal session; temporal picker min/max ranges are
+   enforced by validation/native input rather than disabling individual day/hour buttons.
 3. **Navigation**: TreeNav context menu, expand/collapse-all, flat/sort/drag; roving tabindex in
    TreeNav; toolbar/tab tooltips; splitter resize-to-fit; automatic drawer side switching;
-   scroll-offset-driven `VirtualList`.
+   scroll-offset-driven `VirtualList` (the grid uses Platform scroll offsets now).
 4. **Overlays**: loading/progress dialog, multi-dialog ordering fixture; tooltip trigger
    `aria-describedby` auto-wiring.
 5. **Platforms**: only native Linux (hxmc/Helder) and Chromium are fixture-gated in this workspace.
