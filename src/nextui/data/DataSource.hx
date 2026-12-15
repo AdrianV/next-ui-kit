@@ -576,6 +576,42 @@ class DataSource<T> {
 
 	public function clearSelection() update(s -> { s.selected = []; });
 
+	/** Selects a contiguous range of rows in filtered order; `additive` unions it with the current selection. */
+	public function selectRowRange(fromKey:String, toKey:String, additive:Bool = false) {
+		var rows = filteredRows();
+		var from = -1, to = -1;
+		for (i in 0...rows.length) {
+			var key = keyOf(rows[i]);
+			if (key == fromKey) from = i;
+			if (key == toKey) to = i;
+		}
+		if (from < 0 || to < 0) return;
+		if (from > to) { var t = from; from = to; to = t; }
+		var range = [for (i in from...to + 1) keyOf(rows[i])];
+		update(s -> {
+			if (additive) {
+				var next = s.selected.copy();
+				for (key in range) if (next.indexOf(key) < 0) next.push(key);
+				s.selected = next;
+			} else s.selected = range;
+		});
+	}
+
+	/** Selects every row in the current filtered result (Ctrl/Cmd+A). */
+	public function selectAllFiltered() {
+		var keys = [for (row in filteredRows()) keyOf(row)];
+		update(s -> { s.selected = keys; });
+	}
+
+	/** Ensures a range operation has an anchor: the active cell becomes the anchor when none is set. */
+	public function ensureRangeAnchor() {
+		var snap = data.value;
+		if (snap.activeCell != null && snap.rangeAnchor == null) {
+			var active = snap.activeCell;
+			update(s -> { if (s.rangeAnchor == null) s.rangeAnchor = new CellAddress(active.rowKey, active.columnId); });
+		}
+	}
+
 	public function selectAllVisible() {
 		var keys = visibleRowKeys();
 		update(s -> {

@@ -25,8 +25,17 @@
   grid, a 5,000-row virtual grid (frozen Order/Customer, sort/filter/resize/drag-move/single
   selection/read-only) and a wide read-only fixed-column grid with two frozen columns.
 - **Platform capabilities**: `onOutsideClick`, `scrollTop`/`setScrollTop`, `scrollLeft`/
-  `setScrollLeft`, `onScroll`, `pickFiles`, `hasSystemFileDialog`, `startPointerDrag`, plus
-  `FileInfo.path`.
+  `setScrollLeft`, `onScroll`, `clientWidth`/`clientHeight`, `disableScrollAnchoring`,
+  `pickFiles`, `hasSystemFileDialog`, `startPointerDrag`, plus `FileInfo.path`.
+- **Grid keyboard and selection model**: roving tab stop; arrows with minimal auto-scroll (virtual
+  and horizontal); Home/End first/last data column; Ctrl+Home/End corners; Ctrl+Up/Down first/last
+  row; PageUp/PageDown by visible rows (virtual), page (paged) or in-page; Ctrl+Left/Right column
+  paging to the next not-fully-visible column; Shift+navigation range extension; Enter/F2 editing;
+  Space toggle row; Shift+Space range; Ctrl/Cmd+A select all filtered; Ctrl/Cmd+C/V. Mouse:
+  plain/Ctrl/Cmd/Shift/Ctrl+Shift click selection, checkbox, select-all; single selection follows
+  focus, multiple selection is explicit. `DataSource.selectRowRange`, `selectAllFiltered` and
+  `ensureRangeAnchor` added; virtual rows now use exact `rowHeight` cells so scroll targets land on
+  the true row grid.
 
 ### Fixed
 

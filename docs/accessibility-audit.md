@@ -1,7 +1,7 @@
 # Accessibility audit — 0.1
 
 Scope: the 0.1 component surface, audited from source, the shared kit fixture (native, browser
-desktop and 360px mobile; 522/511/508 checks) and the gallery/story app (1280×900, 768×900 and
+desktop and 360px mobile; 556/545/542 checks) and the gallery/story app (1280×900, 768×900 and
 390×844; 12 native visual, 19 interactive native window and 40 browser checks). The audit is assertion-based rather than an axe scan:
 roles, accessible names, controlled state, keyboard paths, focus trap/return, focus-visible
 styles and reduced motion are exercised directly.
@@ -46,7 +46,7 @@ styles and reduced motion are exercised directly.
 | Popover / Dropdown / ContextMenu | Trigger `aria-haspopup`/`aria-expanded`; panel role; menu roles for menu content | Focus into panel, Escape restore, viewport flip/shift | Kit overlay tests | |
 | Tooltip | Panel `role=tooltip`; trigger hover/focus/Escape | Hover/focus show, Escape hide; outside click closes | Kit feedback/overlay tests | Trigger `aria-describedby` is not auto-wired on arbitrary children; pass `aria-label` or wire it in app code — follow-up |
 | Toast | `role=status`, labelled dismiss button | Dismiss button; auto-dismiss timer | Kit + gallery toast tests | `duration: 0` keeps a toast until dismissed |
-| DataTable | `role=grid`, `aria-label`, `aria-rowcount`/`aria-colcount`, `scope=col` headers, `aria-sort`, `role=gridcell`, `aria-selected`, button labels, filter/operator labels, column move handle label ("Move column X", arrow keys), frozen headers/cells | Arrow/Home/End cell navigation; Enter/F2 edit; Escape cancel; Tab reaches controls; range/copy/paste; column move handle ArrowLeft/ArrowRight; virtual grid scrolls with keyboard/wheel | Kit grid tests (desktop + mobile) including 5,000-row virtual grid, fixed columns, drag/keyboard column moving, read-only and add/delete; gallery data story + interactive native scroll | Row count is the filtered total; virtual + row detail falls back to non-virtual; drag handle has no drag-and-drop ARIA beyond keyboard moving |
+| DataTable | `role=grid`, `aria-label`, `aria-rowcount`/`aria-colcount`, `scope=col` headers, `aria-sort`, `role=gridcell`, `aria-selected`, button labels, filter/operator labels, column move handle label ("Move column X", arrow keys), frozen headers/cells; roving `tabIndex` (active cell 0, others -1; first cell 0 when no active cell) | Arrows with minimal auto-scroll; Home/End; Ctrl+Home/End; Ctrl+Up/Down; PageUp/PageDown; Ctrl+Left/Right column paging; Shift+arrows/Home/End/PageUp/PageDown extend range; Space/Shift+Space row selection; Ctrl+A; Enter/F2 edit; Escape cancel; Tab reaches controls; range/copy/paste; column move handle ArrowLeft/ArrowRight; virtual grid scrolls with keyboard/wheel | Kit grid tests (desktop + mobile) including 5,000-row virtual grid, fixed columns, drag/keyboard column moving, read-only, add/delete, modifier selection and all navigation keys; gallery data story + interactive native scroll | Row count is the filtered total; virtual + row detail falls back to non-virtual; drag handle has no drag-and-drop ARIA beyond keyboard moving; single selection follows focus, multiple selection is explicit; touch range selection/long-press and additive keyboard ranges are not implemented |
 | Feedback | `role=alert` (Alert), `role=status` (Spinner), `role=progressbar` with values; Skeleton `aria-hidden` | N/A | Kit feedback + gallery smoke | EmptyState is presentational with optional action |
 
 ## Fixes made during this audit
@@ -65,6 +65,10 @@ styles and reduced motion are exercised directly.
   select/multiselect/combobox/tooltip/menu/dropdown.
 - `DataTable` virtual scrolling reports the full filtered row count in `aria-rowcount` while
   rendering only the window; column move handles are labelled buttons with keyboard support.
+- Grid keyboard and selection model: one roving tab stop, full navigation/auto-scroll, Shift range
+  extension, Space/Shift+Space row selection, Ctrl+A filtered select-all, and mouse modifiers
+  (Ctrl/Cmd toggles, Shift ranges, Ctrl/Cmd+Shift additive ranges). Documented in
+  [components.md](components.md#grid-keyboard-and-selection-model).
 - Virtual headers/filter rows and frozen/action columns are pinned with transforms driven by
   `scrollTop`/`scrollLeft`; this keeps them in view on native Helder (sticky table cells do not move
   vertically) and the browser, and the interactive native smoke asserts the header/frozen geometry

@@ -175,6 +175,57 @@ remain available on the source. Read-only grids are `editable={false}` (and typi
   `loader`; only the latest request sequence may apply. Call `source.load()` on mount and after
   query changes your app wants to push to the server.
 
+### Grid keyboard and selection model
+
+The grid is one tab stop (roving `tabindex`): the active cell has `tabIndex=0`, other cells
+`-1`. Filter inputs and header/action buttons remain separately tabbable. Arrow keys only act when
+focus is on a `gridcell`.
+
+| Key | Behavior |
+| --- | --- |
+| Arrow keys | Move the active cell one row/column and scroll it minimally into view on both axes (virtual grids move their row window). |
+| Home / End | First / last **data** column of the current row. Selection/expand/reorder action columns are buttons, reachable with Tab; every data cell is focusable (including read-only cells, so copy/TSV works). |
+| Ctrl/Cmd+Home / End | First / last row and first / last data column (grid corners). |
+| Ctrl/Cmd+Up / Down | First / last row, keeping the column. |
+| PageUp / PageDown | Virtual grids: one viewport minus one row (keeps one overlap row; computed from the real scrollport height). Paged grids: previous/next page, first row. Single-page grids: jump within the page. Shift+PageUp/PageDown extends within the current page/virtual window. |
+| Ctrl/Cmd+Left / Right | Column paging: move to the next/previous column that is not fully visible in that direction, then scroll it into view; falls back to first/last column. (Spreadsheets often use Ctrl+Arrow for the data-region edge; this grid uses it for horizontal column paging.) |
+| Shift + navigation | Extend the cell range from the anchor; in multiple row selection it also replaces the row selection with the contiguous range from the anchor row. |
+| Space | Multiple: toggle the active row. Single: select the active row. |
+| Shift+Space | Multiple: select contiguous rows from the anchor row to the active row. |
+| Ctrl/Cmd+A | Multiple: select all rows in the filtered result (`selectAllFiltered`); the header checkbox selects/toggles the visible page (or all virtual rows). |
+| Enter / F2 | Edit the active editable cell; Escape cancels; Enter commits; Tab commits and leaves. |
+| Ctrl/Cmd+C / V | Copy the selected cell range as TSV; paste starting at the active cell. |
+
+**Mouse**
+
+- Plain click on a row/cell: select only that row, move the active cell, anchor at the clicked cell.
+- Ctrl/Cmd+click: toggle that row, move the active cell, reset the anchor.
+- Shift+click: select the contiguous row range from the anchor row to the clicked row (cell range from
+  the anchor cell to the clicked cell). Ctrl/Cmd+Shift+click unions that range with existing selection.
+- Checkbox: toggles the row in multiple mode / selects it in single mode; the select-all checkbox
+  selects or clears the visible rows.
+- Clicking the active editable cell again (or Enter/F2) starts inline editing; modifier clicks never
+  start editing.
+
+**Does keyboard navigation select?**
+
+- **Single selection:** yes — selection follows focus for every navigation key.
+- **Multiple selection:** no — plain navigation moves the active cell and collapses the cell range,
+  but leaves row selection intact so a multi-selection is not lost. Selection is explicit: Space,
+  Shift+Space, Shift+Arrow (range), Ctrl/Cmd+A (all filtered), checkbox, Ctrl/Cmd+click, and
+  Shift/Ctrl+Shift+click.
+- **Cell range:** plain navigation collapses the range to the active cell; Shift+navigation extends
+  from the anchor; the active cell is always the range end.
+
+**Mobile / touch**
+
+- No modifier keys: tapping a row selects that row; checkboxes and the header select-all are the
+  multi-selection mechanism; tapping an active editable cell again starts editing. Tapping a
+  checkbox toggles selection without moving the active cell.
+- Shift/Ctrl range selection, touch drag ranges and long-press multi-select are not implemented;
+  the keyboard scheme applies to hardware keyboards. Touch targets follow the control/density
+  tokens and the mobile fixture covers 360px layout.
+
 ## Portable capabilities (`portable.Platform`)
 
 `Platform` hides backend DOM differences behind static functions: `viewport`, `rect`,

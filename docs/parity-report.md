@@ -8,11 +8,11 @@ Detailed per-feature checklist: [parity-w2ui.md](parity-w2ui.md).
 
 | Lane | Result |
 | --- | --- |
-| Shared kit fixture (`check-kit`) | **522 native checks**, **511 browser checks** at 800px, **508 mobile checks** at 360×640; deterministic browser CSS (63,210 bytes); native/browser/mobile screenshots |
+| Shared kit fixture (`check-kit`) | **556 native checks**, **545 browser checks** at 800px, **542 mobile checks** at 360×640; deterministic browser CSS (63,210 bytes); native/browser/mobile screenshots |
 | Gallery/story app (`check-gallery`) | **12 native visual checks** + 3 captures; **interactive native app** (`UiWindow`, `--smoke`: 19 checks / 22 frames when a display is available, including scrolling the 5,000-row virtual grid and verifying pinned headers/frozen columns after real scrolls); **40 browser checks** at 1280×900, 768×900 and 390×844; 4/4 visual baselines matched; overlay/modal/toolbar/mobile-drawer/story-switch/virtual-scroll/fixed-column smoke; a11y audit clean |
 | Existing gates | native, browser, PDF render + softCanvas, plugin (91 checks), HXX probe (30 checks), core aggregate — all green (`check-all --plugin`) |
 | Styling output | 63,210 bytes deterministic static browser CSS; no runtime stylesheet injection |
-| Gallery browser bundle | 1,003,816 bytes (unminified ES modules for the dev fixture) |
+| Gallery browser bundle | 1,017,599 bytes (unminified ES modules for the dev fixture) |
 | Platforms verified | native Linux via hxmc/Helder; Chromium headless (desktop, 768px and 390px mobile emulation) |
 
 ## w2ui parity summary
@@ -53,7 +53,10 @@ Detailed per-feature checklist: [parity-w2ui.md](parity-w2ui.md).
 1. **Grid advanced slices**: column groups and column menu; tree rows and grouping; row drag
    reorder; automatic remote reload on query changes; virtual scrolling combined with row detail
    (rowDetail falls back to non-virtual); native multi-file selection (native `FileDialog` picks
-   one file, browser supports `multiple`).
+   one file, browser supports `multiple`). The keyboard/selection model covers the common desktop
+   scheme; touch range selection/long-press and additive keyboard ranges (Ctrl+Shift+click adds a
+   range; Ctrl+Shift+Arrow extends to an edge/page instead) remain future work, and Ctrl+Left/Right
+   is intentionally column paging rather than data-edge jumping.
 2. **Forms/media**: schema-driven form generation; form lock/error summary; input masks; native
    file dialog on Linux requires an xdg-desktop-portal session; temporal picker min/max ranges are
    enforced by validation/native input rather than disabling individual day/hour buttons.

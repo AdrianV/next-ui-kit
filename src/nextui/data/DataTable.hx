@@ -54,6 +54,9 @@ class DataTable<T> extends View {
 	var resizeStartX:Float = 0;
 	var resizeStartWidth:Float = 0;
 	var pendingEditFocus = false;
+	var pendingFocusRow:Null<String> = null;
+	var pendingFocusCol:Null<String> = null;
+	var rowAnchorKey:Null<String> = null;
 	var scrollUnsub:Null<Void->Void> = null;
 
 	function baseId():String
@@ -223,20 +226,36 @@ class DataTable<T> extends View {
 	function selectAllHandler(event:MouseEvent) {
 		event.stopPropagation();
 		if (source.allVisibleSelected()) source.clearSelection() else source.selectAllVisible();
+		rowAnchorKey = null;
 	}
 
 	function rowCheckHandler(row:T):MouseEvent->Void {
 		return event -> {
 			event.stopPropagation();
-			if (selectionMode == SelectionMode.Multiple) source.toggleSelect(row) else source.selectRow(row, false);
+			var key = rowKey(row);
+			if (selectionMode == SelectionMode.Multiple) source.toggleSelect(row)
+			else if (selectionMode == SelectionMode.Single) source.selectRow(row, false);
+			rowAnchorKey = key;
 		};
 	}
 
 	function rowClickHandler(row:T):MouseEvent->Void {
 		return event -> {
 			if (selectionMode == SelectionMode.None) return;
-			var additive = selectionMode == SelectionMode.Multiple && (event.ctrlKey || event.metaKey);
-			if (additive) source.toggleSelect(row) else source.selectRow(row, false);
+			var key = rowKey(row);
+			var ctrl = event.ctrlKey || event.metaKey;
+			if (selectionMode == SelectionMode.Multiple && event.shiftKey) {
+				var anchorRow = rowAnchorKey != null ? rowAnchorKey : key;
+				if (anchorRow == key && source.selectedKeys().length == 0) source.selectRow(row, false)
+				else source.selectRowRange(anchorRow, key, ctrl);
+				if (rowAnchorKey == null) rowAnchorKey = anchorRow;
+			} else if (selectionMode == SelectionMode.Multiple && ctrl) {
+				source.toggleSelect(row);
+				rowAnchorKey = key;
+			} else {
+				source.selectRow(row, false);
+				rowAnchorKey = key;
+			}
 		};
 	}
 
@@ -259,18 +278,55 @@ class DataTable<T> extends View {
 		return cell != null && cell.rowKey == rowKey && cell.columnId == columnId;
 	}
 
+	function cellTabIndex(row:T, column:Column<T>):Int {
+		if (isActiveCell(rowKey(row), column.id)) return 0;
+		if (source.activeCell() == null) {
+			var rows = navigationRows();
+			var columns = source.visibleColumns();
+			if (rows.length > 0 && columns.length > 0 && rowKey(rows[0]) == rowKey(row) && columns[0].id == column.id) return 0;
+		}
+		return -1;
+	}
+
 	function cellClickHandler(row:T, column:Column<T>):MouseEvent->Void {
 		return event -> {
 			var target:Element = cast event.target;
 			if (target != null && (target.localName == "input" || target.localName == "textarea")) return;
 			var key = rowKey(row);
-			if (editable && column.editable && isActiveCell(key, column.id)) {
+			var ctrl = event.ctrlKey || event.metaKey;
+			if (editable && column.editable && isActiveCell(key, column.id) && !event.shiftKey && !ctrl) {
 				source.startEdit(row, column.id);
 				pendingEditFocus = true;
-			} else {
-				source.selectCell(row, column.id, event.shiftKey);
-				focusCell(key, column.id);
+				pendingFocusRow = null;
+				pendingFocusCol = null;
+				event.stopPropagation();
+				return;
 			}
+			if (event.shiftKey) {
+				source.ensureRangeAnchor();
+				var anchor = source.rangeAnchor();
+				var anchorRow = rowAnchorKey != null ? rowAnchorKey : (anchor != null ? anchor.rowKey : key);
+				if (selectionMode == SelectionMode.Multiple) {
+					if (anchorRow == key && anchor == null) source.selectRow(row, false)
+					else source.selectRowRange(anchorRow, key, ctrl);
+				} else if (selectionMode == SelectionMode.Single) source.selectRow(row, false);
+				source.selectCell(row, column.id, true);
+				if (rowAnchorKey == null) rowAnchorKey = anchorRow;
+			} else if (ctrl && selectionMode == SelectionMode.Multiple) {
+				source.toggleSelect(row);
+				rowAnchorKey = key;
+				source.selectCell(row, column.id, false);
+			} else {
+				if (selectionMode != SelectionMode.None) {
+					source.selectRow(row, false);
+					rowAnchorKey = key;
+				}
+				source.selectCell(row, column.id, false);
+			}
+			pendingFocusRow = null;
+			pendingFocusCol = null;
+			focusCell(key, column.id);
+			event.stopPropagation();
 		};
 	}
 
@@ -372,6 +428,18 @@ class DataTable<T> extends View {
 	}
 
 	override function viewDidUpdate() {
+		if (pendingFocusRow != null && pendingFocusCol != null) {
+			var cell = Platform.byId(root, cellElementId(pendingFocusRow, pendingFocusCol));
+			if (cell != null) {
+				var targetColumn = source.columnById(pendingFocusCol);
+				if (targetColumn != null) ensureHorizontal(cell, targetColumn);
+				Platform.focus(cell);
+				if (Platform.activeElement(root) == cell) {
+					pendingFocusRow = null;
+					pendingFocusCol = null;
+				}
+			}
+		}
 		if (pendingEditFocus) {
 			var editing = source.editing();
 			if (editing == null) pendingEditFocus = false;
@@ -396,44 +464,173 @@ class DataTable<T> extends View {
 	function navigationRows():Array<T>
 		return virtual && rowDetail == null ? source.filteredRows() : source.visibleRows();
 
-	function moveActive(deltaRow:Int, deltaCol:Int) {
-		var rows = navigationRows();
-		var columns = source.visibleColumns();
-		if (rows.length == 0 || columns.length == 0) return;
-		var active = source.activeCell();
-		var rowIndex = -1;
-		var columnIndex = -1;
-		if (active != null) {
-			for (i in 0...rows.length) if (rowKey(rows[i]) == active.rowKey) rowIndex = i;
-			for (i in 0...columns.length) if (columns[i].id == active.columnId) columnIndex = i;
+	function rowIndexByKey(rows:Array<T>, key:String):Int {
+		for (i in 0...rows.length) if (rowKey(rows[i]) == key) return i;
+		return -1;
+	}
+
+	function columnIndexById(columns:Array<Column<T>>, id:String):Int {
+		for (i in 0...columns.length) if (columns[i].id == id) return i;
+		return -1;
+	}
+
+	function viewportHeight():Float {
+		if (virtual && rowDetail == null && scrollWrap != null) {
+			var h = Platform.clientHeight(scrollWrap);
+			if (h > 0) return Math.min(h, virtualHeight);
 		}
-		if (rowIndex < 0) rowIndex = 0;
-		if (columnIndex < 0) columnIndex = 0;
-		rowIndex += deltaRow;
-		columnIndex += deltaCol;
-		if (rowIndex < 0) rowIndex = 0;
-		if (rowIndex >= rows.length) rowIndex = rows.length - 1;
-		if (columnIndex < 0) columnIndex = 0;
-		if (columnIndex >= columns.length) columnIndex = columns.length - 1;
-		var row = rows[rowIndex];
-		var column = columns[columnIndex];
-		source.selectCell(row, column.id, false);
-		focusCell(rowKey(row), column.id);
+		return virtualHeight;
+	}
+
+	function viewportWidth():Float {
+		if (scrollWrap != null) {
+			var w = Platform.clientWidth(scrollWrap);
+			if (w > 0) return w;
+		}
+		return 0;
+	}
+
+	function visibleRowCount():Int {
+		if (virtual && rowDetail == null) {
+			var h = viewportHeight() - headerHeight;
+			if (h < rowHeight) h = rowHeight;
+			var count = Std.int(h / rowHeight);
+			return count < 1 ? 1 : count;
+		}
+		var rows = source.visibleRows();
+		return rows.length < 1 ? 1 : rows.length;
+	}
+
+	function actionColumnCount():Int {
+		var n = 0;
+		if (selectionMode != SelectionMode.None) n++;
+		if (reorderable) n++;
+		if (rowDetail != null) n++;
+		return n;
+	}
+
+	function pinnedInset():Float {
+		var frozenWidth = 0.0;
+		var firstFrozen:Null<Column<T>> = null;
+		for (column in source.visibleColumns()) {
+			if (column.frozen) {
+				if (firstFrozen == null) firstFrozen = column;
+				frozenWidth += source.columnWidth(column.id);
+			}
+		}
+		if (firstFrozen != null) {
+			var th = Platform.byId(root, baseId() + "-th-" + firstFrozen.id);
+			var wr = scrollWrap == null ? null : Platform.rect(scrollWrap);
+			var tr = th == null ? null : Platform.rect(th);
+			if (wr != null && tr != null) {
+				var action = tr.x - wr.x - frozenLeft(firstFrozen.id);
+				if (action < 0) action = 0;
+				return action + frozenWidth;
+			}
+		}
+		return actionColumnCount() * 32.0 + frozenWidth;
+	}
+
+	function ensureHorizontal(cell:Element, column:Column<T>) {
+		if (scrollWrap == null || cell == null || column.frozen) return;
+		var cr = Platform.rect(cell);
+		var wr = Platform.rect(scrollWrap);
+		if (cr == null || wr == null) return;
+		var visibleWidth = viewportWidth();
+		var rightEdge = visibleWidth > 0 ? wr.x + visibleWidth + 1 : wr.x + wr.width;
+		var leftEdge = wr.x + pinnedInset();
+		var next = scrollLeft;
+		if (cr.x < leftEdge - 0.5) next = scrollLeft + (cr.x - leftEdge);
+		else if (cr.x + cr.width > rightEdge - 0.5) next = scrollLeft + (cr.x + cr.width - (rightEdge - 0.5));
+		if (next < 0) next = 0;
+		if (Math.abs(next - scrollLeft) > 0.5) {
+			scrollLeft = next;
+			Platform.setScrollLeft(scrollWrap, next);
+		}
+	}
+
+	function ensureCellVisible(row:T, column:Column<T>) {
+		var key = rowKey(row);
+		if (scrollWrap == null) return;
+		if (virtual && rowDetail == null) {
+			var rows = source.filteredRows();
+			var index = rowIndexByKey(rows, key);
+			if (index >= 0) {
+				var viewHeight = viewportHeight() - headerHeight;
+				if (viewHeight < rowHeight) viewHeight = rowHeight;
+				var tTop = index * rowHeight;
+				var tBottom = tTop + rowHeight;
+				var next = scrollTop;
+				if (tTop < scrollTop) next = tTop;
+				else if (tBottom > scrollTop + viewHeight) next = tBottom - viewHeight;
+				if (next < 0) next = 0;
+				if (Math.abs(next - scrollTop) > 0.5) {
+					scrollTop = next;
+					Platform.setScrollTop(scrollWrap, next);
+				}
+			}
+		} else {
+			var cell = Platform.byId(root, cellElementId(key, column.id));
+			if (cell != null) Platform.scrollIntoView(cell);
+		}
+		var rendered = Platform.byId(root, cellElementId(key, column.id));
+		if (rendered != null) ensureHorizontal(rendered, column);
+	}
+
+	function columnPageTarget(columns:Array<Column<T>>, currentIndex:Int, delta:Int):Int {
+		if (scrollWrap == null) {
+			var index = currentIndex + delta;
+			if (index < 0) index = 0;
+			if (index >= columns.length) index = columns.length - 1;
+			return index;
+		}
+		var wr = Platform.rect(scrollWrap);
+		if (wr == null) return currentIndex;
+		if (delta > 0) {
+			for (i in currentIndex + 1...columns.length) {
+				var el = Platform.byId(root, baseId() + "-th-" + columns[i].id);
+				var r = el == null ? null : Platform.rect(el);
+				if (r != null && r.x + r.width > wr.x + wr.width - 0.5) return i;
+			}
+			return columns.length - 1;
+		} else {
+			var i = currentIndex - 1;
+			while (i >= 0) {
+				var el = Platform.byId(root, baseId() + "-th-" + columns[i].id);
+				var r = el == null ? null : Platform.rect(el);
+				if (r != null && r.x < wr.x + 0.5) return i;
+				i--;
+			}
+			return 0;
+		}
 	}
 
 	function keyDown(event:KeyboardEvent) {
 		var target:Element = cast event.target;
-		if (target != null && (target.localName == "input" || target.localName == "textarea")) return;
+		if (target != null) {
+			var tag = target.localName;
+			if (tag == "input" || tag == "textarea" || tag == "select") return;
+			if (target != root && target.getAttribute("role") != "gridcell") return;
+		}
 		var key = event.key;
-		if ((event.ctrlKey || event.metaKey) && key.toLowerCase() == "c") {
+		var ctrl = event.ctrlKey || event.metaKey;
+		if (ctrl && key.toLowerCase() == "c") {
 			var text = source.selectedCellText();
 			Platform.clipboardWrite(root, text);
 			event.preventDefault();
 			return;
 		}
-		if ((event.ctrlKey || event.metaKey) && key.toLowerCase() == "v") {
+		if (ctrl && key.toLowerCase() == "v") {
 			Platform.clipboardRead(root, text -> { if (text != null) source.pasteText(text); });
 			event.preventDefault();
+			return;
+		}
+		if (ctrl && key.toLowerCase() == "a") {
+			if (selectionMode == SelectionMode.Multiple) {
+				source.selectAllFiltered();
+				rowAnchorKey = null;
+				event.preventDefault();
+			}
 			return;
 		}
 		var rows = navigationRows();
@@ -441,59 +638,118 @@ class DataTable<T> extends View {
 		if (rows.length == 0 || columns.length == 0) return;
 		var active = source.activeCell();
 		if (active == null) {
-			source.selectCell(rows[0], columns[0].id, false);
-			focusCell(rowKey(rows[0]), columns[0].id);
+			var firstRow = rows[0];
+			var firstCol = columns[0];
+			source.selectCell(firstRow, firstCol.id, false);
+			if (selectionMode == SelectionMode.Single) source.selectRow(firstRow, false);
+			rowAnchorKey = rowKey(firstRow);
+			pendingFocusRow = rowKey(firstRow);
+			pendingFocusCol = firstCol.id;
+			ensureCellVisible(firstRow, firstCol);
 			event.preventDefault();
 			return;
 		}
-		var rowIndex = -1;
-		var columnIndex = -1;
-		for (i in 0...rows.length) if (rowKey(rows[i]) == active.rowKey) rowIndex = i;
-		for (i in 0...columns.length) if (columns[i].id == active.columnId) columnIndex = i;
+		var rowIndex = rowIndexByKey(rows, active.rowKey);
+		var colIndex = columnIndexById(columns, active.columnId);
+		if (rowIndex < 0) rowIndex = 0;
+		if (colIndex < 0) colIndex = 0;
+		var currentRow = rows[rowIndex];
+		var currentCol = columns[colIndex];
+		if (key == " " || key == "Spacebar") {
+			event.preventDefault();
+			var activeKey = rowKey(currentRow);
+			if (selectionMode == SelectionMode.Multiple) {
+				if (event.shiftKey) {
+					var anchorRow = rowAnchorKey != null ? rowAnchorKey : (source.rangeAnchor() != null ? source.rangeAnchor().rowKey : activeKey);
+					source.selectRowRange(anchorRow, activeKey, ctrl);
+				} else {
+					source.toggleSelect(currentRow);
+					source.selectCell(currentRow, currentCol.id, false);
+				}
+				rowAnchorKey = activeKey;
+			} else if (selectionMode == SelectionMode.Single) {
+				source.selectRow(currentRow, false);
+				rowAnchorKey = activeKey;
+			}
+			return;
+		}
+		if (key == "Enter" || key == "F2") {
+			if (editable && currentCol.editable) {
+				source.startEdit(currentRow, currentCol.id);
+				pendingEditFocus = true;
+				event.preventDefault();
+			}
+			return;
+		}
+		var extend = event.shiftKey;
+		var pageDown = key == "PageDown";
+		var pageUp = key == "PageUp";
+		if ((pageDown || pageUp) && !virtual && paging && source.pageCount() > 1 && !extend) {
+			var newPage = source.page() + (pageDown ? 1 : -1);
+			if (newPage >= 1 && newPage <= source.pageCount()) {
+				source.setPage(newPage);
+				var nextRows = source.visibleRows();
+				if (nextRows.length > 0) {
+					var row = nextRows[0];
+					var col = columns[colIndex];
+					source.selectCell(row, col.id, false);
+					if (selectionMode == SelectionMode.Single) source.selectRow(row, false);
+					rowAnchorKey = rowKey(row);
+					pendingFocusRow = rowKey(row);
+					pendingFocusCol = col.id;
+					ensureCellVisible(row, col);
+				}
+				event.preventDefault();
+			}
+			return;
+		}
 		var nextRow = rowIndex;
-		var nextCol = columnIndex;
+		var nextCol = colIndex;
+		var pageStep = visibleRowCount() - 1;
+		if (pageStep < 1) pageStep = 1;
 		var handled = true;
 		switch key {
-			case "ArrowUp": nextRow--;
-			case "ArrowDown": nextRow++;
-			case "ArrowLeft": nextCol--;
-			case "ArrowRight": nextCol++;
-			case "Home": if (event.ctrlKey) { nextRow = 0; nextCol = 0; } else nextCol = 0;
-			case "End": if (event.ctrlKey) { nextRow = rows.length - 1; nextCol = columns.length - 1; } else nextCol = columns.length - 1;
-			case "Enter":
-				if (rowIndex >= 0 && columnIndex >= 0 && editable) {
-					var column = columns[columnIndex];
-					if (column.editable) {
-						source.startEdit(rows[rowIndex], column.id);
-						pendingEditFocus = true;
-						event.preventDefault();
-					}
-				}
-				return;
-			case "F2":
-				if (rowIndex >= 0 && columnIndex >= 0 && editable) {
-					var column = columns[columnIndex];
-					if (column.editable) {
-						source.startEdit(rows[rowIndex], column.id);
-						pendingEditFocus = true;
-						event.preventDefault();
-					}
-				}
-				return;
+			case "ArrowUp": if (ctrl) nextRow = 0 else nextRow--;
+			case "ArrowDown": if (ctrl) nextRow = rows.length - 1 else nextRow++;
+			case "ArrowLeft":
+				if (ctrl) nextCol = columnPageTarget(columns, colIndex, -1) else nextCol--;
+			case "ArrowRight":
+				if (ctrl) nextCol = columnPageTarget(columns, colIndex, 1) else nextCol++;
+			case "Home":
+				if (ctrl) { nextRow = 0; nextCol = 0; } else nextCol = 0;
+			case "End":
+				if (ctrl) { nextRow = rows.length - 1; nextCol = columns.length - 1; } else nextCol = columns.length - 1;
+			case "PageUp": nextRow = rowIndex - pageStep;
+			case "PageDown": nextRow = rowIndex + pageStep;
 			default: handled = false;
 		}
 		if (!handled) return;
 		event.preventDefault();
-		if (rowIndex < 0) nextRow = 0;
-		if (columnIndex < 0) nextCol = 0;
 		if (nextRow < 0) nextRow = 0;
 		if (nextRow >= rows.length) nextRow = rows.length - 1;
 		if (nextCol < 0) nextCol = 0;
 		if (nextCol >= columns.length) nextCol = columns.length - 1;
 		var row = rows[nextRow];
 		var column = columns[nextCol];
-		source.selectCell(row, column.id, false);
-		focusCell(rowKey(row), column.id);
+		var targetKey = rowKey(row);
+		if (extend) {
+			source.ensureRangeAnchor();
+			var anchor = source.rangeAnchor();
+			var anchorRow = rowAnchorKey != null ? rowAnchorKey : (anchor != null ? anchor.rowKey : targetKey);
+			if (selectionMode == SelectionMode.Multiple) {
+				if (anchorRow == targetKey && anchor == null) source.selectRow(row, false)
+				else source.selectRowRange(anchorRow, targetKey, false);
+			} else if (selectionMode == SelectionMode.Single) source.selectRow(row, false);
+			source.selectCell(row, column.id, true);
+			rowAnchorKey = anchorRow;
+		} else {
+			source.selectCell(row, column.id, false);
+			if (selectionMode == SelectionMode.Single) source.selectRow(row, false);
+			rowAnchorKey = targetKey;
+		}
+		pendingFocusRow = targetKey;
+		pendingFocusCol = column.id;
+		ensureCellVisible(row, column);
 	}
 
 	function hasSummary():Bool {
@@ -547,8 +803,18 @@ class DataTable<T> extends View {
 	}
 
 	function cellStyle(column:Column<T>):Dynamic {
-		if (!column.frozen) return null;
-		return {transform: pinTransform(true, false), zIndex: "2"};
+		var style:Dynamic = {};
+		var any = false;
+		if (virtual && rowDetail == null) {
+			style.height = Std.string(rowHeight) + "px";
+			any = true;
+		}
+		if (column.frozen) {
+			style.transform = pinTransform(true, false);
+			style.zIndex = "2";
+			any = true;
+		}
+		return any ? style : null;
 	}
 
 	function summaryStyle(column:Column<T>):Dynamic {
@@ -822,7 +1088,7 @@ class DataTable<T> extends View {
 											data-frozen={column.frozen ? "true" : "false"}
 											data-pinned={column.frozen ? "true" : "false"}
 											style={cellStyle(column)}
-											tabIndex={isActiveCell(rowKey(row), column.id) ? 0 : -1}
+											tabIndex={cellTabIndex(row, column)}
 											onclick={cellClickHandler(row, column)}
 										>
 											<if {editable && source.isEditing(row, column.id)}>
