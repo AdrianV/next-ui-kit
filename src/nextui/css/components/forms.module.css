@@ -1,0 +1,307 @@
+.form {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nextui-space-4);
+  width: 100%;
+}
+
+.field {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nextui-space-1);
+  min-width: 0;
+}
+
+.label {
+  color: var(--nextui-color-text);
+  font-size: var(--nextui-font-size-sm);
+  font-weight: var(--nextui-font-weight-medium);
+  line-height: var(--nextui-line-height-normal);
+}
+
+.required {
+  margin-left: 2px;
+  color: var(--nextui-color-danger);
+}
+
+.control {
+  min-width: 0;
+}
+
+.hint {
+  color: var(--nextui-color-text-muted);
+  font-size: var(--nextui-font-size-xs);
+  line-height: var(--nextui-line-height-normal);
+}
+
+.error {
+  color: var(--nextui-color-danger);
+  font-size: var(--nextui-font-size-xs);
+  line-height: var(--nextui-line-height-normal);
+}
+
+/* select / multiselect / combobox */
+
+.selectRoot {
+  box-sizing: border-box;
+  position: relative;
+  width: 100%;
+}
+
+.selectTrigger {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nextui-space-2);
+  width: 100%;
+  min-height: var(--nextui-control-height-md);
+  padding: var(--nextui-control-padding-md);
+  border: var(--nextui-border-width) solid var(--nextui-color-border-strong);
+  border-radius: var(--nextui-radius-md);
+  background-color: var(--nextui-color-surface);
+  color: var(--nextui-color-text);
+  font-family: inherit;
+  font-size: var(--nextui-font-size-md);
+  line-height: var(--nextui-line-height-normal);
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+}
+
+.selectTrigger:focus {
+  border-color: var(--nextui-color-focus);
+  box-shadow: var(--nextui-focus-ring);
+}
+
+.selectTrigger:disabled {
+  background-color: var(--nextui-color-disabled-bg);
+  color: var(--nextui-color-disabled-text);
+  cursor: not-allowed;
+}
+
+.selectTrigger[data-invalid="true"] {
+  border-color: var(--nextui-color-danger);
+}
+
+.selectTrigger[data-size="sm"] {
+  min-height: var(--nextui-control-height-sm);
+  padding: var(--nextui-control-padding-sm);
+  font-size: var(--nextui-font-size-sm);
+}
+
+.selectTrigger[data-size="lg"] {
+  min-height: var(--nextui-control-height-lg);
+  padding: var(--nextui-control-padding-lg);
+  font-size: var(--nextui-font-size-lg);
+}
+
+.selectValue {
+  color: var(--nextui-color-text);
+}
+
+.selectPlaceholder {
+  color: var(--nextui-color-text-muted);
+}
+
+.selectChevron {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  color: var(--nextui-color-text-muted);
+}
+
+.selectList {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 160px;
+  max-height: 280px;
+  overflow: auto;
+  padding: var(--nextui-space-1);
+}
+
+.selectOption {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--nextui-space-2);
+  width: 100%;
+  min-height: var(--nextui-control-height-md);
+  padding: var(--nextui-control-padding-md);
+  border: none;
+  border-radius: var(--nextui-radius-sm);
+  background-color: transparent;
+  color: var(--nextui-color-text);
+  font-family: inherit;
+  font-size: var(--nextui-font-size-md);
+  line-height: var(--nextui-line-height-normal);
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+}
+
+.selectOption:hover,
+.selectOption:focus-visible {
+  background-color: var(--nextui-color-surface-muted);
+}
+
+.selectOption[aria-selected="true"] {
+  background-color: var(--nextui-color-surface-muted);
+  color: var(--nextui-color-primary);
+  font-weight: var(--nextui-font-weight-medium);
+}
+
+.selectOption:disabled {
+  color: var(--nextui-color-disabled-text);
+  cursor: not-allowed;
+}
+
+.selectCheck {
+  display: inline-flex;
+  width: 16px;
+  flex: 0 0 16px;
+  color: var(--nextui-color-primary);
+}
+
+.comboRoot {
+  box-sizing: border-box;
+  position: relative;
+  width: 100%;
+}
+
+.comboPanel {
+  box-sizing: border-box;
+  min-width: 160px;
+  max-height: 240px;
+  overflow: auto;
+  padding: var(--nextui-space-1);
+}
+
+/* radio group */
+
+.radioGroup {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nextui-space-2);
+}
+
+.radioGroup[data-direction="row"] {
+  flex-direction: row;
+  flex-wrap: wrap;
+  column-gap: var(--nextui-space-4);
+}
+
+.radioOption {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nextui-space-2);
+  color: var(--nextui-color-text);
+  font-size: var(--nextui-font-size-md);
+  line-height: var(--nextui-line-height-normal);
+  cursor: pointer;
+}
+
+.radioOption[data-disabled="true"] {
+  color: var(--nextui-color-disabled-text);
+  cursor: not-allowed;
+}
+
+.radioInput {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--nextui-color-primary);
+}
+
+/* slider */
+
+.sliderRoot {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--nextui-space-3);
+  width: 100%;
+}
+
+.slider {
+  flex: 1 1 auto;
+  min-width: 0;
+  accent-color: var(--nextui-color-primary);
+}
+
+.sliderValue {
+  flex: 0 0 auto;
+  min-width: 3em;
+  color: var(--nextui-color-text-muted);
+  font-size: var(--nextui-font-size-sm);
+  text-align: right;
+}
+
+/* color */
+
+.colorRoot {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--nextui-space-2);
+}
+
+.colorInput {
+  box-sizing: border-box;
+  width: 44px;
+  height: var(--nextui-control-height-md);
+  padding: 2px;
+  border: var(--nextui-border-width) solid var(--nextui-color-border-strong);
+  border-radius: var(--nextui-radius-md);
+  background-color: var(--nextui-color-surface);
+  cursor: pointer;
+}
+
+.colorValue {
+  color: var(--nextui-color-text-muted);
+  font-size: var(--nextui-font-size-sm);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* file */
+
+.fileRoot {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nextui-space-1);
+  width: 100%;
+}
+
+.fileInput {
+  box-sizing: border-box;
+  width: 100%;
+  font-family: inherit;
+  font-size: var(--nextui-font-size-sm);
+  color: var(--nextui-color-text);
+}
+
+.fileNames {
+  color: var(--nextui-color-text-muted);
+  font-size: var(--nextui-font-size-xs);
+}
+
+/* field grid / form actions */
+
+.actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nextui-space-2);
+}
+
+.formStatus {
+  color: var(--nextui-color-text-muted);
+  font-size: var(--nextui-font-size-sm);
+}

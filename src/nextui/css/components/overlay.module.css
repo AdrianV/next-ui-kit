@@ -177,7 +177,7 @@
 }
 
 .popover[data-ready="false"] {
-  visibility: hidden;
+  opacity: 0;
 }
 
 .tooltip {

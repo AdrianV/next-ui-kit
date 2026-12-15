@@ -7,7 +7,7 @@ The design is informed by [w2ui](https://github.com/vitmalina/w2ui)'s feature se
 ## Components
 
 - **Primitives**: `Box`, `Stack`, `Surface`, `Card` (named `header`/`body`/`footer` slots), `Text`, `Heading`, `Icon`, `Divider`, `Spacer`, `ScrollArea`, `Button`, `IconButton`, `Link`.
-- **Forms**: `TextField`, `TextArea`, `Checkbox`, `Toggle`.
+- **Forms**: `Field`, `Form`, `FormState`/`ModelFormState`, `TextField`, `TextArea`, `Checkbox`, `Toggle`, `NumberField`, `MoneyField`, `PercentField`, `DateField`, `TimeField`, `DateTimeField`, `ColorField`, `Select`, `MultiSelect`, `ComboBox`, `RadioGroup`, `Slider`, `FileField`, `HiddenField`; `Locale` format/parse and `Rules` validation (sync/async/cross-field).
 - **Feedback**: `Alert`, `Badge`, `Progress`, `Spinner`, `Skeleton`, `EmptyState`.
 - **Overlays**: `OverlayController` + `OverlayHost` (confirm/alert/prompt promises, toasts), `Modal`, `Drawer`, `Popover`, `Tooltip`, `Menu`/`MenuItem`, `Dropdown`, `ContextMenu`. Focus trap, focus return, Escape/back/backdrop dismissal and body scroll lock are built in.
 - **Styling**: semantic CSS custom properties (light/dark/density), component CSS modules, typed scoped class names.
@@ -61,7 +61,22 @@ The cross-backend fixture lives in the next-ui workspace:
 node tests/scripts/check-kit.mjs
 ```
 
-It builds the shared fixture for native and browser: 187 native checks and 185 browser checks at 800px, run again under a 360×640 mobile emulation (Chrome DevTools Protocol) covering the bottom drawer's fit. It asserts DOM structure, ARIA/state attributes, controlled input behavior, computed styles, tokens/themes/density, platform capabilities, feedback components, focus traps/return focus, Escape/back/backdrop dismissal, scroll lock, controller-driven confirm/alert/prompt flows, toasts, context menus, media/clipboard/resize, and anchored popup flip/shift placement. It also checks deterministic browser CSS and compiles negative fixtures (misspelt class name, unsupported CSS with source location). Reports and screenshots are written under `bin/kit/`: native `native/screenshot.png` (1100×900, captured by painting the shared fixture through Helder `Page` + `SoftCanvas`), browser `browser/screenshot.png` (1100×900, CDP device metrics) and `browser/mobile.png` (360×640). Native style checks use Helder's computed-style cascade while interaction/geometry tests run against a native Helder `Page`.
+It builds the shared fixture for native and browser: 288 native checks and 288 browser checks at 800px, run again under a 360×640 mobile emulation (Chrome DevTools Protocol) covering bottom-drawer and form fit. It asserts DOM structure, ARIA/state attributes, controlled input behavior, computed styles, tokens/themes/density, platform capabilities, feedback components, focus traps/return focus, Escape/back/backdrop dismissal, scroll lock, controller-driven confirm/alert/prompt flows, toasts, context menus, media/clipboard/resize, anchored popup flip/shift placement, locale format/parse, form validation (sync/async/cross-field), field controls, dirty/reset/submit, focus-first-error and coconut.data model binding. It also checks deterministic browser CSS and compiles negative fixtures (misspelt class name, unsupported CSS with source location). Reports and screenshots are written under `bin/kit/`: native `native/screenshot.png` (1100×900, captured by painting the shared fixture through Helder `Page` + `SoftCanvas`), browser `browser/screenshot.png` (1100×900, CDP device metrics) and `browser/mobile.png` (360×640). Native style checks use Helder's computed-style cascade while interaction/geometry tests run against a native Helder `Page`.
+
+### Forms and validation
+
+`FormState` owns observable values, errors and touched flags; `Form` renders the layout and attaches the root for focus-first-error. Create fields in order and bind controls with `value`/`onChange`:
+
+```haxe
+final form = new FormState(["name", "email"], ["name" => "", "email" => ""], [
+  Rules.required("name", "Name is required"),
+  Rules.email("email", "Enter a valid email"),
+  Rules.custom("email", (value, ctx) -> ...) // cross-field via ctx.value("name")
+]);
+form.submit(values -> { /* valid */ }, () -> { /* errors shown; first error focused */ });
+```
+
+`Field` renders labels, hints and errors with ids `<fieldId>-hint` / `<fieldId>-error`; controls use the same id as the form field (so focus-first-error finds them) and reference the message ids through `aria-describedby`. `Rules.async` returns a `tink.core.Promise<Null<String>>`; submit waits for async rules. `ModelFormState` binds to a `coconut.data` model through explicit field readers/writers. `Locale` (`English`, `German`, `French`) formats/parses numbers, money and percent; `NumberField`/`MoneyField`/`PercentField` use it. `Select`, `MultiSelect` and `ComboBox` are keyboard-navigable listbox/combobox controls built on `Popover`. Native date fields use `input type=date/time/datetime-local`; browser `FileField` reports selected file metadata, while native file picking awaits a Helders window-dialog capability.
 
 ### Overlays
 

@@ -16,11 +16,14 @@ class TextArea extends View {
 	@:attribute var placeholder:String = null;
 	@:attribute var disabled:Bool = false;
 	@:attribute var readOnly:Bool = false;
+	@:attribute var required:Bool = false;
 	@:attribute var invalid:Bool = false;
 	@:attribute var size:Size = Md;
 	@:attribute var rows:Int = 3;
 	@:attribute var id:String = null;
 	@:attribute var name:String = null;
+	@:attribute var ariaLabel:String = null;
+	@:attribute var ariaDescribedBy:String = null;
 	@:attribute var className:String = "";
 
 	function inputChanged(event:Event) {
@@ -37,6 +40,10 @@ class TextArea extends View {
 			placeholder={placeholder}
 			disabled={disabled}
 			readOnly={readOnly}
+			required={required}
+			aria-label={ariaLabel}
+			aria-describedby={ariaDescribedBy}
+			aria-invalid={invalid ? "true" : "false"}
 			class={Classes.many([css.root, css.textarea, className])}
 			data-size={Std.string(size)}
 			data-invalid={invalid ? "true" : "false"}

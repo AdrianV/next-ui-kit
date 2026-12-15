@@ -10,12 +10,12 @@ Reference: [w2ui](https://github.com/vitmalina/w2ui) master (2.0 development lin
 | `w2toolbar` | `Toolbar` | planned (phase 3) |
 | `w2tabs` | `Tabs` | planned (phase 3) |
 | `w2sidebar` | `Sidebar`, `TreeNav` | planned (phase 3) |
-| `w2form` | `Form`, `Field`, `FormGrid`/`FormSection`/`FormActions` | planned (phase 2) |
-| `w2field` | `TextField`, `TextArea`, `PasswordField`, `NumberField`, `MoneyField`, `PercentField`, `DateField`, `TimeField`, `DateTimeField`, `ColorField`, `Select`, `MultiSelect`, `ComboBox`, `RadioGroup`, `Checkbox`, `Toggle`, `Slider`, `FileField`, `HiddenField` | `TextField`, `TextArea`, `Checkbox` **done**; `Toggle` **done** (switch); rest planned (phase 2) |
+| `w2form` | `Form`, `Field`, `FormState`, `ModelFormState` | **done** (vertical field layout + actions; grid/sections/label-position planned) |
+| `w2field` | `TextField`, `TextArea`, `NumberField`, `MoneyField`, `PercentField`, `DateField`, `TimeField`, `DateTimeField`, `ColorField`, `Select`, `MultiSelect`, `ComboBox`, `RadioGroup`, `Checkbox`, `Toggle`, `Slider`, `FileField`, `HiddenField` | **done** (native date/time inputs; custom calendar popovers and native file picker pending) |
 | `w2grid` | `DataTable<T>`, `DataSource<T>`, `Column<T>`, `Pagination`, `Toolbar` composition | planned (phase 4) |
 | `w2popup` | `OverlayHost`/`OverlayController`, `Modal`, `Drawer`, `Popover`, `Menu`, `Dropdown`, `ContextMenu`, `Tooltip`, `Toast`; confirm/alert/prompt through the controller | **done** (loading/progress dialog, multi-dialog ordering fixture planned) |
 | `w2tooltip` | `Tooltip`, `Popover` | **done** (hover and focus activation) |
-| `w2utils` | `Format`, `Parse`, `I18n`, `Validation`, clipboard/export helpers | i18n/format planned (phase 2); clipboard/export in phase 1/4 |
+| `w2utils` | `Locale` (format/parse numbers/money/percent), `Rules` (sync/async/cross-field validation), clipboard helpers | **done** (locale formatting/parsing/validation); CSV/export in phase 4 |
 
 ## Fields (`w2field` types / behaviors)
 
@@ -25,25 +25,25 @@ Reference: [w2ui](https://github.com/vitmalina/w2ui) master (2.0 development lin
 | checkbox | **done** (controlled checked, label children, disabled) |
 | toggle/switch | **done** (role=switch, controlled, disabled, label children/aria) |
 | password, email, search, tel, url | **done** through `TextField` `TextInputType` |
-| int, float, money/currency, percent | planned (phase 2; locale-aware format/parse) |
-| date, time, datetime (calendar/time popover) | planned (phase 2, needs overlay/geometry phase 1) |
-| color (palette + hex) | planned (phase 2) |
-| list, combo, enum (single/multi select, searchable) | planned (phase 2) |
-| file field (platform file picker) | planned (phase 2; needs portable file capability) |
-| radio group, slider, hidden | planned (phase 2) |
-| formats/masks | planned (phase 2) |
+| int, float, money/currency, percent | **done** (`NumberField`, `MoneyField`, `PercentField`, locale-aware `Locale` format/parse) |
+| date, time, datetime (calendar/time popover) | **done** as controlled `DateField`/`TimeField`/`DateTimeField` native inputs; custom calendar/time popovers planned |
+| color (palette + hex) | **done** (`ColorField`; system color input + hex label) |
+| list, combo, enum (single/multi select, searchable) | **done** (`Select`, `MultiSelect`, `ComboBox`; keyboard navigation, filtering, ARIA listbox) |
+| file field (platform file picker) | `FileField` **done** for browser file input/metadata; native Helders window file dialog pending |
+| radio group, slider, hidden | **done** (`RadioGroup`, `Slider`, `HiddenField`) |
+| formats/masks | number/money/percent format/parse **done**; input masks planned |
 
 ## Form (`w2form`) features
 
 | Feature | Status |
 | --- | --- |
-| field labels, hints, errors, required markers | planned (phase 2) |
-| layout: columns, sections, label position, action bar | planned (phase 2) |
-| validation (required/min/max/pattern/custom, async, cross-field) | planned (phase 2) |
-| dirty tracking, `getChanges`, reset | planned (phase 2) |
-| async submit, lock/disabled state, error summary, focus first error | planned (phase 2) |
-| coconut.data model binding; schema-driven generation as later sugar | planned (phase 2) |
-| tabs/groups inside a form | planned (phase 2/3) |
+| field labels, hints, errors, required markers | **done** (`Field` with linked label/message ids, `aria-describedby`, `role="alert"`) |
+| layout: columns, sections, label position, action bar | vertical `Form` field layout + actions **done**; columns/sections/label-position planned |
+| validation (required/min/max/pattern/custom, async, cross-field) | **done** (`Rules` + `FormState`; sync, async Promise rules, cross-field context) |
+| dirty tracking, `getChanges`, reset | **done** (`FormState`; field-level and overall dirty, changes map, reset restores baseline/errors) |
+| async submit, lock/disabled state, error summary, focus first error | async submit waits for Promise rules; `focusFirstError` **done**; lock/disabled state and error summary planned |
+| coconut.data model binding; schema-driven generation as later sugar | `ModelFormState` explicit read/write binding **done**; schema-driven generation later |
+| tabs/groups inside a form | planned (phase 3) |
 
 ## Data grid (`w2grid`) features
 
@@ -170,8 +170,9 @@ Advanced parity slices:
 
 - Primitives: `Box`, `Stack` (direction/gap/align/justify/wrap), `Surface`, `Card` (named `header`/`body`/`footer` slots), `Text` (body/caption/label, tones), `Heading` (h1-h4), `Icon` (built-in SVG registry), `Divider`, `Spacer`, `ScrollArea`, `Button` (variants, sizes, disabled, press), `IconButton` (accessible label), `Link`.
 - Forms: `TextField` (text/password/email/search/tel/url, placeholder, disabled, readonly, invalid, size), `TextArea`, `Checkbox` (controlled + label children), `Toggle` (role=switch).
+- Forms: `Field`, `Form`, `FormState`/`ModelFormState`, `TextField`/`TextArea`/`Checkbox`/`Toggle`, `NumberField`/`MoneyField`/`PercentField`, `DateField`/`TimeField`/`DateTimeField`, `ColorField`, `Select`/`MultiSelect`/`ComboBox`, `RadioGroup`, `Slider`, `FileField`, `HiddenField`; `Locale` format/parse and `Rules` validation (sync/async/cross-field); representative business form fixture.
 - Feedback: `Alert`, `Badge`, `Progress`, `Spinner`, `Skeleton`, `EmptyState`.
 - Overlays: `OverlayController`/`OverlayHost` (confirm/alert/prompt promises, toasts), `Modal`, `Drawer`, `Popover`, `Tooltip`, `Menu`/`MenuItem`, `Dropdown`, `ContextMenu`; focus trap/return focus, Escape/back/backdrop, scroll lock, viewport-clamped anchor and pointer placement.
 - Portable platform capabilities (`portable.Platform`): viewport, element rects, focus/active element, focusable tab order, `scrollIntoView`, resize and focus-within subscriptions, dark/reduced-motion preferences, clipboard, scroll lock and back interception; native uses the Helder document host/App, browser uses the DOM/history.
 - Design tokens: light/dark/system, explicit `data-theme`, `data-density="compact"`, component tokens, z-index tokens.
-- Fixture coverage: native 187 checks and an 1100×900 native `Page`/`SoftCanvas` screenshot; browser 185 checks at 800px and again at a 360×640 mobile emulation (CDP) covering bottom-drawer fit, with 1100×900 desktop and 360×640 mobile screenshots; computed styles, controlled interactions, focus/keyboard/Escape/back, scroll lock, overlay promise flows, context menus, anchor flip/shift geometry, clipboard/media/resize, additive classes, deterministic browser CSS, negative compile checks (typed class name, unsupported CSS).
+- Fixture coverage: native 288 checks and an 1100×900 native `Page`/`SoftCanvas` screenshot; browser 288 checks at 800px and again at a 360×640 mobile emulation (CDP) covering bottom-drawer and form fit, with 1100×900 desktop and 360×640 mobile screenshots; computed styles, controlled interactions, focus/keyboard/Escape/back, scroll lock, overlay promise flows, context menus, anchor flip/shift geometry, clipboard/media/resize, additive classes, deterministic browser CSS, negative compile checks (typed class name, unsupported CSS).

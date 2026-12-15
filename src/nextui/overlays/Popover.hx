@@ -23,6 +23,8 @@ class Popover extends View {
 	@:attribute var onClose:Void->Void = null;
 	@:attribute var placement:PopoverPlacement = PopoverPlacement.Bottom;
 	@:attribute var dismissOnEscape:Bool = true;
+	@:attribute var panelRole:String = null;
+	@:attribute var panelAriaMultiselectable:Bool = false;
 	@:attribute var className:String = "";
 	@:attribute var trigger:Children;
 	@:attribute var content:Children;
@@ -118,6 +120,8 @@ class Popover extends View {
 					id={panelId}
 					ref={panel}
 					class={css.popover}
+					role={panelRole}
+					aria-multiselectable={panelAriaMultiselectable ? "true" : null}
 					data-placement={Std.string(activePlacement)}
 					data-ready={measured ? "true" : "false"}
 					style={{top: Std.string(top) + "px", left: Std.string(left) + "px"}}

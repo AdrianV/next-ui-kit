@@ -18,10 +18,13 @@ class TextField extends View {
 	@:attribute var placeholder:String = null;
 	@:attribute var disabled:Bool = false;
 	@:attribute var readOnly:Bool = false;
+	@:attribute var required:Bool = false;
 	@:attribute var invalid:Bool = false;
 	@:attribute var size:Size = Md;
 	@:attribute var id:String = null;
 	@:attribute var name:String = null;
+	@:attribute var ariaLabel:String = null;
+	@:attribute var ariaDescribedBy:String = null;
 	@:attribute var className:String = "";
 
 	function inputChanged(event:Event) {
@@ -38,6 +41,10 @@ class TextField extends View {
 			placeholder={placeholder}
 			disabled={disabled}
 			readOnly={readOnly}
+			required={required}
+			aria-label={ariaLabel}
+			aria-describedby={ariaDescribedBy}
+			aria-invalid={invalid ? "true" : "false"}
 			class={Classes.join(css.root, className)}
 			data-size={Std.string(size)}
 			data-invalid={invalid ? "true" : "false"}

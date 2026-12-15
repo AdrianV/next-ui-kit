@@ -14,6 +14,10 @@ class Checkbox extends View {
 	@:attribute var checked:Bool = false;
 	@:attribute var onChange:Bool->Void = null;
 	@:attribute var disabled:Bool = false;
+	@:attribute var required:Bool = false;
+	@:attribute var name:String = null;
+	@:attribute var ariaLabel:String = null;
+	@:attribute var ariaDescribedBy:String = null;
 	@:attribute var className:String = "";
 	@:attribute var children:Children = null;
 
@@ -29,10 +33,14 @@ class Checkbox extends View {
 		>
 			<input
 				id={id}
+				name={name}
 				type="checkbox"
 				class={css.input}
 				checked={checked}
 				disabled={disabled}
+				required={required}
+				aria-label={ariaLabel}
+				aria-describedby={ariaDescribedBy}
 				onclick={toggled}
 			/>
 			<if {children.length > 0}>

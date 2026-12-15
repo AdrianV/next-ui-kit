@@ -15,6 +15,8 @@ class Toggle extends View {
 	@:attribute var onChange:Bool->Void = null;
 	@:attribute var disabled:Bool = false;
 	@:attribute var label:String = null;
+	@:attribute var ariaDescribedBy:String = null;
+	@:attribute var name:String = null;
 	@:attribute var className:String = "";
 	@:attribute var children:Children = null;
 
@@ -30,6 +32,8 @@ class Toggle extends View {
 			role="switch"
 			aria-checked={checked ? "true" : "false"}
 			aria-label={label}
+			aria-describedby={ariaDescribedBy}
+			name={name}
 			class={Classes.join(css.root, className)}
 			data-checked={checked ? "true" : "false"}
 			data-disabled={disabled ? "true" : "false"}

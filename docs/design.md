@@ -9,10 +9,10 @@ One composable UI library for business applications on every target the Coconut 
 - **`coconut-portable`**: thin compile-time backend interface (`Ui`, HXX forwarding, DOM aliases). Any capability the kit needs beyond markup belongs here or in a portable capability module with implementations in `coconut-helder` and `coconut-vdom`.
 - **`nextui.css`**: tokens, `UiCss.load`/`include`, component CSS modules. Native uses Helder's `CssModule`; browser emits a deterministic static stylesheet through `CssScope`.
 - **`nextui.primitives`**: layout and display primitives, buttons, links, `Card` with named slots. No backend imports.
-- **`nextui.forms`**: controlled input controls, fields and forms (fields/form/validation arrive in later phases).
+- **`nextui.forms`**: `Field`, `Form`, `FormState`/`ModelFormState`, all field controls, validation rules and listbox/combobox interactions. `nextui.util.Locale` is the format/parse/i18n layer.
 - **`nextui.feedback`**: `Alert`, `Badge`, `Progress`, `Spinner`, `Skeleton`, `EmptyState`.
 - **`nextui.overlays`**: app-owned `OverlayController`/`OverlayHost` (confirm/alert/prompt promises, toasts), declarative `Modal`/`Drawer`, anchored `Popover`/`Dropdown`/`Tooltip`, `Menu` and `ContextMenu`. Focus traps, focus return, Escape/back/backdrop dismissal, scroll lock and viewport-clamped flip/shift/pointer positioning are built in.
-- **Later phases**: `nextui.nav`, `nextui.data`, `nextui.util` (format/parse/i18n/validation) as laid out in `plans/004-nextui-business-kit.md`.
+- **Later phases**: `nextui.nav` and `nextui.data` as laid out in `plans/004-nextui-business-kit.md`; schema-driven form generation and custom calendar popovers remain later work.
 
 ## API conventions
 
