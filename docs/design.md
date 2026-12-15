@@ -24,7 +24,7 @@ One composable UI library for business applications on every target the Coconut 
 - **Typed descriptors, no magic strings.** Use `enum abstract` types for closed sets (variant, size, tone, alignment, icon name, input type) and typed accessors for data; avoid `Dynamic` in public component APIs.
 - **Controlled-first.** Inputs take `value`/`checked` and `onChange`; transient interaction state is internal. Overlays and widgets with open/active state use `open`/`active` plus change callbacks.
 - **Handles for imperative needs.** Focus, scroll-into-view, validation/submit, close and export are exposed through typed handles passed via `coconut.ui.Ref<Handle>`; there is no singleton widget registry.
-- **Backend neutrality.** Components never import `helder.*` or `js.*`; event handlers use the portable `Dom.*` aliases. Any new DOM capability needed by a component is added to the portable layer with both implementations and a fixture.
+- **Backend neutrality.** Components never import `helder.*`, `js.*` or `coconut.vdom`; event handlers use the portable `Dom.*` aliases. Any new DOM capability needed by a component is added to the portable layer with both implementations and a fixture. `coconut-portable` is a compile-time interface over the selected backend: browser builds link `coconut.vdom` (+ the `coconut-portable/overlays/coconut_vdom` patch modules), native builds link `coconut-helder`; see `coconut-portable/README.md` for the wiring.
 - **Accessibility.** Semantic elements, `aria-*` state, accessible names for icon-only controls, focus-visible styling and keyboard activation are part of component acceptance; tooltips open on hover and focus, context menus focus their panel, and dialogs/drawers trap and restore focus.
 
 ## Styling
