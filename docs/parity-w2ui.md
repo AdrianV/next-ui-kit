@@ -201,3 +201,51 @@ Advanced parity slices:
 - Fixture coverage: native 561 checks and an 1100×900 native `Page`/`SoftCanvas` screenshot; browser 550 checks at 800px and 547 at a 360×640 mobile emulation (CDP) covering responsive shell/toolbar overflow/sidebar drawer, grid mobile fit, bottom-drawer and form fit, with 1100×900 desktop and 360×640 mobile screenshots; computed styles, controlled interactions, focus/keyboard/Escape/back, scroll lock, overlay promise flows, context menus, anchor flip/shift geometry, clipboard/media/resize, grid sorting/filtering/paging/selection/editing/state/CSV, 5,000-row virtual scrolling, fixed columns, drag/keyboard column moving, row add/delete, temporal pickers, file-dialog hook, popover outside-click dismissal, select sizing, additive classes, deterministic browser CSS (63,210 bytes), negative compile checks (typed class name, unsupported CSS).
 - Gallery/story app (`tests/gallery`, 0.1 + grid update): Overview, Forms, Navigation and complete Data grid stories. Native is an interactive Helder `UiWindow` app (`node tests/scripts/run-gallery-native.mjs`, `--smoke`: 19 checks / 22 frames, including scrolling the virtual grid to row 1,000 and verifying pinned headers/frozen columns after real scrolls) with headless visual captures in `tests/gallery/native-visual` (12 checks + 3 captures at 1280×900, 390×844 and data story); 40 browser checks at 1280×900, 768×900 and 390×844; overlay/modal/toolbar/mobile-drawer/story-switch smoke; committed per-backend visual baselines (`tests/gallery/baselines`); deterministic static CSS (63,210 bytes) and reduced-motion-stable screenshots.
 - Documentation: [tokens.md](tokens.md), [components.md](components.md), [accessibility-audit.md](accessibility-audit.md), [parity-report.md](parity-report.md), [CHANGELOG.md](../CHANGELOG.md), root [performance.md](../../doc/performance.md).
+
+## Phase 1 additions — composable collections and lookup fields (2026-12-16)
+
+These additions target the w2ui feature inventory's data-entry/display gaps and the
+Framework7-informed mobile track; see [parity-framework7.md](parity-framework7.md).
+
+- **Collection contract**: `nextui.collections.ItemState` and `CollectionHandle`; shared internal
+  `VirtualWindow` for fixed or measured heights, prefix offsets, overscan, scroll-to-key/index,
+  ensure-visible and page steps.
+- **Virtual list**: scroll-driven generic `VirtualList<T>` with custom `renderItem` markup,
+  measured variable heights, controlled active/selection, activation and `CollectionHandle`;
+  replaces the controlled-window 0.1 API.
+- **Embeddable grid**: `VirtualGrid<T>` (typed columns/formatters/renderers, pinned header,
+  horizontal overflow, virtual rows, optional row detail, checkbox selection, active row,
+  activation, handle) for lookups and custom compositions. `DataTable` stays the complete
+  query/edit/column-layout widget and now shares `VirtualWindow`, including measured virtual
+  `rowDetail`.
+- **Composable `ComboBox`**: `panel` slot, `renderOption`, `trailing`, keyboard relay callbacks,
+  `activeDescendantId`, controlled `open`; focus stays in the input with
+  `aria-activedescendant`.
+- **`LookupField<T>`**: grid/list lookup on `DataSource<T>` with selected-key value, label,
+  clear, debounced remote loading (stale-response protection), loading/error/no-match states.
+- **Platform**: `observeSize` (browser ResizeObserver + native post-layout size comparison).
+- **Fixture coverage**: native **628 checks**, browser **617 checks** at 800px, **614 mobile
+  checks** at 360×640; deterministic browser CSS (68,314 bytes); markup lookup, grid/list lookup,
+  remote loading/stale/error, 300-row variable-height list and grid with row detail, virtual
+  `DataTable` row detail, `observeSize` and 360px popup fit.
+- **Gallery**: added the **Lookups** story (16 native visual checks / 4 captures — now including
+  `native-lookup.png` — 19-check interactive smoke, 43 browser checks, 4/4 baselines); the data
+  story also includes a virtual row-detail grid.
+
+## Phase 2 additions — list family and composable accordion (2026-12-16)
+
+- **Generic `List<T>`**: legacy `ListItem`/`selected`/`onSelect` compatibility plus custom
+  `renderItem`, controlled single/multiple selection, active key, activation and
+  `CollectionHandle`; media avatars, `inset`, empty/loading states.
+- **Sections and index**: `ListSection<T>` sticky headers, `showIndex` index rail, keyboard
+  navigation that skips headers/index buttons.
+- **Swipe and reorder**: `ListAction` / `swipeActions` with an always-available actions toggle
+  (Tab/Escape path) and pointer swipe; `reorderable` drag-handle and ArrowUp/ArrowDown reorder.
+- **`VirtualList<T>` sections**: measured header/row heights, pinned sticky header overlay,
+  `scrollToKey(sectionId)`, `onEndReached` (re-armed when scrolling away or rows grow), swipe
+  actions and reorder.
+- **Composable `AccordionItem`**: `render` body markup and `renderTitle`; nested inputs/buttons
+  do not toggle.
+- **Fixture/gallery coverage**: native **688 checks**, browser **677 checks** at 800px, **674
+  mobile checks** at 360×640, deterministic browser CSS (73,373 bytes); `ListDemoView` and the
+  **Lists** gallery story (20 native visual checks / 5 captures, 46 browser checks, 4/4 baselines).

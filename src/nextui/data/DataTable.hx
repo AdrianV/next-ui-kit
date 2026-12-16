@@ -5,6 +5,7 @@ import coconut.ui.View;
 import nextui.IconName;
 import nextui.Size;
 import nextui.css.UiCss;
+import nextui.internal.VirtualWindow;
 import nextui.nav.Pagination;
 import nextui.primitives.Icon;
 import nextui.util.Classes;
@@ -47,6 +48,7 @@ class DataTable<T> extends View {
 	@:ref var tbodyRef:Element;
 	@:state var scrollTop:Float = 0;
 	@:state var scrollLeft:Float = 0;
+	@:state var virtualRev:Int = 0;
 	@:state var headerHeight:Float = 0;
 	@:state var dragColumn:String = "";
 	@:state var dropColumn:String = "";
@@ -58,6 +60,10 @@ class DataTable<T> extends View {
 	var pendingFocusCol:Null<String> = null;
 	var rowAnchorKey:Null<String> = null;
 	var scrollUnsub:Null<Void->Void> = null;
+	var sizeUnsub:Null<Void->Void> = null;
+	var win = new VirtualWindow();
+	var resetVirtualScroll:Bool = false;
+	var lastVirtualVersion:Int = -1;
 
 	function baseId():String
 		return id ?? "grid";
@@ -386,9 +392,15 @@ class DataTable<T> extends View {
 	function activeColumn(row:T, column:Column<T>):Bool
 		return isActiveCell(rowKey(row), column.id);
 
+	function rowElementId(key:String):String
+		return baseId() + "-row-" + key;
+
+	function detailElementId(key:String):String
+		return baseId() + "-detailrow-" + key;
+
 	function subscribeScroll() {
 		if (!needsScrollTracking() || scrollUnsub != null || scrollWrap == null) return;
-		if (virtual && rowDetail == null) {
+		if (virtual) {
 			// (a changing top spacer would otherwise make the browser's scroll anchoring chase it)
 			Platform.disableScrollAnchoring(scrollWrap);
 		}
@@ -411,6 +423,64 @@ class DataTable<T> extends View {
 		}
 	}
 
+	function bindSize() {
+		if (!(virtual && rowDetail != null) || tbodyRef == null) {
+			if (sizeUnsub != null) {
+				sizeUnsub();
+				sizeUnsub = null;
+			}
+			return;
+		}
+		if (sizeUnsub != null) return;
+		sizeUnsub = Platform.observeSize(tbodyRef, () -> measureVirtualRows());
+	}
+
+	function unbindSize() {
+		if (sizeUnsub != null) {
+			sizeUnsub();
+			sizeUnsub = null;
+		}
+	}
+
+	/** Measures rendered virtual rows (main row plus expanded detail) and updates the shared window. **/
+	function measureVirtualRows() {
+		if (!(virtual && rowDetail != null) || scrollWrap == null) return;
+		var allRows = source.filteredRows();
+		if (allRows.length != win.itemCount()) return;
+		var range = win.range(scrollTop, viewportHeight(), headerHeight, overscan);
+		var heights = new Map<String, Float>();
+		for (i in range.startIndex...range.endIndex) {
+			var key = win.keyAt(i);
+			if (key == null) continue;
+			var rowEl = Platform.byId(root, rowElementId(key));
+			if (rowEl == null) continue;
+			var rowRect = Platform.rect(rowEl);
+			if (rowRect == null) continue;
+			var h = rowRect.height;
+			var detailEl = Platform.byId(root, detailElementId(key));
+			if (detailEl != null) {
+				var detailRect = Platform.rect(detailEl);
+				if (detailRect != null) h += detailRect.height;
+			}
+			if (h > 0) heights.set(key, h);
+		}
+		if (!heights.keys().hasNext()) return;
+		var before = win.version;
+		var adjust = win.measure(heights, scrollTop, headerHeight);
+		if (win.version != before) {
+			if (Math.abs(adjust) > 0.5) {
+				var next = scrollTop + adjust;
+				if (next < 0) next = 0;
+				if (Math.abs(next - scrollTop) > 0.5) {
+					tink.state.Scheduler.atomically(() -> { scrollTop = next; });
+					if (scrollWrap != null) Platform.setScrollTop(scrollWrap, next);
+				}
+			}
+			lastVirtualVersion = win.version;
+			tink.state.Scheduler.atomically(() -> { virtualRev = virtualRev + 1; });
+		}
+	}
+
 	function measureHeader() {
 		if (scrollWrap == null || tbodyRef == null) return;
 		var wrapRect = Platform.rect(scrollWrap);
@@ -424,7 +494,9 @@ class DataTable<T> extends View {
 	}
 
 	override function viewDidMount() {
+		lastVirtualVersion = win.version;
 		if (needsScrollTracking()) subscribeScroll();
+		bindSize();
 	}
 
 	override function viewDidUpdate() {
@@ -453,16 +525,35 @@ class DataTable<T> extends View {
 		}
 		if (needsScrollTracking()) {
 			subscribeScroll();
-			if (virtual && rowDetail == null) measureHeader();
-		} else unsubscribeScroll();
+			bindSize();
+			if (virtual) {
+				measureHeader();
+				if (rowDetail != null) measureVirtualRows();
+			}
+		} else {
+			unsubscribeScroll();
+			bindSize();
+		}
+		if (resetVirtualScroll && scrollWrap != null) {
+			resetVirtualScroll = false;
+			if (scrollTop != 0) {
+				tink.state.Scheduler.atomically(() -> { scrollTop = 0; });
+				Platform.setScrollTop(scrollWrap, 0);
+			}
+		}
+		if (win.version != lastVirtualVersion) {
+			lastVirtualVersion = win.version;
+			tink.state.Scheduler.atomically(() -> { virtualRev = virtualRev + 1; });
+		}
 	}
 
 	override function viewWillUnmount() {
 		unsubscribeScroll();
+		unbindSize();
 	}
 
 	function navigationRows():Array<T>
-		return virtual && rowDetail == null ? source.filteredRows() : source.visibleRows();
+		return virtual ? source.filteredRows() : source.visibleRows();
 
 	function rowIndexByKey(rows:Array<T>, key:String):Int {
 		for (i in 0...rows.length) if (rowKey(rows[i]) == key) return i;
@@ -475,7 +566,7 @@ class DataTable<T> extends View {
 	}
 
 	function viewportHeight():Float {
-		if (virtual && rowDetail == null && scrollWrap != null) {
+		if (virtual && scrollWrap != null) {
 			var h = Platform.clientHeight(scrollWrap);
 			if (h > 0) return Math.min(h, virtualHeight);
 		}
@@ -491,11 +582,9 @@ class DataTable<T> extends View {
 	}
 
 	function visibleRowCount():Int {
-		if (virtual && rowDetail == null) {
-			var h = viewportHeight() - headerHeight;
-			if (h < rowHeight) h = rowHeight;
-			var count = Std.int(h / rowHeight);
-			return count < 1 ? 1 : count;
+		if (virtual) {
+			var step = win.pageStep(scrollTop, viewportHeight(), headerHeight);
+			return step + 1;
 		}
 		var rows = source.visibleRows();
 		return rows.length < 1 ? 1 : rows.length;
@@ -552,18 +641,12 @@ class DataTable<T> extends View {
 	function ensureCellVisible(row:T, column:Column<T>) {
 		var key = rowKey(row);
 		if (scrollWrap == null) return;
-		if (virtual && rowDetail == null) {
+		if (virtual) {
 			var rows = source.filteredRows();
 			var index = rowIndexByKey(rows, key);
+			if (index < 0) index = win.indexOfKey(key);
 			if (index >= 0) {
-				var viewHeight = viewportHeight() - headerHeight;
-				if (viewHeight < rowHeight) viewHeight = rowHeight;
-				var tTop = index * rowHeight;
-				var tBottom = tTop + rowHeight;
-				var next = scrollTop;
-				if (tTop < scrollTop) next = tTop;
-				else if (tBottom > scrollTop + viewHeight) next = tBottom - viewHeight;
-				if (next < 0) next = 0;
+				var next = win.ensureVisible(index, scrollTop, viewportHeight(), headerHeight);
 				if (Math.abs(next - scrollTop) > 0.5) {
 					scrollTop = next;
 					Platform.setScrollTop(scrollWrap, next);
@@ -786,17 +869,17 @@ class DataTable<T> extends View {
 	}
 
 	function needsScrollTracking():Bool
-		return (virtual && rowDetail == null) || hasFrozenColumns();
+		return virtual || hasFrozenColumns();
 
 	function pinTransform(withX:Bool, withY:Bool):String {
 		var tx = withX ? scrollLeft : 0.0;
-		var ty = withY && virtual && rowDetail == null ? scrollTop : 0.0;
+		var ty = withY && virtual ? scrollTop : 0.0;
 		return "translate(" + Std.string(tx) + "px, " + Std.string(ty) + "px)";
 	}
 
 	function headerStyle(column:Column<T>):Dynamic {
 		var style:Dynamic = {width: Std.string(source.columnWidth(column.id)) + "px", textAlign: Std.string(column.align)};
-		var withY = virtual && rowDetail == null;
+		var withY = virtual;
 		if (withY) style.zIndex = "5";
 		if (column.frozen || withY) style.transform = pinTransform(column.frozen, withY);
 		if (column.frozen) style.zIndex = "6";
@@ -805,7 +888,7 @@ class DataTable<T> extends View {
 
 	function filterHeaderStyle(column:Column<T>):Dynamic {
 		var style:Dynamic = {};
-		var withY = virtual && rowDetail == null;
+		var withY = virtual;
 		if (withY) style.zIndex = "4";
 		if (column.frozen || withY) style.transform = pinTransform(column.frozen, withY);
 		if (column.frozen) style.zIndex = "5";
@@ -814,14 +897,14 @@ class DataTable<T> extends View {
 
 	function actionHeaderStyle():Dynamic {
 		var style:Dynamic = {};
-		var withY = virtual && rowDetail == null;
+		var withY = virtual;
 		if (withY) style.zIndex = "5";
 		style.transform = pinTransform(true, withY);
 		return style;
 	}
 
 	function actionCellStyle():Dynamic {
-		if (scrollLeft == 0 && !(virtual && rowDetail == null)) return null;
+		if (scrollLeft == 0 && !virtual) return null;
 		return {transform: pinTransform(true, false), zIndex: "2"};
 	}
 
@@ -864,27 +947,29 @@ class DataTable<T> extends View {
 		var columns = source.visibleColumns();
 		var loading = source.loading();
 		var error = source.error();
-		var useVirtual = virtual && rowDetail == null && !loading && error == null;
+		var useVirtual = virtual && !loading && error == null;
 		var allRows = useVirtual ? source.filteredRows() : [];
 		var rows = useVirtual ? [] : source.visibleRows();
 		var totalRows = useVirtual ? allRows.length : source.totalCount();
 		var startIndex = 0;
 		var endIndex = rows.length;
+		var topSpacer = 0.0;
+		var bottomSpacer = 0.0;
+		if (virtual) {
+			var virtualKeys = [for (row in allRows) rowKey(row)];
+			win.configure(virtualKeys, rowDetail == null ? rowHeight : null, rowHeight);
+			if (win.keysChanged && scrollTop != 0) resetVirtualScroll = true;
+		}
 		if (loading || error != null) rows = [];
 		if (useVirtual) {
-			var first = Math.floor(Math.max(0, scrollTop - headerHeight) / rowHeight);
-			if (first < 0) first = 0;
-			startIndex = first - overscan;
-			if (startIndex < 0) startIndex = 0;
-			if (startIndex > allRows.length) startIndex = allRows.length;
-			var visibleCount = Math.ceil(virtualHeight / rowHeight) + overscan * 2 + 1;
-			endIndex = startIndex + visibleCount;
-			if (endIndex > allRows.length) endIndex = allRows.length;
+			var range = win.range(scrollTop, viewportHeight(), headerHeight, overscan);
+			startIndex = range.startIndex;
+			endIndex = range.endIndex;
 			rows = allRows.slice(startIndex, endIndex);
+			topSpacer = range.topSpacer;
+			bottomSpacer = range.bottomSpacer;
 			totalRows = allRows.length;
 		}
-		var topSpacer = useVirtual ? startIndex * rowHeight : 0.0;
-		var bottomSpacer = useVirtual ? (allRows.length - endIndex) * rowHeight : 0.0;
 		var count = columnCount();
 		var selectedKeys = source.selectedKeys();
 		return <div
@@ -1030,7 +1115,7 @@ class DataTable<T> extends View {
 					</thead>
 					<tbody ref={tbodyRef}>
 						<if {useVirtual && startIndex > 0}>
-							<tr class={css.spacerRow} aria-hidden="true"><td colSpan={count} style={{height: Std.string(topSpacer) + "px", padding: "0", border: "none"}}></td></tr>
+							<tr key="top-spacer" class={css.spacerRow} aria-hidden="true"><td colSpan={count} style={{height: Std.string(topSpacer) + "px", padding: "0", border: "none"}}></td></tr>
 						</if>
 						<if {loading}>
 							<tr role="row" data-row-key={null} data-status="loading"><td class={css.statusCell} colSpan={count} role="status">{loadingText}</td></tr>
@@ -1043,6 +1128,8 @@ class DataTable<T> extends View {
 						</if>
 						<for {row in rows}>
 								<tr
+									key={"row-" + rowKey(row)}
+									id={rowElementId(rowKey(row))}
 									class={css.row}
 									role="row"
 									data-row-key={rowKey(row)}
@@ -1137,13 +1224,13 @@ class DataTable<T> extends View {
 									</for>
 								</tr>
 								<if {rowDetail != null && source.isExpanded(row)}>
-									<tr class={css.detailRow} role="row">
+									<tr key={"detail-" + rowKey(row)} id={detailElementId(rowKey(row))} class={css.detailRow} role="row">
 										<td colSpan={count}>{rowDetail(row)}</td>
 									</tr>
 								</if>
 							</for>
 						<if {useVirtual && endIndex < allRows.length}>
-							<tr class={css.spacerRow} aria-hidden="true"><td colSpan={count} style={{height: Std.string(bottomSpacer) + "px", padding: "0", border: "none"}}></td></tr>
+							<tr key="bottom-spacer" class={css.spacerRow} aria-hidden="true"><td colSpan={count} style={{height: Std.string(bottomSpacer) + "px", padding: "0", border: "none"}}></td></tr>
 						</if>
 					</tbody>
 					<if {hasSummary() && !loading && error == null && rows.length > 0}>

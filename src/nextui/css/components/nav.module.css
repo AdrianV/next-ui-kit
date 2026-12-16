@@ -513,53 +513,146 @@
   line-height: var(--nextui-line-height-normal);
 }
 
-/* list */
+/* accordion title */
 
-.list {
+.accordionTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* list (shared by List and VirtualList rows) */
+
+.listRoot {
+  box-sizing: border-box;
+  display: flex;
+  align-items: stretch;
+  gap: var(--nextui-space-2);
+  width: 100%;
+  min-width: 0;
+}
+
+.listBody {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   gap: 2px;
   width: 100%;
   min-width: 0;
 }
 
-.listItem {
+.listInset {
+  border: var(--nextui-border-width) solid var(--nextui-color-border);
+  border-radius: var(--nextui-radius-md);
+  background-color: var(--nextui-color-surface);
+}
+
+.listInset .listRow:last-child {
+  border-bottom: none;
+}
+
+.listSection {
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.listSectionHeader {
+  box-sizing: border-box;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 4px 10px;
+  border-bottom: var(--nextui-border-width) solid var(--nextui-color-border);
+  background-color: var(--nextui-color-surface-muted);
+  color: var(--nextui-color-text-muted);
+  font-size: var(--nextui-font-size-xs);
+  font-weight: var(--nextui-font-weight-medium);
+}
+
+.listSectionHeaderPlain {
+  box-sizing: border-box;
+  padding: 4px 10px;
+  border-bottom: var(--nextui-border-width) solid var(--nextui-color-border);
+  background-color: var(--nextui-color-surface-muted);
+  color: var(--nextui-color-text-muted);
+  font-size: var(--nextui-font-size-xs);
+  font-weight: var(--nextui-font-weight-medium);
+}
+
+.listSectionItems {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.listRow {
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  min-width: 0;
+  border-bottom: var(--nextui-border-width) solid var(--nextui-color-border);
+  background-color: var(--nextui-color-surface);
+  color: var(--nextui-color-text);
+  font-size: var(--nextui-font-size-sm);
+  line-height: var(--nextui-line-height-normal);
+  cursor: pointer;
+  outline: none;
+}
+
+.listRow[data-swipeable="true"] {
+  user-select: none;
+  touch-action: pan-y;
+}
+
+.listRowContent {
+  box-sizing: border-box;
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: var(--nextui-space-2);
   width: 100%;
   min-height: var(--nextui-control-height-lg);
   padding: var(--nextui-space-1) var(--nextui-space-2);
-  border: none;
-  border-radius: var(--nextui-radius-md);
-  background-color: transparent;
-  color: var(--nextui-color-text);
+  background-color: var(--nextui-color-surface);
+  color: inherit;
   font-family: inherit;
-  font-size: var(--nextui-font-size-sm);
+  font-size: inherit;
   text-align: left;
-  cursor: pointer;
-  outline: none;
+  transition: transform 160ms ease;
 }
 
-.listItem:hover,
-.listItem:focus-visible {
+.listRow[data-swiping="true"] .listRowContent {
+  transition: none;
+}
+
+.listRow:hover .listRowContent,
+.listRow[data-active="true"] .listRowContent {
   background-color: var(--nextui-color-surface-muted);
 }
 
-.listItem:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--nextui-color-focus);
-}
-
-.listItem[aria-selected="true"] {
+.listRow[data-selected="true"] .listRowContent {
   background-color: var(--nextui-color-surface-muted);
   color: var(--nextui-color-primary);
 }
 
-.listItem:disabled {
-  color: var(--nextui-color-disabled-text);
+.listRow:focus-visible .listRowContent {
+  box-shadow: inset 0 0 0 2px var(--nextui-color-focus);
+}
+
+.listRow[aria-disabled="true"] {
   cursor: not-allowed;
+}
+
+.listRow[aria-disabled="true"] .listRowContent {
+  color: var(--nextui-color-disabled-text);
 }
 
 .listItemMain {
@@ -568,6 +661,21 @@
   flex: 1 1 auto;
   min-width: 0;
   gap: 1px;
+}
+
+.listAvatar {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--nextui-radius-pill);
+  background-color: var(--nextui-color-surface-muted);
+  color: var(--nextui-color-primary);
+  font-size: var(--nextui-font-size-xs);
+  font-weight: var(--nextui-font-weight-bold);
 }
 
 .listLabel {
@@ -593,14 +701,147 @@
   font-size: var(--nextui-font-size-xs);
 }
 
+.listRowActions {
+  box-sizing: border-box;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+  display: flex;
+  align-items: stretch;
+}
+
+.listAction {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  padding: 0 4px;
+  border: none;
+  border-left: var(--nextui-border-width) solid var(--nextui-color-border);
+  background-color: var(--nextui-color-surface-muted);
+  color: var(--nextui-color-text);
+  font-family: inherit;
+  font-size: var(--nextui-font-size-xs);
+  line-height: var(--nextui-line-height-tight);
+  text-align: center;
+  cursor: pointer;
+  outline: none;
+}
+
+.listAction:hover,
+.listAction:focus-visible {
+  background-color: var(--nextui-color-border);
+}
+
+.listAction:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--nextui-color-focus);
+}
+
+.listActionDanger {
+  color: var(--nextui-color-danger);
+}
+
+.listAction:disabled {
+  color: var(--nextui-color-disabled-text);
+  cursor: not-allowed;
+}
+
+.listRowActionsToggle,
+.listReorderHandle {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: var(--nextui-radius-sm);
+  background-color: transparent;
+  color: var(--nextui-color-text-muted);
+  font-family: inherit;
+  font-size: var(--nextui-font-size-sm);
+  line-height: 1;
+  cursor: pointer;
+  outline: none;
+}
+
+.listReorderHandle {
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.listRowActionsToggle:hover,
+.listRowActionsToggle:focus-visible,
+.listReorderHandle:hover,
+.listReorderHandle:focus-visible {
+  background-color: var(--nextui-color-border);
+  color: var(--nextui-color-text);
+}
+
+.listIndex {
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 24px;
+  padding: 2px 0;
+  overflow: auto;
+}
+
+.listIndexButton {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  min-height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: var(--nextui-radius-sm);
+  background-color: transparent;
+  color: var(--nextui-color-text-muted);
+  font-family: inherit;
+  font-size: var(--nextui-font-size-xs);
+  cursor: pointer;
+  outline: none;
+}
+
+.listIndexButton:hover,
+.listIndexButton:focus-visible {
+  background-color: var(--nextui-color-surface-muted);
+  color: var(--nextui-color-primary);
+}
+
+.listIndexButton:focus-visible {
+  box-shadow: var(--nextui-focus-ring);
+}
+
+.listStatus {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--nextui-space-4);
+  color: var(--nextui-color-text-muted);
+  font-size: var(--nextui-font-size-sm);
+  text-align: center;
+}
+
 /* virtual list */
 
 .virtualList {
   box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
+  position: relative;
+  display: block;
   width: 100%;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
   border: var(--nextui-border-width) solid var(--nextui-color-border);
   border-radius: var(--nextui-radius-md);
   background-color: var(--nextui-color-surface);
@@ -612,17 +853,57 @@
   box-shadow: var(--nextui-focus-ring);
 }
 
-.virtualItem {
+.virtualContent {
   box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  flex: 0 0 auto;
-  padding: 0 var(--nextui-space-3);
+  width: 100%;
+  min-height: 100%;
+}
+
+.virtualRow {
+  box-sizing: border-box;
+}
+
+.virtualSectionHeader {
+  box-sizing: border-box;
+  padding: 4px 12px;
   border-bottom: var(--nextui-border-width) solid var(--nextui-color-border);
-  color: var(--nextui-color-text);
+  background-color: var(--nextui-color-surface-muted);
+  color: var(--nextui-color-text-muted);
+  font-size: var(--nextui-font-size-xs);
+  font-weight: var(--nextui-font-weight-medium);
+}
+
+.virtualStickyHeader {
+  box-sizing: border-box;
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 4;
+  padding: 4px 12px;
+  border-bottom: var(--nextui-border-width) solid var(--nextui-color-border);
+  background-color: var(--nextui-color-surface-muted);
+  color: var(--nextui-color-text-muted);
+  font-size: var(--nextui-font-size-xs);
+  font-weight: var(--nextui-font-weight-medium);
+  pointer-events: none;
+}
+
+.virtualSpacer {
+  box-sizing: border-box;
+  width: 100%;
+  pointer-events: none;
+}
+
+.virtualEmpty {
+  padding: var(--nextui-space-4);
+  color: var(--nextui-color-text-muted);
   font-size: var(--nextui-font-size-sm);
-  line-height: var(--nextui-line-height-normal);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .listRowContent {
+    transition: none;
+  }
 }

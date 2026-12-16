@@ -63,10 +63,20 @@ class Accordion extends View {
 						onkeydown={triggerKeyHandler(item)}
 					>
 						<Icon name={isOpen(item) ? ChevronDown : ChevronRight} size={Size.Sm} />
-						<span>{item.title}</span>
+						<if {item.renderTitle != null}>
+							<span class={css.accordionTitle}>{item.renderTitle(item)}</span>
+						<else>
+							<span class={css.accordionTitle}>{item.title}</span>
+						</if>
 					</button>
 					<if {isOpen(item)}>
-						<div id={item.id + "-panel"} class={css.accordionPanel} role="region" aria-labelledby={item.id + "-trigger"}>{item.content}</div>
+						<div id={item.id + "-panel"} class={css.accordionPanel} role="region" aria-labelledby={item.id + "-trigger"}>
+							<if {item.render != null}>
+								{item.render(item)}
+							<else>
+								{item.content}
+							</if>
+						</div>
 					</if>
 				</div>
 			</for>

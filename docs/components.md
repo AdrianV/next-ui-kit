@@ -1,4 +1,4 @@
-# Component catalog (0.1)
+# Component catalog (0.1 + phases 1-2)
 
 The catalog is grouped by package. Every component is a Coconut `View` compiled from the same
 source for native Helder and browser; typed enums (`Variant`, `Size`, `Tone`, `Space`, `Direction`,
@@ -62,7 +62,8 @@ Example:
 | `NumberField` / `MoneyField` / `PercentField` | Numeric controls with `Locale`, min/max/step, `NumberKind`, invalid/disabled states. |
 | `DateField` / `TimeField` / `DateTimeField` | Native `input type=date/time/datetime-local` plus a portable calendar/time popover (`{id}-picker` button, `{id}-picker-panel`): month navigation and day buttons for dates, hour/minute grids for times, Today/Now, Clear and Apply (datetime); controlled ISO-style value, min/max, Escape/outside-click close. |
 | `ColorField` | Native colour input + text value (`value`/`onChange`). |
-| `Select` / `MultiSelect` / `ComboBox` | Keyboard listbox/popup controls built on `Popover`: `options` (`SelectOption`), `value`/`onChange`; MultiSelect uses a string array; ComboBox supports free text + options. Full-width triggers/inputs; outside clicks close the popup without stealing focus from a clicked control. |
+| `Select` / `MultiSelect` / `ComboBox` | Keyboard listbox/popup controls built on `Popover`: `options` (`SelectOption`), `value`/`onChange`; MultiSelect uses a string array; ComboBox supports free text + options. Full-width triggers/inputs; outside clicks close the popup without stealing focus from a clicked control. `ComboBox` is also the composable input+popup shell: a `panel` slot replaces the default option list, `renderOption` customises built-in options, and `onPanelNavigate`/`onPanelNavigatePage`/`onPanelNavigateEdge`/`onPanelActivate` relay keys to a `CollectionHandle` while focus stays in the input; `activeDescendantId`, `hasPopup` and `panelRole` wire ARIA. `open`/`onOpenChange` can control the popup; `trailing` holds a clear button. |
+| `LookupField<T>` | Composable lookup/autocomplete form control built from `ComboBox` + `VirtualGrid<T>` (grid mode, the default) or `VirtualList<T>` (list mode when `renderItem` is given), driven by `source:DataSource<T>`. `value` is the selected row key; `label:T->String` supplies the input text; `onChange`/`onSelect`; clear button; typing calls `source.setSearch` and remote sources reload with a debounced `source.load()` (existing stale-response protection applies); loading/error/no-match states; `aria-activedescendant` tracks the active row while focus stays in the input; `hasPopup="grid"` for grid mode. Use `Field` outside it for label/hint/error. |
 | `RadioGroup` | `RadioOption` descriptors, controlled `value`/`onChange`, `name`. |
 | `Slider` | Range input with min/max/step and value output; keyboard native. |
 | `FileField` | HTML file input + labelled "Choose file" button (`{id}-browse`); browser opens the input's file dialog; native apps use the system `FileDialog` (`Platform.pickFiles`) and report `name`/`size`/`mimeType`/`path`. Native picks one file; browser supports `multiple`. |
@@ -109,6 +110,39 @@ overlays.confirm({title: "Delete?", message: "This cannot be undone.", confirmLa
 | `Layout` / `Pane` | Compose resizable regions from panes (show/hide, min/max). |
 | `Splitter` | `first`/`second` named slots; `ratio`, `onRatioChange`, `collapsed`, `onCollapsedChange`, `minRatio`/`maxRatio`, `orientation`; mouse drag + arrow/Home/End/Enter keys; collapse button; nestable. |
 
+## Collections and composition
+
+The collection contract lives in `nextui.collections`: `ItemState` carries `key`, `index`, `total`,
+`active`, `selected` and `disabled` to item render callbacks; `CollectionHandle` exposes
+`scrollToIndex`, `scrollToKey`, `moveActive`, `moveActivePage`, `moveActiveEdge`,
+`activateActive`, `activeId` and `focus`. `List<T>`, `VirtualList<T>` and `VirtualGrid<T>`
+accept a `handle:Ref<CollectionHandle>` attribute (for example `handle={h -> gridHandle = h}`)
+and emit controlled `activeKey`/`onActiveChange`, `selectedKeys`/`onSelectedChange`,
+`onActivate` and (for list reorder) `onReorder` callbacks. `ListSection<T>` describes a labelled
+section (`id`, `label`, `items`); `ListAction` describes a swipe/actions button (`id`,
+`label`, optional `icon`, `destructive`, `disabled`). The shared internal `VirtualWindow` keeps fixed or measured item heights, prefix
+offsets and the visible range; `DataTable` uses the same windowing, so virtual `rowDetail` rows
+are measured and virtualised too.
+
+A lookup can be composed directly in markup from those pieces:
+
+```haxe
+// <ComboBox id="customer" value={text} onChange={onQuery} open={open} onOpenChange={onOpenChange}
+//     hasPopup="grid" activeDescendantId={activeId} onPanelNavigate={...} onPanelActivate={...}>
+//   <panel>
+//     <VirtualGrid id="customer-grid" columns={source.columns} rows={source.filteredRows()}
+//       rowKey={row -> source.keyOf(row)} height={220} activeKey={activeKey}
+//       onActiveChange={k -> activeKey = k} onActivate={chooseRow} activateOnClick={true}
+//       focusable={false} handle={h -> gridHandle = h} />
+//   </panel>
+// </ComboBox>
+```
+
+`LookupField<T>` packages exactly that composition (plus label/clear/loading states) for grid and
+list modes; the markup path remains supported and fixture-tested. `CollectionHandle` lets the
+`ComboBox` input keep focus and drive `VirtualGrid`/`VirtualList` navigation without moving DOM
+focus into the popup.
+
 ## Navigation and display (`nextui.nav`)
 
 | Component | Summary / key API |
@@ -120,17 +154,38 @@ overlays.confirm({title: "Delete?", message: "This cannot be undone.", confirmLa
 | `MenuBar` / `MenuBarMenu` | Top-level menu bar with popup `Menu`s; arrows/Enter/Escape, focus restore. |
 | `Breadcrumbs` / `BreadcrumbItem` | `<nav aria-label="Breadcrumb">` with links/buttons; `aria-current="page"`. |
 | `Pagination` | `page`, `pageCount`, `onPageChange`; ellipsis window, prev/next labels, `aria-current`. |
-| `Accordion` / `AccordionItem` | Controlled open set (`open`/`onOpenChange` or string list), multiple-open support, disabled, keyboard; ARIA expanded/controls/region. |
-| `List` / `ListItem` | Controlled listbox: `items`, `selected`, `onSelect`, keyboard arrows/Enter, icons/secondary text; `role=listbox`/`option`. |
-| `VirtualList` | Controlled window over a large row list: `items`/count, `start`, `windowSize`, `onStartChange`; keyboard PageUp/PageDown/Home/End; `role=list`/`listitem` with position info. Scroll-offset-driven windowing is planned. |
+| `Accordion` / `AccordionItem` | Controlled open set (`open`/`onOpenChange` or string list), multiple-open support, disabled, keyboard; ARIA expanded/controls/region. `AccordionItem.render` supplies arbitrary body markup (with the string `content` as fallback) and `renderTitle` customises the trigger's inline title content; inputs/buttons inside a panel do not toggle it. |
+| `List<T>` / `ListItem` | Composable listbox. Generic form: `items`, `itemKey`, `renderItem:(T, ItemState)->RenderResult`, controlled `selectionMode`/`selectedKeys`/`onSelectedChange` or legacy `selected`/`onSelect`; `activeKey`/`onActiveChange`, `onActivate`, `activateOnClick`, `handle`. Sections: `sections:Array<ListSection<T>>` with sticky headers, `inset`, `showIndex` rail (`{id}-index-{sectionId}`), `stickyHeaders`; `loading`/`loadingText` and `emptyText` states. Mobile behaviors: `swipeActions:T->Array<ListAction>` + `onAction` (the row content follows the pointer; a closed row stays open only when fully dragged out to the action width, early release animates closed, and an open row drags back and closes past half width; an always-tab-focusable "Actions for …" toggle and Escape close are the keyboard path; swipeable rows are `user-select: none` with `touch-action: pan-y`, and the press is default-prevented so a mouse drag never starts text selection), `reorderable` + `onReorder:Array<T>->Void` (drag handle or ArrowUp/ArrowDown on the handle; flat lists only). `ListItem` is the convenience row (`id`, `label`, `description`, `icon`, `disabled`, `badge`, optional `avatar` initials) and renders through the built-in row when `renderItem` is absent. Rows are `role=option`; arrow/Home/End move DOM focus and skip headers/index buttons; Enter selects+activates, Space selects/toggles. |
+| `VirtualList<T>` | Scroll-driven virtual list with custom markup: `items`, `itemKey:T->String`, `renderItem:(T, ItemState)->RenderResult`, `height`, `itemHeight` (fixed height or estimate), `variableHeights` (measured per-key heights), `overscan`, controlled `activeKey`/`onActiveChange`, `selectionMode`/`selectedKeys`/`onSelectedChange`, `onActivate`, `activateOnClick`, `role` (`list` default or `listbox`), `focusable`, `handle:Ref<CollectionHandle>`, `ariaLabel`, `emptyText`. Sections: `sections:Array<ListSection<T>>` (with `stickyHeaders`, default true) render headers and rows in one window; the current section header is pinned in an overlay and `scrollToKey(sectionId)` jumps to a section. Also `swipeActions`/`onAction` (same drag-follow/full-swipe-to-open/half-drag-to-close gesture as `List`, with the actions toggle as the keyboard path), `reorderable`/`onReorder`, `onEndReached`/`endReachedThreshold` (infinite scroll; re-arms when scrolling away or rows grow). Renders only the window plus spacers; keyboard ArrowUp/Down, PageUp/Down (measured heights), Home/End (skip headers), Enter to activate and Space to select; ARIA `aria-posinset`/`aria-setsize`/`aria-activedescendant`. |
+
+List family example:
+
+```haxe
+final sections = [
+  new ListSection("A", "A", [new ListItem("alice", "Alice", "Designer", null, false, null, "AJ")]),
+  new ListSection("B", "B", [new ListItem("bob", "Bob", "Sales", null, false, null, "BS")])
+];
+// <div style="height:180px;overflow:auto">
+//   <List id="contacts" sections={sections} itemKey={item -> item.id} showIndex={true}
+//         selectedKeys={selected} onSelectedChange={keys -> selected = keys} />
+// </div>
+
+// <List id="rows" items={rows} itemKey={row -> row.id} renderItem={rowView}
+//       swipeActions={row -> [new ListAction("edit", "Edit"), new ListAction("delete", "Delete", null, true)]}
+//       onAction={handleAction} reorderable={true} onReorder={items -> rows = items} />
+
+// <Accordion items={[embeddedItem]} open={open} onOpenChange={ids -> open = ids} />
+//   where embeddedItem.render = item -> <div><TextField .../><Button .../></div>
+```
 
 ## Data (`nextui.data`)
 
 | Component | Summary / key API |
 | --- | --- |
 | `Column<T>` | `id`, `label`, `width`/`minWidth`, `align`, `accessor` (`T -> Dynamic`), `formatter`, `renderer` (`(Dynamic, T) -> RenderResult`), `sortable`, `filterable`, `editable`, `visible`, `frozen`, `group`, `operators:Array<FilterOperator>`, `summary`. |
-| `DataSource<T>` | `new(rows, columns, ?options)` with `rowKey`, `pageSize`, `loader`. Local filter/sort/page; optional remote `loader(request):Promise<DataSourceResult<T>>` with request sequence + stale protection and `loading`/`error`; selection, edits, `addRow`/`removeRows`/`removeSelected`, cell/range selection, expansion, row reorder, column show/hide/resize/moving (`moveColumn`, `moveColumnTo`), `GridState` save/restore, `toCsv()`, `pasteText()`. |
-| `DataTable<T>` | Renders a `DataSource<T>`: search box, filter row with cycling operator buttons, sortable headers, selection/expand/reorder columns, inline edit inputs, row detail rows, summary footer, paging info + `Pagination`, loading/empty/error rows, column resize handles, drag/keyboard column moving, frozen headings/cells, scroll-driven virtual rows (spacers + fixed headers), keyboard cell navigation, Ctrl/Cmd+C/V copy/paste; attributes `id`, `source`, `selectionMode`, `editable`, `reorderable`, `movable`, `searchable`, `filterable`, `paging`, `virtual`, `virtualHeight`, `rowHeight`, `overscan`, `rowDetail`, `ariaLabel`, `emptyText`, `loadingText`, `className`. |
+| `DataSource<T>` | `new(rows, columns, ?options)` with `rowKey`, `pageSize`, `loader`. Local filter/sort/page; optional remote `loader(request):Promise<DataSourceResult<T>>` with request sequence + stale protection and `loading`/`error`; selection, edits, `addRow`/`removeRows`/`removeSelected`, cell/range selection, expansion, row reorder, column show/hide/resize/moving (`moveColumn`, `moveColumnTo`), `GridState` save/restore, `toCsv()`, `pasteText()`; `filteredRows()`/`allRows()`/`keyOf()` expose rows for lookups and virtual collections. |
+| `VirtualGrid<T>` | Embeddable read/select virtual grid for lookups and layouts: `columns:Array<Column<T>>`, `rows`, `rowKey`, `height`, `rowHeight` (fixed height or estimate), `variableHeights`, `overscan`, pinned header with horizontal overflow, per-column width/alignment/formatter/renderer, optional `rowDetail` + controlled `expandedKeys`/`onExpandedChange`, controlled `activeKey`/`onActiveChange`, `selectionMode`/`selectedKeys`/`onSelectedChange` with checkboxes, `onActivate`/`activateOnClick`, `focusable`, `handle:Ref<CollectionHandle>`, `ariaLabel`, `emptyText`. ARIA `grid`/`row`/`gridcell`, `aria-rowcount`/`aria-colcount`, `aria-activedescendant`; keyboard arrows/PageUp/PageDown/Home/End/Enter/Space. No query chrome, inline editing, column moving or frozen columns (those stay in DataTable). |
+| `DataTable<T>` | Renders a `DataSource<T>`: search box, filter row with cycling operator buttons, sortable headers, selection/expand/reorder columns, inline edit inputs, row detail rows, summary footer, paging info + `Pagination`, loading/empty/error rows, column resize handles, drag/keyboard column moving, frozen headings/cells, scroll-driven virtual rows (spacers + fixed headers), keyboard cell navigation, Ctrl/Cmd+C/V copy/paste; attributes `id`, `source`, `selectionMode`, `editable`, `reorderable`, `movable`, `searchable`, `filterable`, `paging`, `virtual`, `virtualHeight`, `rowHeight`, `overscan`, `rowDetail`, `ariaLabel`, `emptyText`, `loadingText`, `className`. Virtual mode and virtual `rowDetail` use the shared `VirtualWindow`; rows are keyed so window changes do not confuse DOM-based table layout. |
 | `GridState` | Serialisable snapshot of `sort`, `search`, `filters`, `page`, `pageSize`, `selected`, `edits`, `hiddenColumns`, `columnOrder`, `columnWidths`; `saveState()`/`restoreState()`. |
 | Support types | `SortSpec`, `SortDirection`, `ColumnFilter` (`op`), `FilterOperator`, `CellAddress`, `CellChange`, `ColumnWidth`, `SelectionMode`, `DataSourceRequest`, `DataSourceResult`, `DataSourceOptions`. |
 
@@ -148,8 +203,9 @@ final virtualSource = new DataSource(rows, columns, {rowKey: row -> row.id, page
 `DataTable` virtual mode renders a fixed-height scroll container (`virtualHeight`, default 360px)
 with pinned header/filter rows, top/bottom spacer rows and rows of `rowHeight` (default 36px)
 around `scrollTop`; `overscan` (default 4) controls the extra rendered rows. Sorting, searching
-and filtering reset the scroll position. `rowDetail` disables virtual windowing (it falls back to
-paged rows to keep expanded heights correct). Action columns (expand/check/reorder) and frozen
+and filtering reset the scroll position. When `rowDetail` is set, virtual rows (and their expanded
+detail rows) are measured with `VirtualWindow` instead of using a fixed height, so detail rows stay
+virtualised. Action columns (expand/check/reorder) and frozen
 columns are pinned with scroll-driven transforms, and virtual header/filter rows are translated by
 `scrollTop`; this works on native Helder (CSS sticky table cells do not move vertically there) and
 on the browser, where scroll anchoring is disabled on the virtual scroller so spacer heights do not
@@ -234,14 +290,29 @@ focus is on a `gridcell`.
 
 `Platform` hides backend DOM differences behind static functions: `viewport`, `rect`,
 `activeElement`, `focus`/`blur`, `focusables`, `scrollIntoView`, `byId`, `darkScheme`,
-`reducedMotion`, `clipboardWrite`/`clipboardRead`, `onResize`, `lockScroll`, `onBack`,
-`onFocusWithin`, `inputFiles`. DOM types are aliased in `portable.Dom`; event handlers use those
-aliases or `portable.Dom.Event`.
+`reducedMotion`, `clipboardWrite`/`clipboardRead`, `onResize`, `observeSize`, `onScroll`,
+`scrollTop`/`setScrollTop`, `scrollLeft`/`setScrollLeft`, `clientWidth`/`clientHeight`,
+`onOutsideClick`, `startPointerDrag`, `pickFiles`, `lockScroll`, `onBack`, `onFocusWithin`,
+`inputFiles`. DOM types are aliased in `portable.Dom`; event handlers use those aliases or
+`portable.Dom.Event`. `observeSize` is ResizeObserver-backed in the browser and shares the native
+post-layout notification (firing only when the element's measured size changed); collections also
+measure rendered rows after each update, so measured heights do not depend on the observer alone.
 
-## Known limitations (0.1)
+## Known limitations (0.1 + phase 1-2)
 
-- Column groups/column menu and tree/group rows (grid); virtual scrolling currently falls back
-  to paging when `rowDetail` is set; `VirtualList` itself still uses a controlled window.
+- Column groups/column menu and tree/group rows (grid); `VirtualGrid` has no inline editing,
+  column resizing/moving or frozen columns (use `DataTable`); virtual `DataTable` rows with
+  `rowDetail` are measured, so very tall detail content that changes size without a data or
+  relayout trigger relies on `Platform.observeSize`; list sections, media/group/inset/index,
+  swipe actions and reorder are phase 2.
+- `VirtualList`/`VirtualGrid` require unique item keys; a changed key list resets measured heights
+  and scroll-to estimates for unmeasured rows (corrected after measurement). Keys become DOM ids
+  for active-descendant/scroll targeting, so use id-safe keys for ARIA lookups.
+- `List`/`VirtualList` sections: sticky headers work in a scrolling ancestor (use a fixed-height scroll container for sticky contacts lists; the inset wrapper does not clip so sticky can reach the scroller). Reorder is disabled when sections are present; swipe gestures are pointer/mouse driven (content follows the drag, opens at full action width, closes past half width; the actions toggle and Escape remain the keyboard path). Swipeable rows disable text selection and set `touch-action: pan-y`; content inside a swipe row cannot be selected with the mouse while swiping. Virtual `List` sticky headers are a single pinned overlay above the window (flow headers scroll away). Row keys become DOM ids for `List` (legacy `ListItem` uses `item.id`) and `{id}-item-{key}` for `VirtualList`.
+- `LookupField` is single-select; remote mode debounces `source.load()` in the field, and
+  `DataSource` still applies local search/filter to loaded rows; a mobile Sheet presentation is
+  phase 3. `ComboBox` keeps focus in the input and uses `aria-activedescendant` (the previous
+  focus-moves-into-options behavior changed).
 - Native `FileDialog` picks one file (browser supports `multiple`; Linux requires
   xdg-desktop-portal); temporal picker day/hour buttons are not disabled by min/max (validation
   applies); schema-driven form generation; form lock/error summary.

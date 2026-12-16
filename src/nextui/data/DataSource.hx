@@ -187,6 +187,10 @@ class DataSource<T> {
 		return cachedFiltered.copy();
 	}
 
+	/** Every row currently held by the source (a copy; ignores search/filter/paging). **/
+	public function allRows():Array<T>
+		return data.value.rows.copy();
+
 	public function visibleRows():Array<T> {
 		ensureCache();
 		return cachedVisible.copy();
@@ -409,12 +413,17 @@ class DataSource<T> {
 	public function search():String
 		return data.value.search;
 
-	public function setSearch(value:String) {
+	/**
+	 Sets the search text. `reload` (default true) triggers the remote loader
+	 for query changes; pass false when the caller debounces or batches the
+	 reload itself (LookupField).
+	**/
+	public function setSearch(value:String, reload:Bool = true) {
 		update(s -> {
 			s.search = value == null ? "" : value;
 			s.page = 1;
 		});
-		queryChanged();
+		if (reload) queryChanged();
 	}
 
 	public function filterValue(columnId:String):String {

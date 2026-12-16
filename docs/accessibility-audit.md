@@ -1,10 +1,11 @@
-# Accessibility audit — 0.1
+# Accessibility audit — 0.1 + phases 1-2
 
-Scope: the 0.1 component surface, audited from source, the shared kit fixture (native, browser
-desktop and 360px mobile; 561/550/547 checks) and the gallery/story app (1280×900, 768×900 and
-390×844; 12 native visual, 19 interactive native window and 40 browser checks). The audit is assertion-based rather than an axe scan:
-roles, accessible names, controlled state, keyboard paths, focus trap/return, focus-visible
-styles and reduced motion are exercised directly.
+Scope: the 0.1 component surface plus the phase 1 collections/lookup additions, audited from source,
+the shared kit fixture (native, browser desktop and 360px mobile; see the kit report for the
+current check counts) and the gallery/story app (1280×900, 768×900 and 390×844; see the gallery
+report for the current counts). The audit is assertion-based rather than an axe scan: roles,
+accessible names, controlled state, keyboard paths, focus trap/return, focus-visible styles and
+reduced motion are exercised directly.
 
 ## Summary
 
@@ -13,9 +14,13 @@ styles and reduced motion are exercised directly.
   on both backends; body scroll is locked while modal overlays are open.
 - Every interactive composite has a keyboard path: buttons/inputs (native), Tabs (arrows/Home/
   End/Delete), TreeNav (arrows/Home/End/Enter/Space/typeahead/filter), MenuBar/Menu (arrows/
-  Escape/Enter), Toolbar (arrows/Enter/Escape), Accordion (arrows/Home/End), List (arrows/Enter),
-  VirtualList (PageUp/PageDown/Home/End), DataTable (arrows/Home/End/Enter/F2/Ctrl+C/V, Escape
-  cancels edits), Splitter (arrows/Home/End/Enter), Modal/Drawer (Tab trap, Escape).
+  Escape/Enter), Toolbar (arrows/Enter/Escape), Accordion (arrows/Home/End), List/VirtualList
+  (arrows skip section headers; Home/End, measured PageUp/PageDown; Enter selects/activates;
+  Space toggles; reorder handle ArrowUp/Down; Escape closes an open swipe action tray), VirtualGrid
+  (ArrowUp/Down, PageUp/PageDown, Home/End, Enter/Space), LookupField/ComboBox (focus stays in the
+  input; arrows/Home/End/PageUp/PageDown/Enter/Escape drive the active row through
+  `aria-activedescendant`), DataTable (arrows/Home/End/Enter/F2/Ctrl+C/V, Escape cancels edits),
+  Splitter (arrows/Home/End/Enter), Modal/Drawer (Tab trap, Escape).
 - Focus is visible via the shared `--nextui-focus-ring` token; inputs/selects/buttons expose
   disabled and invalid state; `aria-describedby` links hints and errors to fields.
 - `prefers-reduced-motion: reduce` disables the spinner animation. The gallery visual captures
@@ -29,7 +34,8 @@ styles and reduced motion are exercised directly.
 | Form fields | `<label for>`, `aria-describedby` hint/error, `aria-invalid`, `required`, `role=alert` errors | Native input editing; focus-first-error; Enter submits | Kit forms: every field control, validation sync/async/cross-field, error focus | Error ids are `<fieldId>-error` |
 | Temporal fields | Input keeps date/time/datetime-local semantics; picker button `aria-haspopup="dialog"`/`aria-expanded`/`aria-controls`, day/hour/minute buttons with labels and `aria-pressed`, panel `role="dialog"` | Picker focuses selected/first day or hour; Tab through buttons; Escape and outside click close; native input typing remains | Kit pickers: date/month nav/day, time hour/minute, datetime apply, outside click; gallery visual | Day buttons are labelled by ISO date; keyboard arrow grid inside the calendar is not implemented (buttons/tab + native input remain the keyboard path) |
 | File fields | `<input type=file>` with label/accept/aria; "Choose file" button | Browser opens file input; native opens system dialog; change/selection updates names | Kit file browse (browser click hook, native `testFilePick` hook), gallery | Native `FileDialog` is single-file; Linux needs xdg-desktop-portal |
-| Select / MultiSelect / ComboBox | Trigger `aria-haspopup="listbox"`/`aria-expanded`, listbox `role=listbox`, options `role=option` + `aria-selected`; full-width trigger/input | Arrows, Home/End, Enter/Space, Escape; outside click closes; trigger focus restored unless focus moved elsewhere | Kit form and combobox tests including outside click and sizing parity | Popup panel is not in the tab order |
+| Select / MultiSelect / ComboBox | Trigger `aria-haspopup`/`aria-expanded`; built-in listbox `role=listbox`, options `role=option` + `aria-selected`; full-width trigger/input. ComboBox (`role=combobox`, `aria-autocomplete=list`, `aria-controls`, `aria-activedescendant`) can host a custom `panel` slot with `hasPopup="grid"` | Arrows, Home/End, PageUp/PageDown, Enter/Space, Escape; Tab closes; outside click closes; trigger focus restored unless focus moved elsewhere. ComboBox keeps focus in the input and exposes the active option/row with `aria-activedescendant` | Kit form and combobox tests including filtering, selection, outside click, sizing, active-descendant; markup lookup and LookupField tests | Popup panel is not in the tab order. ComboBox's keyboard model changed from moving focus into options to input-focus + `aria-activedescendant` |
+| LookupField / Lookup panel | Input `role=combobox`, `aria-haspopup="grid"` (grid) or `"listbox"` (list), `aria-expanded`, `aria-controls`, `aria-activedescendant` pointing at the active row/item; `VirtualGrid`/`VirtualList` inside the popup; loading/no-match/error `role=status`/`role=alert` | Focus remains in the input; arrows/Page keys/Home/End move the active row, Enter selects, Escape closes and returns/keeps focus, outside click closes, clear button empties the value. List mode options are `role=option` | Kit grid lookup, list lookup, remote loading/stale/error and markup-composed lookup tests (desktop + mobile fit) | Single-select only; mobile Sheet presentation is phase 3; custom panel keyboard relay is wired through the composer's `CollectionHandle` callbacks |
 | Toggle / Checkbox / RadioGroup | Native checkbox/radio or `role=switch` + `aria-checked`; group label | Space/Enter/arrow keys | Kit forms | |
 | Tabs | `role=tablist`, `role=tab`, `aria-selected`, `aria-controls`, close button label | Roving `tabIndex`; arrows/Home/End; close restores focus | Kit nav tests | |
 | TreeNav | `role=tree`, `role=treeitem`, `aria-level`/`expanded`/`selected`; search input labelled | Arrows/Home/End/Enter; filter; Escape closes mobile drawer | Kit nav tests (desktop + mobile drawer) | All rows currently `tabIndex=0`; roving single tab stop is a follow-up |
@@ -37,8 +43,10 @@ styles and reduced motion are exercised directly.
 | Toolbar | `role=toolbar`, `aria-label`; overflow button `aria-haspopup`/`aria-expanded` | Arrows, Enter, Escape; overflow menu focus | Kit desktop + mobile overflow tests | |
 | Breadcrumbs | `<nav aria-label="Breadcrumb">`, current item `aria-current="page"` | Links/buttons focusable | Kit nav tests | |
 | Pagination | `<nav aria-label="Pagination">`, current `aria-current="page"`; prev/next labels | Buttons; disabled boundary states | Kit + grid tests | |
-| Accordion | Trigger `aria-expanded`/`aria-controls`; panel `role=region` labelled by trigger | Arrows/Home/End, Enter/Space | Kit nav tests | |
-| List / VirtualList | `role=listbox`/`option` + `aria-selected`; VirtualList `role=list` + `role=listitem` + `aria-posinset`/`setsize` | Arrows/Enter; VirtualList PageUp/PageDown/Home/End | Kit nav tests | VirtualList is a controlled window (scroll-driven windowing planned) |
+| Accordion | Trigger `aria-expanded`/`aria-controls`; panel `role=region` labelled by trigger; `render` body and `renderTitle` inline content | Arrows/Home/End, Enter/Space; embedded inputs/buttons keep their own keyboard path and do not toggle the section | Kit nav tests + ListDemoView embedded TextField/Button and custom title tests | `renderTitle` is inline content, not a second interactive region |
+| List | `role=listbox`/`option`, `aria-selected`, `aria-disabled`; section headers `role=presentation` with items in `role=group` + `aria-labelledby`; index rail buttons labelled "Jump to …"; swipe actions toggle `aria-expanded` and revealed actions are buttons; reorder handle labelled "Reorder …"; swipeable rows use `user-select: none` and `touch-action: pan-y` so a mouse drag does not start text selection | Arrow/Home/End move DOM focus over options only (headers/index skipped); Enter selects+activates, Space selects/toggles; swipe actions toggle is a button (Tab reaches revealed actions), Escape closes the tray; reorder handle ArrowUp/Down; content follows pointer drag and snaps only at full-swipe (open) / half-swipe (close), with reduced-motion transitions disabled | Kit media/custom/grouped-index/swipe/reorder/empty-loading list tests, 360px fit; gallery Lists story | Reorder is flat-list only; swipe gestures are pointer/mouse-driven while the actions toggle is the keyboard/touch-safe alternative; headers sticky within a scrolling ancestor |
+| VirtualList | `role=list` (default) or `role=listbox`; rows `role=listitem`/`option`, `aria-posinset`/`aria-setsize` across sections, `data-active`/`data-selected`, optional `aria-activedescendant`; custom rows via `renderItem` receive `ItemState`; section headers `role=presentation`, sticky overlay `aria-hidden` | Arrows, measured PageUp/PageDown, Home/End skip headers, Enter activate; Space toggles selection; `scrollToKey(sectionId)`; `onEndReached` fires once per end approach; swipe toggle/actions and reorder handle have the same keyboard paths as List; `CollectionHandle` for external focus owners | Kit 300-row variable list, 48-row grouped variable list (sticky overlay, end-reached, click/Enter/Space, Home/End), flat virtual swipe/reorder and mobile tests; gallery Lists story | Sticky header is a single pinned overlay; appending rows keeps scroll, replacing/reordering resets; reorder flat-list only; swipe gestures pointer/mouse-driven with toggle alternative |
+| VirtualGrid | `role=grid`, `aria-label`, `aria-rowcount`/`aria-colcount`, header/row/cell roles, `aria-selected`, `aria-expanded` on row-detail buttons, `aria-activedescendant`; optional selection checkboxes | Arrows/PageUp/PageDown/Home/End move the active row, Enter activates, Space toggles selection; header pinned while scrolling; `CollectionHandle` for ComboBox/LookupField | Kit variable-height grid (300 rows, row detail, selection, activation, keyboard, scroll-to-row, pinned header) and lookup tests | Row-level keyboard model (no cell-range/copy/edit); full cell model stays in DataTable |
 | AppShell / Sidebar | `<header>`, `<aside>`, `<main>` landmarks; mobile toggle `aria-label`, `aria-expanded`; drawer `role=dialog` + `aria-modal` | Drawer focus trap/Escape/back, toggle focus restored | Kit + gallery mobile tests | |
 | Splitter | Separator `role=separator`, `aria-valuenow/min/max`, `aria-orientation`; collapse button label | Arrows/Home/End/Enter | Kit layout tests | |
 | Modal | `role=dialog`, `aria-modal`, `aria-label`, labelled close button | Initial focus, Tab trap, Escape/back/backdrop, focus return | Kit overlay + gallery modal tests | |
@@ -46,7 +54,7 @@ styles and reduced motion are exercised directly.
 | Popover / Dropdown / ContextMenu | Trigger `aria-haspopup`/`aria-expanded`; panel role; menu roles for menu content | Focus into panel, Escape restore, viewport flip/shift | Kit overlay tests | |
 | Tooltip | Panel `role=tooltip`; trigger hover/focus/Escape | Hover/focus show, Escape hide; outside click closes | Kit feedback/overlay tests | Trigger `aria-describedby` is not auto-wired on arbitrary children; pass `aria-label` or wire it in app code — follow-up |
 | Toast | `role=status`, labelled dismiss button | Dismiss button; auto-dismiss timer | Kit + gallery toast tests | `duration: 0` keeps a toast until dismissed |
-| DataTable | `role=grid`, `aria-label`, `aria-rowcount`/`aria-colcount`, `scope=col` headers, `aria-sort`, `role=gridcell`, `aria-selected`, button labels, filter/operator labels, column move handle label ("Move column X", arrow keys), frozen headers/cells; roving `tabIndex` (active cell 0, others -1; first cell 0 when no active cell) | Arrows with minimal auto-scroll and paged-boundary page turns; Home/End; Ctrl+Home/End; Ctrl+Up/Down; PageUp/PageDown; Ctrl+Left/Right column paging; Shift+arrows/Home/End/PageUp/PageDown extend range; Space/Shift+Space row selection; Ctrl+A; Enter/F2 edit; Escape cancel; Tab reaches controls; range/copy/paste; column move handle ArrowLeft/ArrowRight; virtual grid scrolls with keyboard/wheel | Kit grid tests (desktop + mobile) including 5,000-row virtual grid, fixed columns, drag/keyboard column moving, read-only, add/delete, modifier selection and all navigation keys; gallery data story + interactive native scroll | Row count is the filtered total; virtual + row detail falls back to non-virtual; drag handle has no drag-and-drop ARIA beyond keyboard moving; single selection follows focus, multiple selection is explicit; touch range selection/long-press and additive keyboard ranges are not implemented |
+| DataTable | `role=grid`, `aria-label`, `aria-rowcount`/`aria-colcount`, `scope=col` headers, `aria-sort`, `role=gridcell`, `aria-selected`, button labels, filter/operator labels, column move handle label ("Move column X", arrow keys), frozen headers/cells; roving `tabIndex` (active cell 0, others -1; first cell 0 when no active cell) | Arrows with minimal auto-scroll and paged-boundary page turns; Home/End; Ctrl+Home/End; Ctrl+Up/Down; PageUp/PageDown; Ctrl+Left/Right column paging; Shift+arrows/Home/End/PageUp/PageDown extend range; Space/Shift+Space row selection; Ctrl+A; Enter/F2 edit; Escape cancel; Tab reaches controls; range/copy/paste; column move handle ArrowLeft/ArrowRight; virtual grid scrolls with keyboard/wheel | Kit grid tests (desktop + mobile) including 5,000-row virtual grid, fixed columns, drag/keyboard column moving, read-only, add/delete, modifier selection and all navigation keys; gallery data story + interactive native scroll | Row count is the filtered total; virtual rows with `rowDetail` are measured and virtualised through the shared `VirtualWindow`; drag handle has no drag-and-drop ARIA beyond keyboard moving; single selection follows focus, multiple selection is explicit; touch range selection/long-press and additive keyboard ranges are not implemented |
 | Feedback | `role=alert` (Alert), `role=status` (Spinner), `role=progressbar` with values; Skeleton `aria-hidden` | N/A | Kit feedback + gallery smoke | EmptyState is presentational with optional action |
 
 ## Fixes made during this audit
@@ -73,6 +81,12 @@ styles and reduced motion are exercised directly.
   `scrollTop`/`scrollLeft`; this keeps them in view on native Helder (sticky table cells do not move
   vertically) and the browser, and the interactive native smoke asserts the header/frozen geometry
   after real scrolls.
+- Phase 2: `List<T>` sections expose group labels via `aria-labelledby` and sticky headers; the index rail is a labelled navigation region; swipe actions have an always-focusable toggle and Escape close; reorder handles are labelled buttons with ArrowUp/ArrowDown and focus restoration; `VirtualList` sections announce global `aria-posinset`/`aria-setsize` and skip headers in keyboard navigation; `AccordionItem.render` panels keep embedded controls independent of the trigger. Sticky section headers were verified on native Helder and the browser in a scrolling container (the inset wrapper no longer clips them).
+- Phase 1: `VirtualList<T>`/`VirtualGrid<T>` expose `ItemState`, controlled active/selection keys and
+  `CollectionHandle`; `ComboBox` keeps focus in the input and uses `aria-activedescendant` for both
+  its built-in listbox and custom panels; `LookupField<T>` wires the same ARIA to a grid or list
+  panel and reports loading/error/no-match state; keyed rows/spacers keep virtual window changes
+  stable in DOM tables; `Platform.observeSize` is fixture-tested on both backends.
 
 ## Known gaps / follow-ups
 
@@ -90,3 +104,11 @@ styles and reduced motion are exercised directly.
    of the fixture gate; run axe-core against the gallery HTML before a public release if required.
 7. **Native file picker on Linux** depends on xdg-desktop-portal; native multiple-file selection
    remains browser-only.
+8. **VirtualGrid keyboard model** is row-level (active row, activation, selection); cell-by-cell
+   navigation, editing and copy/paste remain DataTable features. LookupField is single-select, and
+   its mobile Sheet presentation depends on the phase-3 Sheet.
+9. **List swipe/reorder**: swipe-out is a pointer/mouse gesture that follows the drag and snaps
+   at full-swipe/half-swipe thresholds (the actions toggle is the keyboard-accessible equivalent
+   and the touch-safe path); swipeable rows disable mouse text selection (`user-select: none`)
+   and use `touch-action: pan-y`; reorder is disabled while sections are present; VirtualList
+   sticky headers are an overlay, so the in-flow header scrolls away under it.

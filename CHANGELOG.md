@@ -1,5 +1,136 @@
 # Changelog
 
+## Unreleased — list family and composable accordion (phase 2, 2026-12-16)
+
+### Added
+
+- **Generic composable `List<T>`** (legacy `ListItem`/`selected`/`onSelect` callers keep
+  working): `itemKey`, `renderItem:(T, ItemState)->RenderResult`, controlled
+  `selectionMode`/`selectedKeys`/`onSelectedChange`, `activeKey`/`onActiveChange`,
+  `onActivate`/`activateOnClick`, `CollectionHandle`, `inset`, `stickyHeaders`.
+- **Sections and index rail**: `ListSection<T>` (`id`, `label`, `items`) and `showIndex` on
+  `List` render sticky section headers and a "Jump to …" index rail (buttons
+  `{id}-index-{sectionId}`), with keyboard arrows skipping headers/index buttons.
+- **Media rows**: `ListItem.avatar` initials render a leading avatar; custom media rows use
+  `renderItem`. `List` also supports empty/loading states (`emptyText`, `loading`,
+  `loadingText`).
+- **Swipe actions**: `ListAction` (label, optional icon, destructive, disabled),
+  `swipeActions:T->Array<ListAction>` and `onAction:(T, String)->Void` on `List` and
+  `VirtualList`. Pointer swipe reveals action buttons; an always-available "Actions for …" toggle
+  (focusable button, `aria-expanded`) and Escape provide the keyboard path, and revealed actions
+  are real buttons in the tab order.
+- **Reorder**: `reorderable` + `onReorder:Array<T>->Void` on flat `List`/`VirtualList`:
+  drag handle (pointer) or focus the handle and use ArrowUp/ArrowDown; focus returns to the moved
+  handle. Reorder is disabled while sections are present.
+- **`VirtualList<T>` sections**: `sections:Array<ListSection<T>>` with a single pinned sticky
+  header overlay, measured header/row heights, `scrollToKey(sectionId)` jumping to a section,
+  `data-sections` and item position/set size across sections.
+- **Infinite scroll**: `VirtualList.onEndReached` + `endReachedThreshold` fires once near the
+  end, re-arms when scrolling away or when the row count changes, and leaves appending rows to the
+  caller.
+- **Composable `AccordionItem`**: `render:AccordionItem->RenderResult` for arbitrary body markup
+  (string `content` remains the fallback) and `renderTitle` for inline trigger content;
+  inputs/buttons inside a panel do not toggle the section.
+- **Fixture/gallery**: `ListDemoView` covers media, custom-renderer, grouped/index, swipe,
+  reorder, empty/loading lists, embedded accordion controls, virtual sections with sticky headers
+  and end-reached, and virtual swipe/reorder; the gallery adds a **Lists** story (native-lists and
+  browser-lists screenshots, native visual checks / 5 captures).
+
+### Changed
+
+- `List` rows are now generic `role=option` rows with a content wrapper (for actions/reorder)
+  instead of `<button>`; arrow/Home/End still move DOM focus, Enter selects and activates, Space
+  selects/toggles. Legacy `selected`/`onSelect` and `ListItem` rendering are preserved.
+- `List`/`VirtualList` row markup shares `.listRow`/`.listRowContent`; virtual rows get the
+  same actions/reorder wrapper. Inset styling no longer clips sticky headers.
+- `VirtualList` data attributes: `data-total` stays the item count (sections excluded),
+  `data-window-start`/`data-last` are entry indices, and `data-sections` reports grouped mode.
+  Appending rows (an extended key prefix) no longer resets the scroll position; replacing or
+  reordering keys still does.
+
+### Fixed
+
+- Grouped sticky headers work inside a scrolling ancestor on native Helder and the browser
+  (Helder supports `position: sticky`; the inset wrapper no longer creates a clipping ancestor).
+- Swipe gestures do not select the row; revealed actions are reachable by keyboard; Escape closes
+  an open action tray.
+- **Swipe gesture feel (post-review fix)**: the content now follows the pointer continuously
+  instead of snapping at a 28px threshold. A closed row opens only when fully dragged to the
+  action width; an early release animates it closed. An open row follows a drag back and closes
+  once dragged past half of the action width (snap-back otherwise). The snap uses a 160ms
+  transform transition, disabled while dragging and under reduced motion. Revealed action buttons
+  are not selectable/swipe targets.
+- **No mouse text selection while swiping**: swipeable rows get `user-select: none` and
+  `touch-action: pan-y` (vertical scrolling still works on touch), reorder handles get
+  `user-select: none` / `touch-action: none`, and the swipe handler calls `preventDefault()` on
+  the initiating mouse/pointer press so dragging does not start a selection or native drag.
+- Reorder keyboard actions keep focus on the moved handle; drag targets are computed from measured
+  row midpoints and clamped.
+
+## Unreleased — composable collections and lookup fields (phase 1, 2026-12-16)
+
+### Added
+
+- **Collection contract** (`nextui.collections`): `ItemState` passed to item renderers and
+  `CollectionHandle` (`scrollToIndex`/`scrollToKey`, `moveActive`, `moveActivePage`,
+  `moveActiveEdge`, `activateActive`, `activeId`, `focus`).
+- **`VirtualList<T>`** rebuilt as a scroll-driven virtual list: fixed or measured variable row
+  heights, custom row markup via `renderItem:(T, ItemState)->RenderResult`, controlled
+  active/selection state, activation, `CollectionHandle`, ARIA list/listbox rows with
+  position/set size. Replaces the old controlled-window `VirtualList` API
+  (`start`/`windowSize`/`onStartChange` removed).
+- **`VirtualGrid<T>`** (`nextui.data`): embeddable read/select grid for lookups and compositions —
+  typed `Column<T>` cells with formatter/renderer, pinned header, horizontal overflow, virtual
+  rows (fixed or measured), optional row detail, checkbox selection, active row, activation and a
+  `CollectionHandle`. No query chrome, inline editing or column operations (those stay in
+  `DataTable`).
+- **Composable `ComboBox`**: optional `panel` content replaces the built-in option list;
+  `renderOption` customises options; `onPanelNavigate`/`onPanelNavigatePage`/
+  `onPanelNavigateEdge`/`onPanelActivate` relay keys to a `CollectionHandle` while focus stays
+  in the input; `activeDescendantId`, `hasPopup`, `panelRole`, controlled `open`/`onOpenChange`,
+  and a `trailing` slot. The default options list keeps its API.
+- **`LookupField<T>`** (`nextui.forms`): lookup/autocomplete control built from `ComboBox` +
+  `VirtualGrid<T>` (grid mode) or `VirtualList<T>` (list mode) over a `DataSource<T>`: selected
+  key value, display label, clear button, `Field`-friendly ids/ARIA, local search, debounced
+  remote reload with the source's stale-response protection, and loading/error/no-match states.
+- **Shared `VirtualWindow`** (`nextui.internal`): fixed/measured height math, prefix offsets,
+  overscan window and scroll-to/ensure-visible/page-step helpers used by `VirtualList`,
+  `VirtualGrid` and `DataTable`.
+- **`Platform.observeSize(el, cb)`**: element size observation (browser ResizeObserver plus
+  window-resize size check; native shares the Helder post-layout notification and fires only on a
+  measured size change).
+- **`DataSource.filteredRows()`/`allRows()`/`keyOf()`** exposed for lookups and collections.
+- **Fixture/gallery coverage**: a grid lookup composed purely in markup from `ComboBox` +
+  `VirtualGrid`, the same through `LookupField` (grid and list modes), a remote lookup with
+  loading/error/stale-response checks, a 300-row variable-height `VirtualList`, a 300-row
+  variable-height `VirtualGrid` with row detail, `Platform.observeSize`, and a 360px fit check.
+- **Docs**: [docs/parity-framework7.md](docs/parity-framework7.md) — Framework7 feature inventory
+  with per-control dispositions and composition recipes; [docs/design.md](docs/design.md) and
+  [docs/components.md](docs/components.md) updated with the collection contract and lookup recipes.
+
+### Changed
+
+- `DataTable` virtual mode now uses `VirtualWindow`; rows are keyed so window changes do not
+  confuse DOM table layout, and `rowDetail` rows are measured and virtualised instead of falling
+  back to paged rows. The public `DataTable` attributes are unchanged; `rowHeight` acts as the
+  fixed height or initial estimate.
+- `ComboBox` keyboard/focus model: focus stays in the input and the active option is exposed via
+  `aria-activedescendant` (previously DOM focus moved into the option buttons). Tab closes the
+  popup; Escape/outside click still close it and focus returns to the input where appropriate.
+- `DataSource` row windowing now uses the shared window: virtual rows render a slightly smaller
+  overscan window than before; scroll positions are unchanged for fixed-height rows.
+- Breaking API changes (pre-1.0): `VirtualList` generic/scroll-driven attributes; `ComboBox`
+  keyboard behavior. In-repo fixtures, gallery and docs are updated in the same change.
+
+### Fixed
+
+- Virtual `DataTable` window changes and focused last-row scrolling on the browser no longer
+  stretch the final row/table: data rows, detail rows and spacer rows carry explicit HXX keys.
+- `DataTable.rowDetail` and virtual scrolling now work together (expanded rows are measured and
+  included in the window).
+- `VirtualList`/`VirtualGrid` keyboard paging counts partially visible rows, matching the
+  visible window on both backends.
+
 ## Unreleased — parity and complete grid story (2026-12-15)
 
 ### Added

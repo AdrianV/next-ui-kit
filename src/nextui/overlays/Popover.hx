@@ -37,6 +37,7 @@ class Popover extends View {
 	@:state var left:Float = 0;
 	@:state var activePlacement:PopoverPlacement = PopoverPlacement.Bottom;
 	@:state var measured:Bool = false;
+	@:state var maxWidth:Float = 0;
 	var backUnsub:Null<Void->Void> = null;
 	var resizeUnsub:Null<Void->Void> = null;
 	var outsideUnsub:Null<Void->Void> = null;
@@ -61,11 +62,14 @@ class Popover extends View {
 			{width: vp.width, height: vp.height},
 			placement
 		);
-		if (!measured || Math.abs(top - placed.y) > 0.01 || Math.abs(left - placed.x) > 0.01 || activePlacement != placed.placement) {
+		var limit = vp.width - 16;
+		if (limit < 160) limit = 160;
+		if (!measured || Math.abs(top - placed.y) > 0.01 || Math.abs(left - placed.x) > 0.01 || activePlacement != placed.placement || Math.abs(maxWidth - limit) > 0.5) {
 			tink.state.Scheduler.atomically(() -> {
 				top = placed.y;
 				left = placed.x;
 				activePlacement = placed.placement;
+				maxWidth = limit;
 				measured = true;
 			});
 		}
@@ -134,7 +138,7 @@ class Popover extends View {
 					aria-multiselectable={panelAriaMultiselectable ? "true" : null}
 					data-placement={Std.string(activePlacement)}
 					data-ready={measured ? "true" : "false"}
-					style={{top: Std.string(top) + "px", left: Std.string(left) + "px"}}
+					style={{top: Std.string(top) + "px", left: Std.string(left) + "px", maxWidth: maxWidth > 0 ? Std.string(maxWidth) + "px" : null}}
 				>{...content}</div>
 			</if>
 		</div>;
