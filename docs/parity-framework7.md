@@ -50,7 +50,7 @@ Statuses are as of Phase 3 completion (2026-12-16), not a release manifest: **Ex
 | notification | Toast via `OverlayController`/`OverlayHost`; `Alert` | Existing | `toast(message, options)` with tone/duration; inline `Alert`; no swipe-to-dismiss or notification centre. |
 | panel | `Drawer` | Existing | Left/right/bottom slide-in modal panel; `AppShell` sidebar becomes a left Drawer below the breakpoint. |
 | photo-browser | — | Out-of-scope | Deferred; not planned. |
-| picker | `overlays.Picker` + `PickerColumn` | Existing | Phase 3 delivered a multi-column wheel in an auto-height Sheet: pointer drag follows and snaps to the nearest 40px row, ArrowUp/Down/Home/End, `aria-selected`, Done. Temporal fields keep their own popovers (no wheel date picker). |
+| picker | `overlays.Picker` + `PickerColumn` | Existing | Phase 3 delivered a multi-column wheel in an auto-height Sheet: pointer drag follows and snaps to the nearest 40px row, mouse wheel/trackpad (one row per notch, smooth accumulation, ends clamped), ArrowUp/Down/Home/End, `aria-selected`, Done. Temporal fields keep their own popovers (no wheel date picker). |
 | pie-chart | — | Out-of-scope | Charts deferred (area, pie, gauge); not in P1-P4. |
 | popover | `Popover` | Existing | Trigger/content slots, placement/flip/shift, outside-click/Escape close, focus restore. |
 | popup | `Modal` full-screen variant / `Sheet` | Out-of-scope | No separate F7 Popup; covered by full-screen `Modal` (P4) and `Sheet` (delivered P3). |
@@ -61,7 +61,7 @@ Statuses are as of Phase 3 completion (2026-12-16), not a release manifest: **Ex
 | range-slider | `Slider` | Existing | Single thumb (min/max/step, value output); dual-thumb range slider is out of scope. |
 | searchbar | `forms.SearchBar` | Existing | Phase 3 delivered controlled search input with icon, clear button, Enter submit and Escape clear; used by SmartSelect and LookupField Sheet mode. `DataTable` keeps its own search box. |
 | segmented | `forms.SegmentedControl` | Existing | Phase 3 delivered controlled radiogroup with roving tabindex, arrows/Home/End and Enter/Space; `Tabs` remains the navigation strip. |
-| sheet-modal | `overlays.Sheet` | Existing | Phase 3 delivered bottom sheet with fractional detents or auto-height, pointer-following grabber/header drag, nearest-detent snap, drag-down dismiss, backdrop/Escape/back, focus trap/restore, scroll lock, safe-area footer and reduced motion; composed by ActionSheet/Picker/SmartSelect/LookupField. |
+| sheet-modal | `overlays.Sheet` | Existing | Phase 3 delivered bottom sheet with fractional detents or auto-height, pointer-following grabber/header drag, nearest-detent snap, drag-down dismiss, press-origin-aware backdrop dismissal (a drag ending outside does not close)/Escape/back, focus trap/restore, scroll lock, safe-area footer and reduced motion; composed by ActionSheet/Picker/SmartSelect/LookupField. |
 | skeleton | `Skeleton` | Existing | Text/rect/circle placeholders, `aria-hidden`. |
 | smart-select | `forms.SmartSelect` | Existing | Phase 3 delivered single/multiple select on `List` with search, groups, disabled options, Done for multiple, and Auto Popover/Sheet presentation. |
 | sortable-list | `List`/`VirtualList` `reorderable` | Composition | Phase 2 delivered drag-handle and ArrowUp/ArrowDown reorder with `onReorder`; flat lists only (not across sections); no standalone component. |

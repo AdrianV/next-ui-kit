@@ -58,13 +58,29 @@ class Sheet extends View {
 	var backUnsub:Null<Void->Void> = null;
 	var dragStartY:Float = 0;
 	var dragStartH:Float = 0;
+	var sawPress:Bool = false;
+	var pressOnBackdrop:Bool = false;
 
 	function close() {
 		if (onClose != null) onClose();
 	}
 
+	function backdropDown(event:Event) {
+		sawPress = true;
+		pressOnBackdrop = event.target == event.currentTarget;
+	}
+
 	function backdropClick(event:Event) {
-		if (dismissOnBackdrop && event.target == event.currentTarget) close();
+		var wasPress = sawPress;
+		var fromBackdrop = pressOnBackdrop;
+		sawPress = false;
+		pressOnBackdrop = false;
+		if (!dismissOnBackdrop || event.target != event.currentTarget) return;
+		// A gesture that started inside the sheet (picker wheel drag, column drag, sheet
+		// drag) may end over the backdrop and still synthesize a click on this root;
+		// only a press that both started and ended on the backdrop dismisses.
+		if (wasPress && !fromBackdrop) return;
+		close();
 	}
 
 	function isInteractive(target:Element):Bool {
@@ -285,7 +301,7 @@ class Sheet extends View {
 
 	function render()
 		<if {open}>
-			<div id={id == null ? null : id + "-backdrop"} class={css.sheetRoot} onclick={backdropClick}>
+			<div id={id == null ? null : id + "-backdrop"} class={css.sheetRoot} onmousedown={backdropDown} onclick={backdropClick}>
 				<div
 					id={id}
 					ref={panel}

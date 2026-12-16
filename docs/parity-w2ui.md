@@ -265,6 +265,6 @@ Framework7-informed mobile track; see [parity-framework7.md](parity-framework7.m
   `Presentation.Popover` forces the anchored panel. `List.isItemDisabled` added for generic rows.
 - **Tokens**: `--nextui-safe-top` / `--nextui-safe-bottom` (0px default; Sheet footer uses the
   bottom inset).
-- **Fixture/gallery coverage**: native **757 checks**, browser **734 checks** at 800px, **740
+- **Fixture/gallery coverage**: native **763 checks**, browser **740 checks** at 800px, **746
   mobile checks** at 360×640, deterministic browser CSS (89,389 bytes); `MobileDemoView` and the
   **Mobile** gallery story (24 native visual checks / 6 captures, 48 browser checks, 4/4 baselines).

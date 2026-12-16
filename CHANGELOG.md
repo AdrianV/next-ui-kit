@@ -56,6 +56,16 @@
   and deterministic.
 - `Sheet`/drag handlers disable text selection on grabbers, picker columns and smart-select
   search, consistent with the list swipe/reorder rules.
+- **Picker input (post-review fix)**: each wheel column handles mouse-wheel/trackpad input —
+  a conventional notch (~100–120px, or line/page mode) moves exactly one row; smooth trackpad
+  deltas accumulate to the same threshold; deltas are clamped at the ends. Wheel events over a
+  column are consumed so the sheet/content does not scroll.
+- **Backdrop clicks no longer fire after a drag (post-review fix)**: `Sheet` records whether a
+  press started on the backdrop (`onmousedown`) and only dismisses when the gesture both started
+  and ended on the backdrop. A picker-column/sheet drag that ends over the backdrop (where the
+  browser synthesizes a click on the common ancestor) therefore no longer closes the sheet;
+  programmatic click dispatch still closes it for compatibility. Tests cover a press on a picker
+  column followed by a backdrop click, a genuine backdrop press, and wheel selection.
 
 ## Unreleased — list family and composable accordion (phase 2, 2026-12-16)
 

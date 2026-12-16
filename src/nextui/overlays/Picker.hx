@@ -6,6 +6,7 @@ import portable.Dom.Element;
 import portable.Dom.Event;
 import portable.Dom.KeyboardEvent;
 import portable.Dom.MouseEvent;
+import portable.Dom.WheelEvent;
 import portable.Platform;
 import tink.state.State;
 
@@ -29,6 +30,8 @@ class Picker extends View {
 	@:state var dragCol:Int = -1;
 	@:state var dragDy:Float = 0;
 	var localSelected:State<Array<Int>> = new State([]);
+	var wheelAccum:Float = 0;
+	var wheelCol:Int = -1;
 
 	function baseId():String
 		return id == null ? "picker" : id;
@@ -87,6 +90,8 @@ class Picker extends View {
 			var len = columnLength(col);
 			if (len <= 0) return;
 			event.preventDefault();
+			wheelAccum = 0;
+			wheelCol = -1;
 			var el:Element = cast event.currentTarget;
 			var startY = event.clientY;
 			var startIndex = selectedAt(col);
@@ -107,6 +112,38 @@ class Picker extends View {
 				dragDy = 0;
 				setColumn(col, next);
 			});
+		};
+	}
+
+	function columnWheel(col:Int):WheelEvent->Void {
+		return event -> {
+			if (dragCol >= 0) return;
+			var len = columnLength(col);
+			if (len <= 0) return;
+			var raw = event.deltaY;
+			if (event.deltaMode == 1) raw *= 16.0
+			else if (event.deltaMode == 2) raw *= 200.0;
+			if (raw == 0) return;
+			event.preventDefault();
+			event.stopPropagation();
+			if (wheelCol != col) {
+				wheelCol = col;
+				wheelAccum = 0;
+			}
+			var direction = 0;
+			// A conventional wheel notch (~100-120px) moves exactly one row; smooth
+			// trackpad deltas accumulate until they cross the same threshold.
+			if (Math.abs(raw) >= 50) {
+				direction = raw > 0 ? 1 : -1;
+				wheelAccum = 0;
+			} else {
+				wheelAccum += raw;
+				if (Math.abs(wheelAccum) >= 40) {
+					direction = wheelAccum > 0 ? 1 : -1;
+					wheelAccum = 0;
+				}
+			}
+			if (direction != 0) setColumn(col, selectedAt(col) + direction);
 		};
 	}
 
@@ -142,6 +179,7 @@ class Picker extends View {
 							tabIndex={0}
 							data-dragging={dragCol == col ? "true" : "false"}
 							onmousedown={dragStart(col)}
+							onwheel={columnWheel(col)}
 							onkeydown={columnKeyDown(col)}
 						>
 							<div id={baseId() + "-col-" + col + "-content"} class={css.pickerContent} style={contentStyle(col)}>
