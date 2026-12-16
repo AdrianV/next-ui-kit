@@ -275,3 +275,76 @@ button.chipMain:disabled {
   padding: 4px 10px;
   font-size: var(--nextui-font-size-md);
 }
+
+/* floating action button */
+
+.fab {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--nextui-space-3);
+  border: none;
+  border-radius: var(--nextui-radius-pill);
+  background-color: var(--nextui-color-primary);
+  color: var(--nextui-color-on-primary);
+  box-shadow: var(--nextui-shadow-md);
+  font-family: inherit;
+  font-size: var(--nextui-font-size-md);
+  font-weight: var(--nextui-font-weight-medium);
+  line-height: var(--nextui-line-height-tight);
+  cursor: pointer;
+  outline: none;
+}
+
+.fab:hover {
+  background-color: var(--nextui-color-primary-hover);
+}
+
+.fab:focus-visible {
+  box-shadow: var(--nextui-focus-ring);
+}
+
+.fab:disabled {
+  background-color: var(--nextui-color-disabled-bg);
+  color: var(--nextui-color-disabled-text);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.fab[data-size="sm"] {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 var(--nextui-space-2);
+}
+
+.fab[data-size="lg"] {
+  min-width: 56px;
+  min-height: 56px;
+  padding: 0 var(--nextui-space-4);
+  font-size: var(--nextui-font-size-lg);
+}
+
+.fab[data-position="bottom-right"] {
+  position: fixed;
+  right: calc(var(--nextui-space-4) + var(--nextui-safe-right, 0px));
+  bottom: calc(var(--nextui-space-4) + var(--nextui-safe-bottom, 0px));
+  z-index: var(--nextui-z-tooltip);
+}
+
+.fab[data-position="bottom-left"] {
+  position: fixed;
+  left: calc(var(--nextui-space-4) + var(--nextui-safe-left, 0px));
+  bottom: calc(var(--nextui-space-4) + var(--nextui-safe-bottom, 0px));
+  z-index: var(--nextui-z-tooltip);
+}
+
+.fabLabel {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

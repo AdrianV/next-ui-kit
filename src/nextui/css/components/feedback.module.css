@@ -212,3 +212,110 @@
   gap: var(--nextui-space-2);
   margin-top: var(--nextui-space-1);
 }
+
+/* pull to refresh */
+
+.ptrRoot {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nextui-space-2);
+  width: 100%;
+  min-width: 0;
+}
+
+.ptrBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nextui-space-2);
+  min-width: 0;
+}
+
+.ptrStatus {
+  color: var(--nextui-color-text-muted);
+  font-size: var(--nextui-font-size-sm);
+  line-height: var(--nextui-line-height-tight);
+}
+
+.ptrButton {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  min-height: 30px;
+  padding: 4px var(--nextui-space-3);
+  border: var(--nextui-border-width) solid var(--nextui-color-border-strong);
+  border-radius: var(--nextui-radius-md);
+  background-color: var(--nextui-color-surface);
+  color: var(--nextui-color-text);
+  font-family: inherit;
+  font-size: var(--nextui-font-size-sm);
+  font-weight: var(--nextui-font-weight-medium);
+  cursor: pointer;
+  outline: none;
+}
+
+.ptrButton:hover {
+  background-color: var(--nextui-color-surface-muted);
+}
+
+.ptrButton:focus-visible {
+  border-color: var(--nextui-color-focus);
+  box-shadow: var(--nextui-focus-ring);
+}
+
+.ptrButton:disabled {
+  color: var(--nextui-color-disabled-text);
+  background-color: var(--nextui-color-disabled-bg);
+  cursor: not-allowed;
+}
+
+.ptrViewport {
+  box-sizing: border-box;
+  position: relative;
+  overflow: auto;
+  width: 100%;
+  min-width: 0;
+  border: var(--nextui-border-width) solid var(--nextui-color-border);
+  border-radius: var(--nextui-radius-md);
+  background-color: var(--nextui-color-surface);
+  outline: none;
+}
+
+.ptrViewport:focus-visible {
+  border-color: var(--nextui-color-focus);
+  box-shadow: var(--nextui-focus-ring);
+}
+
+.ptrIndicator {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: height 160ms ease;
+}
+
+.ptrContent {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  min-height: 100%;
+  background-color: var(--nextui-color-surface);
+  transition: transform 160ms ease;
+}
+
+.ptrRoot[data-pulling="true"] .ptrIndicator,
+.ptrRoot[data-pulling="true"] .ptrContent {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ptrIndicator,
+  .ptrContent {
+    transition: none;
+  }
+}

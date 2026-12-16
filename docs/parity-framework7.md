@@ -1,10 +1,12 @@
-# Framework7 feature parity inventory (phases 1-3)
+# Framework7 feature parity inventory (phases 1-4; 0.2.0)
 
 Framework7 ([framework7.io/docs](https://framework7.io/docs/)) is a feature-inspiration reference for next-ui-kit, alongside w2ui ([parity-w2ui.md](parity-w2ui.md)); it is not an implementation model. next-ui-kit exposes a portable, typed Haxe/Coconut API (Coconut `View`s and typed descriptors) that compiles the same sources for native Helder and the browser. No Framework7 runtime code, CSS, DOM helpers, router or assets are copied or depended on; the names below are only a control-by-control gap map. This complements [components.md](components.md) (current APIs) and [design.md](design.md) (architecture).
 
-Statuses are as of Phase 3 completion (2026-12-16), not a release manifest: **Existing** = the kit already has it; **Existing-needs-composition** = it exists but is descriptor-only/shallow and later phases will make it composable; **New** = planned in this plan; **Composition** = no standalone component, assembled from other kit controls (phase note where the underlying behavior is still planned); **Out-of-scope** = not planned (reason given). Rows marked **Framework utility** are F7 platform pages listed as out-of-scope/framework. P1-P4 abbreviate the plan phases. All 89 pages in the 2026-12-16 Framework7 docs sitemap are covered: 64 control/behavior pages below and 25 styling, platform, docs and tooling pages in the second table.
+Statuses are as of Phase 4 completion (2026-12-16, 0.2.0), not a release manifest: **Existing** = the kit already has it; **Existing-needs-composition** = it exists but is descriptor-only/shallow and later phases will make it composable; **New** = planned in this plan; **Composition** = no standalone component, assembled from other kit controls (phase note where the underlying behavior is still planned); **Out-of-scope** = not planned (reason given). Rows marked **Framework utility** are F7 platform pages listed as out-of-scope/framework. P1-P4 abbreviate the plan phases. All 89 pages in the 2026-12-16 Framework7 docs sitemap are covered: 64 control/behavior pages below and 25 styling, platform, docs and tooling pages in the second table.
 
 **Phase 1 delivered (2026-12-16):** `nextui.collections.{ItemState, CollectionHandle}`, internal `VirtualWindow`, scroll-driven generic `VirtualList<T>`, `data.VirtualGrid<T>`, a composable `ComboBox` panel, `forms.LookupField<T>`, `DataTable` virtualization moved to `VirtualWindow` (virtual `rowDetail`), `Platform.observeSize`, kit/gallery fixtures and docs.
+
+**Phase 4 delivered (2026-12-16, 0.2.0):** `nav.Navbar`, `nav.Tabbar`/`TabbarItem`, `primitives.Fab`/`FabPosition`, `nav.Timeline`/`TimelineItem`, `feedback.PullToRefresh`, full-screen `Modal` variant, `AppShell` `tabbar` slot, left/right safe-area tokens adopted across bars/Fab/Modal/AppShell, [selection-guide.md](selection-guide.md), parity close-out and the 0.2.0 version bump.
 
 **Phase 3 delivered (2026-12-16):** `overlays.Sheet` (detents, pointer-following drag/snap/dismiss, auto-height, focus trap/restore, safe-area footer), `overlays.ActionSheet`/`ActionSheetItem`, `overlays.Picker`/`PickerColumn` (wheel columns in a Sheet, drag/keyboard/snap), `forms.SearchBar`, `forms.SmartSelect` (single/multiple, search, groups, Auto Popover/Sheet), `forms.Stepper`, `forms.SegmentedControl`, `primitives.Chip`, `LookupField` Auto-to-Sheet presentation with its own SearchBar, safe-area tokens, `MobileDemoView` and the **Mobile** gallery story.
 
@@ -31,7 +33,7 @@ Statuses are as of Phase 3 completion (2026-12-16), not a release manifest: **Ex
 | contacts-list | grouped `List` + index rail + sticky headers | Composition | Phase 2 delivered: `List` sections with sticky headers, `showIndex` rail, inset styling and avatar rows; no standalone ContactsList. |
 | data-table | `DataTable<T>`, `data.VirtualGrid<T>` | Existing | Sort/filter/search/page, selection, inline edit, column move, keyboard, virtual rows. Phase 1 delivered `VirtualGrid<T>` and moved virtualization to the shared `VirtualWindow`; virtual rows with `rowDetail` are measured and virtualised. |
 | dialog | `Modal`, `OverlayController`/`OverlayHost` | Existing | Promise confirm/alert/prompt, focus trap/restore, Escape/back/backdrop, scroll lock. |
-| floating-action-button | `primitives.Fab` | New | P4. |
+| floating-action-button | `primitives.Fab` + `FabPosition` | Existing | Phase 4 delivered: icon/extended-label FAB, inline or fixed bottom-left/right with safe-area offsets, aria-label fallback, Enter/Space and disabled state. |
 | form | `Form`, `Field`, `FormState`, `ModelFormState`, `Rules` | Existing | Validation (sync/async/cross-field), dirty/reset/`getChanges`, focus-first-error, model binding. |
 | gauge | — | Out-of-scope | Charts deferred (area, pie, gauge); not in P1-P4. |
 | grid | — | Out-of-scope | Responsive layout Grid is not planned; layout uses `Stack`/`Box`/`Surface` and `AppShell`. |
@@ -46,17 +48,17 @@ Statuses are as of Phase 3 completion (2026-12-16), not a release manifest: **Ex
 | menu-list | `List` menu rows, `Sidebar`/`TreeNav` | Composition | F7 `menu-list` is a List appearance variant; use generic `List` rows (avatars/icons/badges/custom markup) or nav components; popup menus are `Menu`/`MenuItem`. |
 | messagebar | — | Out-of-scope | Messages/messagebar deferred; no chat/messaging controls. |
 | messages | — | Out-of-scope | Deferred with messagebar. |
-| navbar | `nav.Navbar` | New | P4; `AppShell` header covers the app frame today. |
+| navbar | `nav.Navbar` | Existing | Phase 4 delivered a header bar with back button (click/Enter/Space), title/subtitle, left/right slots, transparent mode and top safe-area inset; compose inside `AppShell`'s header. |
 | notification | Toast via `OverlayController`/`OverlayHost`; `Alert` | Existing | `toast(message, options)` with tone/duration; inline `Alert`; no swipe-to-dismiss or notification centre. |
 | panel | `Drawer` | Existing | Left/right/bottom slide-in modal panel; `AppShell` sidebar becomes a left Drawer below the breakpoint. |
 | photo-browser | — | Out-of-scope | Deferred; not planned. |
 | picker | `overlays.Picker` + `PickerColumn` | Existing | Phase 3 delivered a multi-column wheel in an auto-height Sheet: pointer drag follows and snaps to the nearest 40px row, mouse wheel/trackpad (one row per notch, smooth accumulation, ends clamped), ArrowUp/Down/Home/End, `aria-selected`, Done. Temporal fields keep their own popovers (no wheel date picker). |
 | pie-chart | — | Out-of-scope | Charts deferred (area, pie, gauge); not in P1-P4. |
 | popover | `Popover` | Existing | Trigger/content slots, placement/flip/shift, outside-click/Escape close, focus restore. |
-| popup | `Modal` full-screen variant / `Sheet` | Out-of-scope | No separate F7 Popup; covered by full-screen `Modal` (P4) and `Sheet` (delivered P3). |
+| popup | `Modal` `fullScreen` variant / `Sheet` | Composition | No separate F7 Popup; Phase 4 delivered the full-screen `Modal` variant (safe-area header/body/footer, scrollable body) alongside `Sheet`. |
 | preloader | `Spinner` | Existing | `role=status`, label/size, reduced motion. |
 | progressbar | `Progress` | Existing | Determinate progressbar: value/max/tone and ARIA value attributes. |
-| pull-to-refresh | `PullToRefresh` | New | P4. |
+| pull-to-refresh | `feedback.PullToRefresh` | Existing | Phase 4 delivered a pointer pull-down scroll region with threshold/release/refreshing states, status live region and a Refresh button (Enter/Space) as the keyboard/touch-safe path. |
 | radio | `RadioGroup`, `RadioOption` | Existing | Controlled value/onChange, name, keyboard. |
 | range-slider | `Slider` | Existing | Single thumb (min/max/step, value output); dual-thumb range slider is out of scope. |
 | searchbar | `forms.SearchBar` | Existing | Phase 3 delivered controlled search input with icon, clear button, Enter submit and Escape clear; used by SmartSelect and LookupField Sheet mode. `DataTable` keeps its own search box. |
@@ -71,10 +73,10 @@ Statuses are as of Phase 3 completion (2026-12-16), not a release manifest: **Ex
 | swiper | — | Out-of-scope | Deferred; not planned. |
 | tabs | `Tabs`, `TabItem` | Existing | Controlled active, icons/badges, close, scrollable strip, roving tabindex and keyboard. |
 | text-editor | — | Out-of-scope | Deferred; `TextArea` exists, rich-text editor not planned. |
-| timeline | `nav.Timeline` | New | P4. |
+| timeline | `nav.Timeline` + `TimelineItem` | Existing | Phase 4 delivered a vertical timeline with time, title, content/`renderContent`, tone/icon dots, connectors and active step (`aria-current="step"`). |
 | toast | Toast via `OverlayController`/`OverlayHost` | Existing | `toast(message, options)`, `dismissToast`, `aria-live` stack; `Alert` covers persistent messages. F7 Toast and Notification both map to the kit toast. |
 | toggle | `Toggle` | Existing | Controlled, `role=switch`. |
-| toolbar-tabbar | `Toolbar`; `nav.Tabbar` (P4) | Existing | `Toolbar` exists (items/toggles/menus, overflow, keyboard); bottom `Tabbar` is P4. |
+| toolbar-tabbar | `Toolbar`; `nav.Tabbar` | Existing | `Toolbar` covers command bars (items/toggles/menus, overflow, keyboard); Phase 4 added bottom `Tabbar` with icons/labels/badges, roving tabindex, arrows/Home/End, Enter/Space and an optional `AppShell` `tabbar` slot. |
 | tooltip | `Tooltip` | Existing | Hover/focus, delay, `role=tooltip`, Escape; trigger association is app-wired for now. |
 | treeview | `TreeNav`, `TreeNode` | Existing | Nested expand/collapse, selection, keyboard, search/filter, icons/badges; context menu, expand-all and reorder are later follow-ups. |
 | virtual-list | `VirtualList<T>` | Existing | Phase 1: scroll-driven generic `VirtualList<T>` with measured variable heights, custom row markup, `ItemState`/`CollectionHandle`, keyboard paging. Phase 2 adds sections with a pinned sticky header overlay, `scrollToKey(sectionId)`, end-reached, swipe actions and reorder. |
@@ -98,7 +100,7 @@ Statuses are as of Phase 3 completion (2026-12-16), not a release manifest: **Ex
 | router-component | — | Out-of-scope | Framework utility: router components are app-owned. |
 | routes | — | Out-of-scope | Framework utility: routing is app-owned; no router in the kit. |
 | rtl-layout | — | Out-of-scope | Not planned; RTL layout is not in P1-P4 and `Direction` only selects row/column. |
-| safe-areas | `--nextui-safe-top` / `--nextui-safe-bottom` tokens | Existing | Phase 3 added host-settable tokens (0px default so native does not depend on `env()`); Sheet footers consume the bottom inset. P4 adopts them in Navbar/Tabbar/AppShell; no F7 runtime CSS. |
+| safe-areas | `--nextui-safe-top/right/bottom/left` tokens | Existing | Phase 3/4 added host-settable tokens (0px default so native does not depend on `env()`); Sheet footer, Navbar, Tabbar, Fab, full-screen Modal and AppShell horizontal insets consume them. No F7 runtime CSS. |
 | statusbar | — | Out-of-scope | Framework utility: OS/window status bar; not a kit control. |
 | store | — | Out-of-scope | Framework utility: global store; use `coconut.data`/state and app models. |
 | support | — | Out-of-scope | Docs: no component mapping. |
@@ -125,5 +127,6 @@ Framework7 list-view features map onto kit primitives rather than dedicated widg
 
 ## Follow-ups
 
-- **P4:** `nav.Navbar`, `nav.Tabbar`, `nav.Timeline`; `primitives.Fab`; `PullToRefresh`; full-screen `Modal` variant; safe-area tokens.
+All planned phases (P1-P4) are delivered in 0.2.0. Remaining items are the explicitly out-of-scope controls below or optional follow-ups noted in the rows (for example sliding tabbar indicator, pull-to-refresh touch pointer events, picker virtualization). See [selection-guide.md](selection-guide.md) for when to use each control.
+
 - **Not planned:** charts (area/pie/gauge), messages/messagebar, photo-browser, swiper, text-editor, login-screen, touch-ripple, dual-thumb range slider, standalone Calendar, responsive layout Grid, F7 Popup, and the F7 framework utilities above.

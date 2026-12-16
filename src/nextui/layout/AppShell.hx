@@ -23,6 +23,8 @@ class AppShell extends View {
 	@:attribute var header:Children = null;
 	@:attribute var sidebar:Children = null;
 	@:attribute var body:Children = null;
+	/** Optional bottom bar slot (for example a Tabbar); rendered below the main body. */
+	@:attribute var tabbar:Children = null;
 	@:attribute var breakpoint:Float = 720.0;
 	@:attribute var className:String = "";
 
@@ -101,6 +103,9 @@ class AppShell extends View {
 					<if {hasSlot(body)}>{...body}</if>
 				</main>
 			</div>
+			<if {hasSlot(tabbar)}>
+				<div id={id == null ? null : id + "-tabbar"} class={css.shellTabbar}>{...tabbar}</div>
+			</if>
 			<if {hasSlot(sidebar)}>
 				<Drawer
 					id={id == null ? null : id + "-sidebar-drawer"}

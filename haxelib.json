@@ -1,6 +1,6 @@
 {
   "name": "nextui",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Portable business UI components for Coconut, targeting native Helder and browser builds",
   "classPath": "src",
   "dependencies": {

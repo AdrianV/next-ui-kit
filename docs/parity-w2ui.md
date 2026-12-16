@@ -268,3 +268,15 @@ Framework7-informed mobile track; see [parity-framework7.md](parity-framework7.m
 - **Fixture/gallery coverage**: native **763 checks**, browser **740 checks** at 800px, **746
   mobile checks** at 360×640, deterministic browser CSS (89,389 bytes); `MobileDemoView` and the
   **Mobile** gallery story (24 native visual checks / 6 captures, 48 browser checks, 4/4 baselines).
+
+## Phase 4 additions — shell patterns and close-out (2026-12-16, 0.2.0)
+
+- **Navbar**: `nav.Navbar` with back button (click/Enter/Space), title/subtitle, left/right slots, transparent mode and top safe-area inset.
+- **Tabbar**: `nav.Tabbar` + `TabbarItem` with icons/labels/badges, roving tabindex, arrows/Home/End, Enter/Space, bottom safe-area inset; optional `AppShell` `tabbar` slot.
+- **Fab**: `primitives.Fab` + `FabPosition` (inline, fixed bottom-left/right with safe-area offsets; icon/extended label, aria-label fallback, Enter/Space).
+- **Timeline**: `nav.Timeline` + `TimelineItem` (time/title/content or `renderContent`, tone/icon dots, connectors, active step `aria-current="step"`).
+- **PullToRefresh**: `feedback.PullToRefresh` (pointer pull with threshold/release/refreshing states, live status, Refresh button + Enter/Space, accessible scroll region, reduced motion).
+- **Full-screen Modal**: `Modal.fullScreen` fills the viewport with safe-area header/body/footer and a scrollable body while keeping focus trap/restore and Escape/back/backdrop.
+- **Safe-area tokens**: `--nextui-safe-top/right/bottom/left` adopted by Sheet footer, Navbar, Tabbar, Fab, full-screen Modal and AppShell horizontal insets.
+- **Close-out**: `docs/selection-guide.md`, Framework7 parity close-out, 0.2.0 version bump in `haxelib.json`.
+- **Fixture/gallery coverage**: native **799 checks**, browser **774 checks** at 800px, **782 mobile checks** at 360×640, deterministic browser CSS (100,946 bytes); `MobileDemoView` and the **Mobile** story extend to the phase 4 controls (24 native visual checks / 6 captures, 48 browser checks, 4/4 baselines).

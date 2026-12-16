@@ -153,3 +153,193 @@
   color: var(--nextui-color-text);
   background-color: var(--nextui-color-surface);
 }
+
+/* navbar */
+
+.navbar {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--nextui-space-2);
+  width: 100%;
+  min-width: 0;
+  min-height: var(--nextui-control-height-lg);
+  padding: calc(var(--nextui-space-2) + var(--nextui-safe-top, 0px)) var(--nextui-space-3) var(--nextui-space-2);
+  border-bottom: var(--nextui-border-width) solid var(--nextui-color-border);
+  background-color: var(--nextui-color-surface);
+  color: var(--nextui-color-text);
+  font-family: var(--nextui-font-sans);
+}
+
+.navbar[data-transparent="true"] {
+  border-bottom-color: transparent;
+  background-color: transparent;
+}
+
+.navbarStart,
+.navbarEnd {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--nextui-space-2);
+  min-width: 0;
+}
+
+.navbarCenter {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  text-align: center;
+}
+
+.navbarTitle {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--nextui-font-size-lg);
+  font-weight: var(--nextui-font-weight-bold);
+  line-height: var(--nextui-line-height-tight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navbarSubtitle {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--nextui-color-text-muted);
+  font-size: var(--nextui-font-size-xs);
+  line-height: var(--nextui-line-height-tight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navbarBack {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 30px;
+  padding: 2px 6px 2px 2px;
+  border: none;
+  border-radius: var(--nextui-radius-sm);
+  background-color: transparent;
+  color: var(--nextui-color-primary);
+  font-family: inherit;
+  font-size: var(--nextui-font-size-md);
+  line-height: var(--nextui-line-height-tight);
+  cursor: pointer;
+  outline: none;
+}
+
+.navbarBack:hover {
+  background-color: var(--nextui-color-surface-muted);
+}
+
+.navbarBack:focus-visible {
+  box-shadow: var(--nextui-focus-ring);
+}
+
+.navbarBack:disabled {
+  color: var(--nextui-color-disabled-text);
+  cursor: not-allowed;
+}
+
+/* tabbar */
+
+.tabbar {
+  box-sizing: border-box;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-around;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  padding: var(--nextui-space-1) var(--nextui-space-2) calc(var(--nextui-space-2) + var(--nextui-safe-bottom, 0px));
+  border-top: var(--nextui-border-width) solid var(--nextui-color-border);
+  background-color: var(--nextui-color-surface);
+  font-family: var(--nextui-font-sans);
+}
+
+.tabbarItem {
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px var(--nextui-space-1);
+  border: none;
+  border-radius: var(--nextui-radius-md);
+  background-color: transparent;
+  color: var(--nextui-color-text-muted);
+  font-family: inherit;
+  font-size: var(--nextui-font-size-xs);
+  line-height: var(--nextui-line-height-tight);
+  cursor: pointer;
+  outline: none;
+}
+
+.tabbarItem:hover {
+  background-color: var(--nextui-color-surface-muted);
+}
+
+.tabbarItem:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--nextui-color-focus);
+}
+
+.tabbarItem[aria-current="page"] {
+  color: var(--nextui-color-primary);
+  font-weight: var(--nextui-font-weight-medium);
+}
+
+.tabbarItem:disabled {
+  color: var(--nextui-color-disabled-text);
+  cursor: not-allowed;
+}
+
+.tabbarIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tabbarLabel {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tabbarBadge {
+  box-sizing: border-box;
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  min-width: 16px;
+  height: 16px;
+  margin-left: 6px;
+  padding: 0 4px;
+  border-radius: var(--nextui-radius-pill);
+  background-color: var(--nextui-color-danger);
+  color: var(--nextui-color-on-primary);
+  font-size: 10px;
+  font-weight: var(--nextui-font-weight-bold);
+  line-height: 16px;
+  text-align: center;
+}
+
+.shellTabbar {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.shellHeader {
+  padding-right: calc(var(--nextui-space-3) + var(--nextui-safe-right, 0px));
+  padding-left: calc(var(--nextui-space-3) + var(--nextui-safe-left, 0px));
+}

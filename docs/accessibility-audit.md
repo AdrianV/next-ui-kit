@@ -1,4 +1,4 @@
-# Accessibility audit — 0.1 + phases 1-3
+# Accessibility audit — 0.1 + phases 1-4 (0.2.0)
 
 Scope: the 0.1 component surface plus the phase 1 collections/lookup additions, audited from source,
 the shared kit fixture (native, browser desktop and 360px mobile; see the kit report for the
@@ -21,9 +21,11 @@ reduced motion are exercised directly.
   input; arrows/Home/End/PageUp/PageDown/Enter/Escape drive the active row through
   `aria-activedescendant`), DataTable (arrows/Home/End/Enter/F2/Ctrl+C/V, Escape cancels edits),
   Splitter (arrows/Home/End/Enter), Modal/Drawer/Sheet (Tab trap, Escape), ActionSheet
-  (ArrowUp/Down/Home/End, Enter/Space), Picker columns (ArrowUp/Down/Home/End), SmartSelect
-  (SearchBar typing, List arrows/Enter, Escape), Stepper (ArrowUp/Down/Home/End), SegmentedControl
-  (arrows/Home/End, Enter/Space) and Chip (button/Space; remove button).
+  (ArrowUp/Down/Home/End, Enter/Space), Picker columns (ArrowUp/Down/Home/End and wheel/trackpad),
+  SmartSelect (SearchBar typing, List arrows/Enter, Escape), Stepper (ArrowUp/Down/Home/End),
+  SegmentedControl (arrows/Home/End, Enter/Space), Chip (button/Space; remove button), Navbar
+  (back button Enter/Space), Tabbar (arrows/Home/End select + focus, Enter/Space), Fab
+  (Enter/Space) and PullToRefresh (Refresh button Enter/Space; pull-down pointer path).
 - Focus is visible via the shared `--nextui-focus-ring` token; inputs/selects/buttons expose
   disabled and invalid state; `aria-describedby` links hints and errors to fields.
 - `prefers-reduced-motion: reduce` disables the spinner animation. The gallery visual captures
@@ -60,7 +62,12 @@ reduced motion are exercised directly.
 | VirtualGrid | `role=grid`, `aria-label`, `aria-rowcount`/`aria-colcount`, header/row/cell roles, `aria-selected`, `aria-expanded` on row-detail buttons, `aria-activedescendant`; optional selection checkboxes | Arrows/PageUp/PageDown/Home/End move the active row, Enter activates, Space toggles selection; header pinned while scrolling; `CollectionHandle` for ComboBox/LookupField | Kit variable-height grid (300 rows, row detail, selection, activation, keyboard, scroll-to-row, pinned header) and lookup tests | Row-level keyboard model (no cell-range/copy/edit); full cell model stays in DataTable |
 | AppShell / Sidebar | `<header>`, `<aside>`, `<main>` landmarks; mobile toggle `aria-label`, `aria-expanded`; drawer `role=dialog` + `aria-modal` | Drawer focus trap/Escape/back, toggle focus restored | Kit + gallery mobile tests | |
 | Splitter | Separator `role=separator`, `aria-valuenow/min/max`, `aria-orientation`; collapse button label | Arrows/Home/End/Enter | Kit layout tests | |
-| Modal | `role=dialog`, `aria-modal`, `aria-label`, labelled close button | Initial focus, Tab trap, Escape/back/backdrop, focus return | Kit overlay + gallery modal tests | |
+| Modal | `role=dialog`, `aria-modal`, `aria-label`, labelled close button; `fullScreen` fills the viewport with safe-area header/body/footer padding and scrollable body | Initial focus, Tab trap, Escape/back/backdrop, focus return | Kit overlay + gallery modal tests + full-screen viewport/focus/Escape/Done tests (wide + mobile) | Full-screen mode ignores `size`; backdrop is outside the card only |
+| Navbar | `<header aria-label>`; title `{id}-title`, subtitle `{id}-subtitle`, back button labelled `backLabel` (`{id}-back`), left/right slots | Back button click or Enter/Space; slot controls keep their own keyboard path | Kit navbar title/back/action/Enter tests; gallery Mobile story | Top safe-area inset is owned by Navbar; avoid double padding inside another safe-area wrapper |
+| Tabbar | `<nav aria-label>`; items are buttons with `aria-current="page"` on active, badge-aware accessible labels and `aria-hidden` badge glyph | Roving tabindex; ArrowLeft/Right/Up/Down and Home/End select + move focus; Enter/Space selects | Kit tabbar click/arrow/Home/End/Enter/badge tests; gallery Mobile story | No sliding indicator or hide-on-scroll; disabled items are skipped |
+| Fab | Button with icon + optional label; `aria-label` (explicit or label fallback) | Click; Enter/Space | Kit fab click/Enter/disabled tests | Fixed positions use safe-area offsets; app decides whether a fixed FAB overlaps content |
+| Timeline | `<ol aria-label>`; items with tone `data-tone`, `aria-current="step"` on active, decorative rail/dots `aria-hidden` | Presentational (no interaction); content or `renderContent` can host controls | Kit timeline items/tones/active/aria tests; gallery Mobile story | Vertical only; no horizontal variant |
+| PullToRefresh | `{id}-viewport` is a labelled scroll region (`role=region`, `tabIndex=0`); `{id}-status` `role=status`/`aria-live=polite`; Refresh button labelled "Refresh"; indicator `aria-hidden` spinner while refreshing | Refresh button click or Enter/Space; pointer/mouse pull at scroll top follows pointer, releases at threshold, keeps shifted while `refreshing`; region focus allows keyboard scrolling | Kit short/full pull, early reset, trigger/complete, button Enter and inner-button tests (wide + mobile); gallery Mobile story | Pull gesture is pointer/mouse driven (button is the keyboard/touch-safe path); fixed `height` viewport | |
 | Drawer | Same dialog semantics, `data-side`; backdrop click close | Focus trap, Escape/back, scroll lock | Kit bottom/left drawer tests, gallery mobile | |
 | Popover / Dropdown / ContextMenu | Trigger `aria-haspopup`/`aria-expanded`; panel role; menu roles for menu content | Focus into panel, Escape restore, viewport flip/shift | Kit overlay tests | |
 | Tooltip | Panel `role=tooltip`; trigger hover/focus/Escape | Hover/focus show, Escape hide; outside click closes | Kit feedback/overlay tests | Trigger `aria-describedby` is not auto-wired on arbitrary children; pass `aria-label` or wire it in app code — follow-up |
@@ -92,6 +99,7 @@ reduced motion are exercised directly.
   `scrollTop`/`scrollLeft`; this keeps them in view on native Helder (sticky table cells do not move
   vertically) and the browser, and the interactive native smoke asserts the header/frozen geometry
   after real scrolls.
+- Phase 4: full-screen `Modal` keeps dialog semantics and focus trap/restore while filling the viewport with safe-area padding; `Navbar` has a labelled `<header>` and keyboard-activatable back button; `Tabbar` is a labelled `<nav>` with `aria-current`, roving tabindex and arrow selection; `Fab` has an aria-label and Enter/Space; `Timeline` marks the active step with `aria-current="step"` and hides decorative rails; `PullToRefresh` exposes a labelled scroll region, live status, Refresh button (Enter/Space) and reduced-motion transitions.
 - Phase 3: `Sheet` backdrop dismissal is press-origin aware so a wheel/column/sheet drag that ends outside the panel does not close it; `Picker` wheel input and keyboard both update selection without scrolling the underlying sheet. `Sheet` reuses the dialog focus trap/return, scroll lock, back/Escape and backdrop rules, adds a labelled resize grabber with detent keys and a pointer-following drag/dismiss; `ActionSheet` rows add explicit Enter/Space activation and skip disabled rows; `Picker` columns are labelled listboxes with `aria-selected` and keyboard/drag control; `SmartSelect` composes `List` + `SearchBar` + Popover/Sheet with focus into search and return to the trigger; `LookupField` Auto Sheet provides its own search focus and relay; `SearchBar`, `Stepper`, `SegmentedControl` and `Chip` have explicit labels/roles and keyboard paths; safe-area footer padding uses host tokens.
 - Phase 2: `List<T>` sections expose group labels via `aria-labelledby` and sticky headers; the index rail is a labelled navigation region; swipe actions have an always-focusable toggle and Escape close; reorder handles are labelled buttons with ArrowUp/ArrowDown and focus restoration; `VirtualList` sections announce global `aria-posinset`/`aria-setsize` and skip headers in keyboard navigation; `AccordionItem.render` panels keep embedded controls independent of the trigger. Sticky section headers were verified on native Helder and the browser in a scrolling container (the inset wrapper no longer clips them).
 - Phase 1: `VirtualList<T>`/`VirtualGrid<T>` expose `ItemState`, controlled active/selection keys and
@@ -121,7 +129,8 @@ reduced motion are exercised directly.
    its mobile Sheet presentation depends on the phase-3 Sheet.
 9. **Sheet drag**: pointer drag targets the grabber and header; body content scrolls independently. Height snaps animate on detent changes (disabled while dragging and under reduced motion); initial measurement does not animate.
 10. **Picker**: columns render all items and snap to the nearest fixed row; very long columns are not virtualised and there is no wrap-around. SmartSelect adds no select-all/free-text create. Stepper has no press-and-hold repeat.
-11. **List swipe/reorder**: swipe-out is a pointer/mouse gesture that follows the drag and snaps
+11. **PullToRefresh and Timeline**: pull-to-refresh is a pointer/mouse gesture at the top of a fixed-height scroll region (the Refresh button is the keyboard/touch-safe alternative); Timeline is vertical and presentational. Navbar/Tabbar/Fab own safe-area insets; safe-area tokens default to 0px and are host-set.
+12. **List swipe/reorder**: swipe-out is a pointer/mouse gesture that follows the drag and snaps
    at full-swipe/half-swipe thresholds (the actions toggle is the keyboard-accessible equivalent
    and the touch-safe path); swipeable rows disable mouse text selection (`user-select: none`)
    and use `touch-action: pan-y`; reorder is disabled while sections are present; VirtualList

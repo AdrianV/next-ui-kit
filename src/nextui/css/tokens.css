@@ -67,7 +67,9 @@
 
   /* host-settable safe-area insets (0 by default so native does not depend on env()) */
   --nextui-safe-top: 0px;
+  --nextui-safe-right: 0px;
   --nextui-safe-bottom: 0px;
+  --nextui-safe-left: 0px;
 }
 
 @media (prefers-color-scheme: dark) {

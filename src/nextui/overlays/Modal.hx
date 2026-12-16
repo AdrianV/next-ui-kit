@@ -26,6 +26,8 @@ class Modal extends View {
 	@:attribute var onClose:Void->Void = null;
 	@:attribute var title:String = null;
 	@:attribute var size:Size = Size.Md;
+	/** Fill the viewport (F7 Popup-style page dialog); ignores size. */
+	@:attribute var fullScreen:Bool = false;
 	@:attribute var dismissOnBackdrop:Bool = true;
 	@:attribute var dismissOnEscape:Bool = true;
 	@:attribute var className:String = "";
@@ -101,12 +103,13 @@ class Modal extends View {
 
 	function render()
 		<if {open}>
-			<div class={css.modalRoot} onclick={backdropClick}>
+			<div class={css.modalRoot} data-full-screen={fullScreen ? "true" : "false"} onclick={backdropClick}>
 				<div
 					id={id}
 					ref={panel}
 					class={Classes.join(css.modalCard, className)}
 					data-size={Std.string(size)}
+					data-full-screen={fullScreen ? "true" : "false"}
 					role="dialog"
 					aria-modal="true"
 					aria-label={title}

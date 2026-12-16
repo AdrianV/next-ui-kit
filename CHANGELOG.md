@@ -1,6 +1,46 @@
 # Changelog
 
-## Unreleased — mobile overlays and selection controls (phase 3, 2026-12-16)
+## 0.2.0 — shell patterns and close-out (phase 4, 2026-12-16)
+
+### Added
+
+- **`nav.Navbar`**: top app bar with optional back button (`{id}-back`, Enter/Space and click),
+  `title`/`subtitle`, `left`/`right` slots, `transparent` mode, top safe-area inset, `aria-label`.
+- **`nav.Tabbar` + `TabbarItem`**: bottom navigation destinations with icon/label/badge, roving
+  tabindex, ArrowLeft/Right/Up/Down and Home/End (selecting as they move), Enter/Space activation,
+  `aria-current="page"`, badge-aware accessible labels and bottom safe-area inset. `AppShell`
+  gains an optional `tabbar` slot rendered below the main body.
+- **`primitives.Fab` + `FabPosition`**: floating action button (icon, optional extended label,
+  aria-label fallback, Enter/Space, disabled); `Inline`, `BottomRight` or `BottomLeft`
+  positioning with safe-area offsets.
+- **`nav.Timeline` + `TimelineItem`**: vertical event timeline with time, title, content or
+  custom `renderContent`, tone-coloured/icon dots, connectors and an active step marked
+  `aria-current="step"`.
+- **`feedback.PullToRefresh`**: scroll region that follows a pull-down at the top, shows
+  pull/release/refreshing status and an indicator, triggers `onRefresh` at threshold and holds the
+  shifted state while controlled `refreshing` is true. Includes a visible Refresh button with
+  Enter/Space as the keyboard/touch-safe path; accessible scroll region (`role=region`,
+  `tabIndex=0`), status `role=status`, reduced-motion transitions.
+- **Full-screen `Modal` variant**: `fullScreen` fills the viewport with safe-area header/body/
+  footer padding and a scrollable body while keeping dialog semantics, focus trap/restore,
+  Escape/back/backdrop handling and scroll lock.
+- **Safe-area tokens**: added `--nextui-safe-left` and `--nextui-safe-right` alongside top/bottom
+  (all 0px by default; host-set). Adopted by Navbar, Tabbar, Fab, full-screen Modal, Sheet footer
+  and AppShell horizontal insets.
+- **Selection guide**: [docs/selection-guide.md](docs/selection-guide.md) maps common jobs to
+  overlays, selection/input, collections, shell/navigation and feedback controls, including
+  Select vs SmartSelect vs LookupField, List vs VirtualList vs DataTable, and mobile/a11y checklists.
+- **0.2.0 version bump** in `haxelib.json` (0.1.0 was the first tagged release).
+- Fixture/gallery: `MobileDemoView` adds Navbar, Tabbar, Fab, Timeline, PullToRefresh and the
+  full-screen Modal; native/browser/mobile tests cover them.
+
+### Changed
+
+- `AppShell` header applies horizontal safe-area insets and exposes the optional `tabbar` slot;
+  existing header/sidebar/body callers are unchanged.
+- `Modal` roots/cards expose `data-full-screen`; `fullScreen` ignores `size`.
+
+## 0.2.0 — mobile overlays and selection controls (phase 3, 2026-12-16)
 
 ### Added
 
@@ -67,7 +107,7 @@
   programmatic click dispatch still closes it for compatibility. Tests cover a press on a picker
   column followed by a backdrop click, a genuine backdrop press, and wheel selection.
 
-## Unreleased — list family and composable accordion (phase 2, 2026-12-16)
+## 0.2.0 — list family and composable accordion (phase 2, 2026-12-16)
 
 ### Added
 
@@ -134,7 +174,7 @@
 - Reorder keyboard actions keep focus on the moved handle; drag targets are computed from measured
   row midpoints and clamped.
 
-## Unreleased — composable collections and lookup fields (phase 1, 2026-12-16)
+## 0.2.0 — composable collections and lookup fields (phase 1, 2026-12-16)
 
 ### Added
 

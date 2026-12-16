@@ -54,6 +54,7 @@ or add application classes through `className` — no component source changes a
 | `--nextui-focus-ring` | 3px blue halo | `:focus-visible` rings |
 | `--nextui-shadow-sm` / `-md` | soft raise / popover shadow | Cards, menus, popovers |
 | `--nextui-z-modal` / `-drawer` / `-popover` / `-tooltip` / `-toast` | 1000 / 1000 / 1100 / 1200 / 1300 | Overlay stacking |
+| `--nextui-safe-top` / `-right` / `-bottom` / `-left` | 0px | Host-set safe-area insets (notch/home indicator); 0px by default so native does not depend on `env()`. Consumed by Navbar (top), Tabbar/Fab/Sheet footer/full-screen Modal (bottom), Fab/Modal (sides) and AppShell horizontal insets. Set them on `:root` or a theme container in the host. |
 
 ## Themes and density
 
@@ -64,8 +65,9 @@ or add application classes through `className` — no component source changes a
 - **Density**: `data-density="compact"` on a container tightens control heights, padding and the
   middle font size; the default is comfortable/touch-sized. Place it on the app root (not on
   `:root` only) so all descendants inherit.
-- **Reduced motion**: `.spinner` animation stops under
-  `@media (prefers-reduced-motion: reduce)`; the gallery captures emulate that preference.
+- **Reduced motion**: `.spinner` animation stops and Sheet/Picker/PullToRefresh/list transitions
+  are disabled under `@media (prefers-reduced-motion: reduce)`; the gallery captures emulate that
+  preference.
 
 Example override in application CSS:
 

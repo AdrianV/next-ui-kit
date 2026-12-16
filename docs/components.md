@@ -1,4 +1,6 @@
-# Component catalog (0.1 + phases 1-3)
+# Component catalog (0.1 + phases 1-4; 0.2.0)
+
+For "which control should I use?" see [selection-guide.md](selection-guide.md).
 
 The catalog is grouped by package. Every component is a Coconut `View` compiled from the same
 source for native Helder and browser; typed enums (`Variant`, `Size`, `Tone`, `Space`, `Direction`,
@@ -23,6 +25,7 @@ reference for attributes, events and states; the gallery in
 | `Button` | `onPress`, `variant` (`Primary`/`Secondary`/`Outline`/`Ghost`/`Danger`), `size`, `disabled`, `loading`, `type` (`ButtonType`), `icon`, `className`. |
 | `IconButton` | Icon-only button with required `label` → `aria-label`; `onPress`, `variant`, `size`, `disabled`. |
 | `Link` | `href` and/or `onClick`; app navigation stays app-owned (cancelable click), `className`; renders an anchor. |
+| `Fab` / `FabPosition` | Floating action button: `icon`, optional extended `label` (aria-label fallback), `onPress`, `disabled`, `size`, `position` (`Inline` default, or fixed `BottomRight`/`BottomLeft` with safe-area offsets); Enter/Space activates. |
 | `Chip` | Token/filter chip: `label`/children, optional `icon`, `tone`, `size`, `disabled`; `onSelect` renders a button with `aria-pressed` (controlled `selected`), `removable` adds `{id}-remove` with `onRemove` (click does not select). |
 | `Divider` | Horizontal separator (`className`, token colour). |
 | `Spacer` | Flex spacer for toolbars/rows (`size`). |
@@ -42,6 +45,7 @@ Example:
 | Component | Summary / key API |
 | --- | --- |
 | `Alert` | Inline `role="alert"` message: `tone`, `title`, optional dismiss `onClose`, children. |
+| `PullToRefresh` | Scroll region with pull-down refresh: `onRefresh`, controlled `refreshing`, `disabled`, `threshold`, `height`, custom status texts, `body` slot; pointer pull follows and snaps, triggers at threshold and holds while refreshing; Refresh button (`{id}-refresh`, Enter/Space) is the keyboard/touch-safe path; `{id}-viewport` is a `role=region` scroll area, `{id}-status` is `role=status`, `{id}-indicator`/`{id}-content` show the shift; reduced motion. |
 | `Badge` | Small status label: `tone`, children. |
 | `Progress` | Determinate `role="progressbar"`: `value`, `max`, `tone`; ARIA value attributes. |
 | `Spinner` | `role="status"` loading indicator: `label` → `aria-label`, `size`; honours reduced motion. |
@@ -90,7 +94,7 @@ final form = new FormState(["name", "email"], ["name" => "", "email" => ""], [
 | --- | --- |
 | `OverlayController` | Per-app overlay state: `confirm(options):Promise<Bool>`, `alert(options):Promise<Noise>`, `prompt(options):Promise<Null<String>>`, `toast(message, ?options):ActiveToast`, `dismissToast(id)`; `activeDialogs()`/`activeToasts()`. |
 | `OverlayHost` | Renders the controller's active dialogs and toasts (`controller`); focus trap/return, Escape/back/backdrop dismissal, scroll lock. |
-| `Modal` | Declarative dialog: `open`, `title`, `onClose`, `size`, named slots `body`/`footer`; `role="dialog"`, `aria-modal`, close button; focus trap and restore. |
+| `Modal` | Declarative dialog: `open`, `title`, `onClose`, `size`, `fullScreen` (fills the viewport with safe-area header/body/footer padding and a scrollable body; ignores `size`), named slots `body`/`footer`; `role="dialog"`, `aria-modal`, close button; focus trap and restore. |
 | `Drawer` | Side/bottom sheet: `open`, `side` (`DrawerSide`), `title`, `onClose`, `width`, children; modal semantics and scroll lock. |
 | `Sheet` | Bottom sheet: `open`, `onClose`, `title`/`ariaLabel`, `detents:Array<Float>` (fractions of viewport height, default `[0.5, 0.9]`), controlled `detent`/`onDetentChange`, or `autoHeight` for content-driven height; `body`/`footer` slots; grabber and header drag follows the pointer and snaps to the nearest detent, dragging below half of the lowest detent dismisses; grabber `{id}-grabber` with ArrowUp/Down/Home/End; `{id}-backdrop` closes only when the press both started and ended on the backdrop (a drag from inside the sheet that ends over it does not close); focus trap/restore, scroll lock, back/Escape, safe-area footer (`--nextui-safe-bottom`); `data-detent`/`data-dragging`/`data-animating`. |
 | `ActionSheet` / `ActionSheetItem` | Auto-height Sheet with title/message, action buttons (`id`, `label`, optional `icon`, `destructive`, `disabled`), ArrowUp/Down/Home/End and Enter/Space, `onSelect:String->Void` then close, cancel footer (`{id}-cancel`); rows `{id}-item-{itemId}`, menu `{id}-menu`. |
@@ -114,7 +118,7 @@ overlays.confirm({title: "Delete?", message: "This cannot be undone.", confirmLa
 
 | Component | Summary / key API |
 | --- | --- |
-| `AppShell` | Application frame with named slots `header`/`sidebar`/`body`; `breakpoint` (default 720px). Below it the sidebar becomes a left `Drawer` opened by a header toggle; `data-narrow`, drawer focus trap/Escape/back. |
+| `AppShell` | Application frame with named slots `header`/`sidebar`/`body` and optional `tabbar` (rendered below the body, wrapper `{id}-tabbar`); `breakpoint` (default 720px). Below it the sidebar becomes a left `Drawer` opened by a header toggle; `data-narrow`, drawer focus trap/Escape/back; header applies horizontal safe-area insets. |
 | `Layout` / `Pane` | Compose resizable regions from panes (show/hide, min/max). |
 | `Splitter` | `first`/`second` named slots; `ratio`, `onRatioChange`, `collapsed`, `onCollapsedChange`, `minRatio`/`maxRatio`, `orientation`; mouse drag + arrow/Home/End/Enter keys; collapse button; nestable. |
 
@@ -162,6 +166,9 @@ focus into the popup.
 | `MenuBar` / `MenuBarMenu` | Top-level menu bar with popup `Menu`s; arrows/Enter/Escape, focus restore. |
 | `Breadcrumbs` / `BreadcrumbItem` | `<nav aria-label="Breadcrumb">` with links/buttons; `aria-current="page"`. |
 | `Pagination` | `page`, `pageCount`, `onPageChange`; ellipsis window, prev/next labels, `aria-current`. |
+| `Navbar` | Top app bar (`<header>`): `title`, `subtitle`, `back` + `backLabel` + `onBack` (`{id}-back`, click or Enter/Space), `left`/`right` slots, `transparent`, `ariaLabel`, top safe-area inset; title `{id}-title`, subtitle `{id}-subtitle`. |
+| `Tabbar` / `TabbarItem` | Bottom destinations (`<nav>`): `items` (`id`, `label`, optional `icon`, `badge`, `disabled`), controlled `active`/`onChange`; `aria-current="page"`, badge-aware aria-label, roving tabindex, arrows/Home/End select + focus, Enter/Space, bottom safe-area inset; items `{id}-item-{itemId}`. |
+| `Timeline` / `TimelineItem` | Vertical event history (`<ol aria-label>`): items `id`, `title`, optional `time`, `content` or `renderContent`, `icon`, `tone` (`Default`/`Accent`/`Success`/`Warning`/`Danger`/`Muted`), `active` (`aria-current="step"`); item ids `{id}-item-{itemId}`, dots `{id}-dot-{itemId}`. |
 | `Accordion` / `AccordionItem` | Controlled open set (`open`/`onOpenChange` or string list), multiple-open support, disabled, keyboard; ARIA expanded/controls/region. `AccordionItem.render` supplies arbitrary body markup (with the string `content` as fallback) and `renderTitle` customises the trigger's inline title content; inputs/buttons inside a panel do not toggle it. |
 | `List<T>` / `ListItem` | Composable listbox. Generic form: `items`, `itemKey`, `renderItem:(T, ItemState)->RenderResult`, controlled `selectionMode`/`selectedKeys`/`onSelectedChange` or legacy `selected`/`onSelect`; `activeKey`/`onActiveChange`, `onActivate`, `activateOnClick`, `handle`. Sections: `sections:Array<ListSection<T>>` with sticky headers, `inset`, `showIndex` rail (`{id}-index-{sectionId}`), `stickyHeaders`; `loading`/`loadingText` and `emptyText` states. Mobile behaviors: `swipeActions:T->Array<ListAction>` + `onAction` (the row content follows the pointer; a closed row stays open only when fully dragged out to the action width, early release animates closed, and an open row drags back and closes past half width; an always-tab-focusable "Actions for …" toggle and Escape close are the keyboard path; swipeable rows are `user-select: none` with `touch-action: pan-y`, and the press is default-prevented so a mouse drag never starts text selection), `reorderable` + `onReorder:Array<T>->Void` (drag handle or ArrowUp/ArrowDown on the handle; flat lists only). `ListItem` is the convenience row (`id`, `label`, `description`, `icon`, `disabled`, `badge`, optional `avatar` initials) and renders through the built-in row when `renderItem` is absent. Rows are `role=option`; arrow/Home/End move DOM focus and skip headers/index buttons; Enter selects+activates, Space selects/toggles. |
 | `VirtualList<T>` | Scroll-driven virtual list with custom markup: `items`, `itemKey:T->String`, `renderItem:(T, ItemState)->RenderResult`, `height`, `itemHeight` (fixed height or estimate), `variableHeights` (measured per-key heights), `overscan`, controlled `activeKey`/`onActiveChange`, `selectionMode`/`selectedKeys`/`onSelectedChange`, `onActivate`, `activateOnClick`, `role` (`list` default or `listbox`), `focusable`, `handle:Ref<CollectionHandle>`, `ariaLabel`, `emptyText`. Sections: `sections:Array<ListSection<T>>` (with `stickyHeaders`, default true) render headers and rows in one window; the current section header is pinned in an overlay and `scrollToKey(sectionId)` jumps to a section. Also `swipeActions`/`onAction` (same drag-follow/full-swipe-to-open/half-drag-to-close gesture as `List`, with the actions toggle as the keyboard path), `reorderable`/`onReorder`, `onEndReached`/`endReachedThreshold` (infinite scroll; re-arms when scrolling away or rows grow). Renders only the window plus spacers; keyboard ArrowUp/Down, PageUp/Down (measured heights), Home/End (skip headers), Enter to activate and Space to select; ARIA `aria-posinset`/`aria-setsize`/`aria-activedescendant`. |
@@ -306,7 +313,7 @@ focus is on a `gridcell`.
 post-layout notification (firing only when the element's measured size changed); collections also
 measure rendered rows after each update, so measured heights do not depend on the observer alone.
 
-## Known limitations (0.1 + phases 1-3)
+## Known limitations (0.1 + phases 1-4; 0.2.0)
 
 - Column groups/column menu and tree/group rows (grid); `VirtualGrid` has no inline editing,
   column resizing/moving or frozen columns (use `DataTable`); virtual `DataTable` rows with
@@ -322,6 +329,7 @@ measure rendered rows after each update, so measured heights do not depend on th
   `Presentation.Popover` to keep the anchored panel at every width. `ComboBox` keeps focus in
   the input and uses `aria-activedescendant` (the previous focus-moves-into-options behavior
   changed).
+- `PullToRefresh` pulls only with a pointer/mouse gesture at scroll top (the Refresh button is the keyboard/touch-safe alternative); its scroll viewport has a fixed `height` and content scrolls inside it. `Navbar` owns the top safe-area inset and `Tabbar`/`Sheet`/`Fab` the bottom/edge insets; when nesting `Navbar` inside `AppShell`'s header wrapper only one should add top padding (tokens are 0 by default). `Timeline` is vertical only; `Tabbar` has no sliding indicator or hide-on-scroll.
 - `Sheet` drag starts on the grabber/header (body content scrolls independently); a drag from inside that ends over the backdrop does not dismiss via the synthesized click; detent snaps
   animate unless dragging or reduced motion, and auto-height sheets snap back after an incomplete
   drag. `Picker` renders all items per column at a fixed 40px row height, does not wrap, and is

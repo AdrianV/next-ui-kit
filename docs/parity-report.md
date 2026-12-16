@@ -4,9 +4,9 @@ Release: **nextui 0.1.0** (2026-12-15) + parity/grid update (same day)
 Scope: portable business UI kit for native Helder (hxmc) and browser (coconut-vdom/js-gen).  
 Detailed per-feature checklist: [parity-w2ui.md](parity-w2ui.md).
 
-> This file is the **0.1 + parity/grid snapshot** (2026-12-15). The phase 1-3 additions
+> This file is the **0.1 + parity/grid snapshot** (2026-12-15). The phase 1-4 additions in **0.2.0**
 > (composable collections, lookup fields, shared virtualizer, list family and composable
-> accordion, mobile overlays and selection controls; 2026-12-16) and current check counts are recorded in
+> accordion, mobile overlays and selection controls, shell patterns and close-out; 2026-12-16) and current check counts are recorded in
 > [CHANGELOG.md](../CHANGELOG.md), the kit [README](../README.md) and
 > [parity-framework7.md](parity-framework7.md).
 
