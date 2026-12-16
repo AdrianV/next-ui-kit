@@ -37,7 +37,11 @@ class NumericInput extends View {
 
 	@:state var text:String = "";
 	var lastValue:Null<Float> = null;
+	var lastSignature:String = null;
 	var initialized = false;
+
+	function formatSignature():String
+		return locale.code + "|" + Std.string(kind) + "|" + Std.string(decimals) + "|" + Std.string(currency);
 
 	function digits():Int
 		return decimals ?? (kind == Percent ? 1 : 2);
@@ -74,11 +78,16 @@ class NumericInput extends View {
 
 	override function viewDidMount() {
 		initialized = true;
+		lastSignature = formatSignature();
 		syncFromValue(true);
 	}
 
 	override function viewDidUpdate() {
-		if (initialized && !same(value, lastValue)) syncFromValue(false);
+		var signature = formatSignature();
+		if (initialized && (!same(value, lastValue) || signature != lastSignature)) {
+			lastSignature = signature;
+			syncFromValue(false);
+		}
 	}
 
 	function inputChanged(event:Event) {
@@ -113,6 +122,7 @@ class NumericInput extends View {
 			class={Classes.join(css.root, className)}
 			data-size={Std.string(size)}
 			data-invalid={invalid ? "true" : "false"}
+			data-locale={locale.code}
 			data-value={value == null ? "" : Std.string(value)}
 			oninput={inputChanged}
 			onblur={blurred}

@@ -1,5 +1,58 @@
 # Changelog
 
+## Unreleased — locale-aware inputs (input i18n, 2026-12-16)
+
+### Added
+
+- **Locale presets (21)**: US and major European locales with decimal/thousands separators,
+  currency symbol/placement, date pattern, time pattern, month names, short weekday names, first
+  day of week and picker labels:
+  `en-US` (default `Locale.English`), `en-GB`, `de-DE`, `de-AT`, `de-CH`, `fr-FR`,
+  `fr-CH`, `es-ES`, `it-IT`, `nl-NL`, `pt-PT`, `pl-PL`, `sv-SE`, `nb-NO`,
+  `da-DK`, `fi-FI`, `cs-CZ`, `hu-HU`, `ro-RO`, `el-GR`, `tr-TR`.
+  `Locale.all()` lists them in display order; `Locale.forCode("de-AT" | "de_AT" | "de" | ...)`
+  resolves by full tag or language fallback (returns null when unknown).
+- **Number/money/percent parsing hardening**: space-grouping locales accept regular, NBSP and
+  narrow-NBSP grouping; Swiss accepts straight or typographic apostrophes; Unicode minus signs
+  normalise; `parseMoney` accepts the locale symbol/code plus common symbols (`€`, `£`, `,
+  `CHF`, `zł`, `Kč`, `Ft`, `lei`, `kr`, `₺`, ...) and an explicit currency override; percent
+  accepts a space before `%`.
+- **Locale date/time formatting and parsing**: `formatDate`/`parseDate`,
+  `formatTime`/`parseTime`, `formatDateTime`/`parseDateTime`, `monthName`,
+  `weekdayLabels`, `formatTimeParts`. Patterns use `YYYY`, `MM`, `DD` and `HH`/`hh`/`mm`/`A`
+  (for example `MM/DD/YYYY`, `DD.MM.YYYY`, `YYYY-MM-DD`, `YYYY.MM.DD.`, `hh:mm A`).
+  Parsing validates real calendar dates and times, accepts ISO text as a fallback, and supports
+  US 12-hour times with AM/PM (plus 24-hour input in 12-hour locales). The model value stays ISO
+  (`YYYY-MM-DD`, `HH:mm`, `YYYY-MM-DDTHH:mm`).
+- **Locale-aware temporal inputs**: `DateField`, `TimeField` and `DateTimeField` accept
+  `locale` (default `Locale.English`) and display/parse the locale's date/time pattern in a text
+  input (with `data-input-mode="localized"`, `data-locale`, `data-date-pattern`,
+  `data-time-pattern`). Typing is kept as-is until blur; blur reformats or clears invalid input.
+  `nativeInput={true}` retains the previous native `input type=date/time/datetime-local` and raw
+  ISO display. The calendar/time popover localizes month names, weekday headers, first day of
+  week (Sunday for en-US, Monday for European locales), 24h vs 12h grids with localized AM/PM
+  buttons, and the Hour/Minute/Today/Now/Clear/Apply/Choose/Previous/Next labels; day aria-labels
+  use the locale date form.
+- **i18n fixture**: `I18nDemoView` (mounted in the kit and the gallery **Forms** story) switches
+  locale and shows number, money, percent, date, time, date-time and a native date field, with a
+  raw-value mirror.
+- **Tests**: data-driven round-trips for all 21 locales, specific separator/currency/date/time
+  expectations (US, UK, German, French, Swiss, Dutch, Polish, Swedish, Hungarian, ...), UI tests for
+  en-US ↔ de-DE reformatting, localized typing and blur, German calendar/24h picker, en-US
+  calendar/AM-PM picker, invalid/ISO fallbacks and native date mode.
+
+### Changed
+
+- `DateField`/`TimeField`/`DateTimeField` now default to localized text inputs using
+  `Locale.English` (US format, 12-hour time); pass `nativeInput={true}` to keep the native input
+  types and ISO display.
+- `NumericInput` reformats when its locale/kind/decimals/currency signature changes, in addition
+  to value changes; temporal inputs derive their display from value + locale so switching locale
+  immediately reformats.
+- Number/money/percent/date/time defaults: `Locale.English` is now `en-US` (`MM/DD/YYYY`,
+  `hh:mm A`, Sunday-first); `Locale.German`/`Locale.French` keep their separators and gain
+  patterns, month/weekday names and picker labels.
+
 ## Unreleased — sticky, independently scrollable list index rail (2026-12-16)
 
 ### Fixed

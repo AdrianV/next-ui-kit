@@ -2,6 +2,7 @@ package nextui.forms;
 
 import nextui.Size;
 import nextui.TemporalKind;
+import nextui.util.Locale;
 
 import coconut.ui.View;
 
@@ -18,6 +19,10 @@ class DateTimeField extends View {
 	@:attribute var required:Bool = false;
 	@:attribute var invalid:Bool = false;
 	@:attribute var size:Size = Md;
+	/** Locale used for the visible date/time format and picker names. */
+	@:skipCheck @:attribute var locale:Locale = Locale.English;
+	/** Keep the native date/time input and raw ISO display instead of localized text. */
+	@:attribute var nativeInput:Bool = false;
 	@:attribute var ariaLabel:String = null;
 	@:attribute var ariaDescribedBy:String = null;
 	@:attribute var className:String = "";
@@ -36,6 +41,8 @@ class DateTimeField extends View {
 			required={required}
 			invalid={invalid}
 			size={size}
+			locale={locale}
+			nativeInput={nativeInput}
 			ariaLabel={ariaLabel}
 			ariaDescribedBy={ariaDescribedBy}
 			className={className}

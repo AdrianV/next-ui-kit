@@ -289,3 +289,19 @@ Framework7-informed mobile track; see [parity-framework7.md](parity-framework7.m
 - Added a 20-section rail fixture and native/browser/mobile assertions; final counts: native
   **806 checks**, browser **781 checks** at 800px, **789 mobile checks** at 360×640, CSS 101,047
   bytes; gallery 24 native visual checks / 6 captures, 48 browser checks, 4/4 baselines.
+
+## Follow-up — locale-aware inputs / input i18n (2026-12-16)
+
+- **Locale presets (21)**: en-US (default), en-GB, de-DE/AT/CH, fr-FR/CH, es-ES, it-IT, nl-NL,
+  pt-PT, pl-PL, sv-SE, nb-NO, da-DK, fi-FI, cs-CZ, hu-HU, ro-RO, el-GR, tr-TR; `Locale.all()` and
+  `Locale.forCode` with language fallback.
+- **Numbers/money/percent**: decimal/thousands separators, currency symbol/placement, space/NBSP
+  grouping, Swiss apostrophe grouping, currency symbol/code/override parsing, percent spacing.
+- **Dates/times**: per-locale patterns, validation, ISO fallback, localized month/weekday names,
+  first day of week, 12/24-hour time, localized picker labels.
+- **Fields**: `DateField`/`TimeField`/`DateTimeField` default to localized text inputs and
+  parsers with `nativeInput` escape hatch; `NumericInput` reformats when locale/kind/decimals/
+  currency changes.
+- **Fixture/gallery coverage**: `I18nDemoView` + locale-aware Forms story; native **842 checks**,
+  browser **817 checks** at 800px, **825 mobile checks** at 360×640, deterministic browser CSS
+  (101,804 bytes); gallery 24 native visual checks / 6 captures, 49 browser checks, 4/4 baselines.

@@ -8,6 +8,7 @@ import nextui.overlays.Popover;
 import nextui.overlays.PopoverPlacement;
 import nextui.primitives.Icon;
 import nextui.util.Classes;
+import nextui.util.Locale;
 import nextui.util.TemporalMath;
 import portable.Dom.Element;
 import portable.Dom.Event;
@@ -34,6 +35,10 @@ class TemporalInput extends View {
 	@:attribute var required:Bool = false;
 	@:attribute var invalid:Bool = false;
 	@:attribute var size:Size = Md;
+	/** Locale used for the visible date/time format, parsing and picker names. */
+	@:skipCheck @:attribute var locale:Locale = Locale.English;
+	/** Keep the native date/time/datetime-local input and raw ISO display instead of localized text. */
+	@:attribute var nativeInput:Bool = false;
 	@:attribute var ariaLabel:String = null;
 	@:attribute var ariaDescribedBy:String = null;
 	@:attribute var className:String = "";
@@ -44,6 +49,7 @@ class TemporalInput extends View {
 	@:state var draftDate:String = "";
 	@:state var draftHour:Int = 0;
 	@:state var draftMinute:Int = 0;
+	@:state var editingText:String = null;
 	@:ref var root:Element;
 	var pendingFocus = false;
 
@@ -59,6 +65,28 @@ class TemporalInput extends View {
 
 	function pickerIcon():IconName
 		return kind == Kind.Time ? Clock : Calendar;
+
+	function formatValue(value:String):String {
+		if (value == null || value == "") return "";
+		if (nativeInput) return value;
+		return switch kind {
+			case Kind.Date: locale.formatDate(value);
+			case Kind.Time: locale.formatTime(value);
+			case Kind.DateTime: locale.formatDateTime(value);
+		}
+	}
+
+	function parseText(raw:String):String {
+		if (raw == null) return "";
+		if (StringTools.trim(raw).length == 0) return "";
+		if (nativeInput) return StringTools.trim(raw);
+		return switch kind {
+			case Kind.Date: locale.parseDate(raw) ?? "";
+			case Kind.Time: locale.parseTime(raw) ?? "";
+			case Kind.DateTime: locale.parseDateTime(raw) ?? "";
+		}
+	}
+
 
 	static function parseDatePart(value:String):{year:Int, month:Int, day:Int} {
 		var now = TemporalMath.nowParts();
@@ -115,6 +143,7 @@ class TemporalInput extends View {
 
 	function openPicker() {
 		if (disabled || readOnly) return;
+		editingText = null;
 		initDraft();
 		open = true;
 		pendingFocus = true;
@@ -151,6 +180,23 @@ class TemporalInput extends View {
 		if (kind == Kind.Time) emit(draftTime(), false);
 	}
 
+	function choosePeriod(pm:Bool) {
+		var next = draftHour % 12 + (pm ? 12 : 0);
+		draftHour = next;
+		if (kind == Kind.Time) emit(draftTime(), false);
+	}
+
+	function hourChoices():Array<Int> {
+		if (!locale.hour12) return [for (hour in 0...24) hour];
+		return [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+	}
+
+	function displayedHour(hour:Int):Int {
+		if (!locale.hour12) return hour;
+		var h = hour % 12;
+		return h == 0 ? 12 : h;
+	}
+
 	function chooseMinute(minute:Int) {
 		draftMinute = minute;
 		if (kind == Kind.Time) emit(draftTime());
@@ -175,7 +221,27 @@ class TemporalInput extends View {
 
 	function changed(event:Event) {
 		var input:InputElement = cast event.currentTarget;
-		if (onChange != null) onChange(input.value);
+		if (nativeInput) {
+			if (onChange != null) onChange(input.value);
+			return;
+		}
+		editingText = input.value;
+		var parsed = parseText(input.value);
+		if (onChange != null) onChange(parsed);
+	}
+
+	function blurred(event:Event) {
+		if (nativeInput) return;
+		var raw = editingText != null ? editingText : formatValue(value);
+		var parsed = parseText(raw);
+		editingText = null;
+		if (onChange != null) onChange(parsed);
+	}
+
+	function displayValue():String {
+		if (nativeInput) return value == null ? "" : value;
+		if (editingText != null) return editingText;
+		return formatValue(value);
 	}
 
 	function keyDown(event:KeyboardEvent) {
@@ -188,7 +254,8 @@ class TemporalInput extends View {
 
 	function weeks():Array<Array<Int>> {
 		var out:Array<Array<Int>> = [];
-		var lead = TemporalMath.firstWeekday(viewYear, viewMonth);
+		var mondayFirst = TemporalMath.firstWeekday(viewYear, viewMonth);
+		var lead = locale.firstDayOfWeek == 0 ? (mondayFirst + 1) % 7 : mondayFirst;
 		var total = TemporalMath.daysInMonth(viewYear, viewMonth);
 		var cells:Array<Int> = [];
 		for (i in 0...lead) cells.push(0);
@@ -202,10 +269,8 @@ class TemporalInput extends View {
 		return out;
 	}
 
-	function monthTitle():String {
-		var names = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-		return names[viewMonth] + " " + viewYear;
-	}
+	function monthTitle():String
+		return locale.monthName(viewMonth) + " " + viewYear;
 
 	function dayId(day:Int):Null<String>
 		return id == null ? null : id + "-day-" + TemporalMath.formatDate(viewYear, viewMonth, day);
@@ -241,15 +306,16 @@ class TemporalInput extends View {
 	function renderCalendar() {
 		var todayKey = TemporalMath.todayKey();
 		var selectedKey = draftDate;
+		var weekdays = locale.weekdayLabels();
 		return <div class={pickerCss.calendar}>
 			<div class={pickerCss.calendarHeader}>
-				<button id={id == null ? null : id + "-prev-month"} type="button" class={pickerCss.calendarNav} aria-label="Previous month" onclick={_ -> shiftMonth(-1)}><Icon name={ChevronLeft} size={Sm} /></button>
+				<button id={id == null ? null : id + "-prev-month"} type="button" class={pickerCss.calendarNav} aria-label={locale.previousMonthLabel} onclick={_ -> shiftMonth(-1)}><Icon name={ChevronLeft} size={Sm} /></button>
 				<span id={id == null ? null : id + "-month-label"} class={pickerCss.calendarTitle}>{monthTitle()}</span>
-				<button id={id == null ? null : id + "-next-month"} type="button" class={pickerCss.calendarNav} aria-label="Next month" onclick={_ -> shiftMonth(1)}><Icon name={ChevronRight} size={Sm} /></button>
+				<button id={id == null ? null : id + "-next-month"} type="button" class={pickerCss.calendarNav} aria-label={locale.nextMonthLabel} onclick={_ -> shiftMonth(1)}><Icon name={ChevronRight} size={Sm} /></button>
 			</div>
 			<div class={pickerCss.calendarGrid}>
-				<for {label in ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]}>
-					<span class={pickerCss.calendarWeekday}>{label}</span>
+				<for {index in 0...weekdays.length}>
+					<span id={id == null ? null : id + "-weekday-" + Std.string(index)} class={pickerCss.calendarWeekday}>{weekdays[index]}</span>
 				</for>
 				<for {week in weeks()}>
 					<for {day in week}>
@@ -262,7 +328,7 @@ class TemporalInput extends View {
 								class={pickerCss.calendarDay}
 								data-selected={TemporalMath.formatDate(viewYear, viewMonth, day) == selectedKey ? "true" : "false"}
 								data-today={TemporalMath.formatDate(viewYear, viewMonth, day) == todayKey ? "true" : "false"}
-								aria-label={TemporalMath.formatDate(viewYear, viewMonth, day)}
+								aria-label={locale.formatDate(TemporalMath.formatDate(viewYear, viewMonth, day))}
 								aria-pressed={TemporalMath.formatDate(viewYear, viewMonth, day) == selectedKey ? "true" : "false"}
 								onclick={_ -> chooseDay(day)}
 							>{Std.string(day)}</button>
@@ -274,27 +340,52 @@ class TemporalInput extends View {
 	}
 
 	function renderHours() {
+		var choices = hourChoices();
+		var selectedDisplayed = displayedHour(draftHour);
+		var isPm = draftHour >= 12;
 		return <div class={pickerCss.timeColumn}>
-			<div class={pickerCss.timeHeading}>Hour</div>
+			<div class={pickerCss.timeHeading}>{locale.hourLabel}</div>
 			<div class={pickerCss.timeGrid}>
-				<for {hour in 0...24}>
+				<for {choice in choices}>
 					<button
-						id={id == null ? null : id + "-hour-" + Std.string(hour)}
+						id={id == null ? null : id + "-hour-" + Std.string(choice)}
 						type="button"
 						class={pickerCss.timeButton}
-						data-selected={hour == draftHour ? "true" : "false"}
-						aria-label={"Hour " + Std.string(hour)}
-						aria-pressed={hour == draftHour ? "true" : "false"}
-						onclick={_ -> chooseHour(hour)}
-					>{TemporalMath.pad2(hour)}</button>
+						data-selected={choice == selectedDisplayed ? "true" : "false"}
+						aria-label={locale.hourLabel + " " + Std.string(choice)}
+						aria-pressed={choice == selectedDisplayed ? "true" : "false"}
+						onclick={_ -> chooseHour(locale.hour12 ? (choice % 12) + (isPm ? 12 : 0) : choice)}
+					>{TemporalMath.pad2(choice)}</button>
 				</for>
 			</div>
+			<if {locale.hour12}>
+				<div class={pickerCss.timePeriodRow}>
+					<button
+						id={id == null ? null : id + "-ampm-am"}
+						type="button"
+						class={pickerCss.timePeriodButton}
+						data-selected={!isPm ? "true" : "false"}
+						aria-label={locale.amLabel}
+						aria-pressed={!isPm ? "true" : "false"}
+						onclick={_ -> choosePeriod(false)}
+					>{locale.amLabel}</button>
+					<button
+						id={id == null ? null : id + "-ampm-pm"}
+						type="button"
+						class={pickerCss.timePeriodButton}
+						data-selected={isPm ? "true" : "false"}
+						aria-label={locale.pmLabel}
+						aria-pressed={isPm ? "true" : "false"}
+						onclick={_ -> choosePeriod(true)}
+					>{locale.pmLabel}</button>
+				</div>
+			</if>
 		</div>;
 	}
 
 	function renderMinutes() {
 		return <div class={pickerCss.timeColumn}>
-			<div class={pickerCss.timeHeading}>Minute</div>
+			<div class={pickerCss.timeHeading}>{locale.minuteLabel}</div>
 			<div class={pickerCss.timeGrid}>
 				<for {minute in 0...60}>
 					<button
@@ -302,7 +393,7 @@ class TemporalInput extends View {
 						type="button"
 						class={pickerCss.timeButton}
 						data-selected={minute == draftMinute ? "true" : "false"}
-						aria-label={"Minute " + Std.string(minute)}
+						aria-label={locale.minuteLabel + " " + Std.string(minute)}
 						aria-pressed={minute == draftMinute ? "true" : "false"}
 						onclick={_ -> chooseMinute(minute)}
 					>{TemporalMath.pad2(minute)}</button>
@@ -323,10 +414,10 @@ class TemporalInput extends View {
 				</div>
 			</if>
 			<div class={pickerCss.temporalFooter}>
-				<button id={id == null ? null : id + "-now"} type="button" class={pickerCss.temporalAction} onclick={_ -> chooseNow()}>{kind == Kind.Time ? "Now" : "Today"}</button>
-				<button id={id == null ? null : id + "-clear"} type="button" class={pickerCss.temporalAction} onclick={_ -> clearValue()}>Clear</button>
+				<button id={id == null ? null : id + "-now"} type="button" class={pickerCss.temporalAction} onclick={_ -> chooseNow()}>{kind == Kind.Time ? locale.nowLabel : locale.todayLabel}</button>
+				<button id={id == null ? null : id + "-clear"} type="button" class={pickerCss.temporalAction} onclick={_ -> clearValue()}>{locale.clearLabel}</button>
 				<if {kind == Kind.DateTime}>
-					<button id={id == null ? null : id + "-apply"} type="button" class={Classes.join(pickerCss.temporalAction, pickerCss.temporalActionPrimary)} onclick={_ -> applyDraft()}>Apply</button>
+					<button id={id == null ? null : id + "-apply"} type="button" class={Classes.join(pickerCss.temporalAction, pickerCss.temporalActionPrimary)} onclick={_ -> applyDraft()}>{locale.applyLabel}</button>
 				</if>
 			</div>
 		</div>;
@@ -340,10 +431,10 @@ class TemporalInput extends View {
 						<input
 							id={id}
 							name={name}
-							type={Std.string(kind)}
-							value={value}
-							min={min}
-							max={max}
+							type={nativeInput ? Std.string(kind) : "text"}
+							value={displayValue()}
+							min={nativeInput ? min : null}
+							max={nativeInput ? max : null}
 							disabled={disabled}
 							readOnly={readOnly}
 							required={required}
@@ -353,14 +444,19 @@ class TemporalInput extends View {
 							class={Classes.many([css.root, pickerCss.temporalInput, className])}
 							data-size={Std.string(size)}
 							data-invalid={invalid ? "true" : "false"}
+							data-input-mode={nativeInput ? "native" : "localized"}
+							data-locale={locale.code}
+							data-date-pattern={locale.datePattern}
+							data-time-pattern={locale.timePattern}
 							oninput={changed}
 							onchange={changed}
+							onblur={blurred}
 						/>
 						<button
 							id={id == null ? null : id + "-picker"}
 							type="button"
 							class={pickerCss.temporalButton}
-							aria-label={"Choose " + kindLabel()}
+							aria-label={locale.chooseLabel}
 							aria-haspopup="dialog"
 							aria-expanded={open ? "true" : "false"}
 							aria-controls={panelId()}

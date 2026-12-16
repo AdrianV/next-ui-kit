@@ -659,6 +659,38 @@
   color: var(--nextui-color-on-primary);
 }
 
+.timePeriodRow {
+  display: flex;
+  gap: 4px;
+}
+
+.timePeriodButton {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 26px;
+  padding: 0 4px;
+  border: var(--nextui-border-width) solid var(--nextui-color-border);
+  border-radius: var(--nextui-radius-sm);
+  background-color: var(--nextui-color-surface);
+  color: var(--nextui-color-text);
+  font-family: inherit;
+  font-size: var(--nextui-font-size-xs);
+  font-weight: var(--nextui-font-weight-medium);
+  cursor: pointer;
+}
+
+.timePeriodButton[data-selected="true"] {
+  border-color: var(--nextui-color-primary);
+  background-color: var(--nextui-color-primary);
+  color: var(--nextui-color-on-primary);
+}
+
+.timePeriodButton:focus-visible {
+  border-color: var(--nextui-color-focus);
+  box-shadow: var(--nextui-focus-ring);
+}
+
 .temporalFooter {
   box-sizing: border-box;
   display: flex;

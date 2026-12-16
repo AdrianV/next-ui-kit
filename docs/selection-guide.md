@@ -71,6 +71,16 @@ wide viewports, Sheet with its own search below 720px). Force either with
 **Stepper vs NumberField:** Stepper communicates bounded increments; NumberField is for arbitrary
 numeric entry/formatting. Both are controlled; Stepper clamps to min/max.
 
+**Locales:** `NumberField`, `MoneyField`, `PercentField`, `DateField`, `TimeField` and
+`DateTimeField` accept `locale` (`Locale.forCode(selected)`, default `Locale.English`/en-US).
+Covered presets: en-US, en-GB, de-DE/AT/CH, fr-FR/CH, es-ES, it-IT, nl-NL, pt-PT, pl-PL, sv-SE,
+nb-NO, da-DK, fi-FI, cs-CZ, hu-HU, ro-RO, el-GR, tr-TR. Numeric fields show/parse the locale's
+decimal and thousands separators and currency placement. Date/time fields show and parse
+localized text (`MM/DD/YYYY`, `DD.MM.YYYY`, `YYYY-MM-DD`, 12-hour US vs 24-hour European, ...)
+with ISO values as the model; pass `nativeInput={true}` to keep the browser/native date/time
+controls and raw ISO display instead. Picker month/weekday names, first day of week, 12/24-hour
+grid, AM/PM and action labels follow the locale.
+
 ## Collections and lists
 
 | Job | Use | Notes |
