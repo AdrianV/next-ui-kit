@@ -31,7 +31,10 @@
   and horizontal); Home/End first/last data column; Ctrl+Home/End corners; Ctrl+Up/Down first/last
   row; PageUp/PageDown by visible rows (virtual), page (paged) or in-page; Ctrl+Left/Right column
   paging to the next not-fully-visible column; Shift+navigation range extension; Enter/F2 editing;
-  Space toggle row; Shift+Space range; Ctrl/Cmd+A select all filtered; Ctrl/Cmd+C/V. Mouse:
+  Space toggle row; Shift+Space range; Ctrl/Cmd+A select all filtered; Ctrl/Cmd+C/V. On paged
+  grids, plain ArrowDown on the last row opens the next page at its first row and ArrowUp on the
+  first row opens the previous page at its last row (boundary pages stay put; Shift/Ctrl arrows keep
+  their in-page range/edge behavior). Mouse:
   plain/Ctrl/Cmd/Shift/Ctrl+Shift click selection, checkbox, select-all; single selection follows
   focus, multiple selection is explicit. `DataSource.selectRowRange`, `selectAllFiltered` and
   `ensureRangeAnchor` added; virtual rows now use exact `rowHeight` cells so scroll targets land on

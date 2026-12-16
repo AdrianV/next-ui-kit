@@ -725,6 +725,29 @@ class DataTable<T> extends View {
 		}
 		if (!handled) return;
 		event.preventDefault();
+		// On a paged grid, ArrowDown on the last row opens the next page at its first row;
+		// ArrowUp on the first row opens the previous page at its last row. Shift/Ctrl arrows
+		// keep their in-page range/edge behavior.
+		if (!extend && !ctrl && !virtual && paging && source.pageCount() > 1) {
+			var pageDelta = 0;
+			if (key == "ArrowDown" && nextRow >= rows.length && source.page() < source.pageCount()) pageDelta = 1;
+			else if (key == "ArrowUp" && nextRow < 0 && source.page() > 1) pageDelta = -1;
+			if (pageDelta != 0) {
+				source.setPage(source.page() + pageDelta);
+				var pageRows = source.visibleRows();
+				if (pageRows.length > 0) {
+					var row = pageDelta > 0 ? pageRows[0] : pageRows[pageRows.length - 1];
+					var column = columns[colIndex];
+					source.selectCell(row, column.id, false);
+					if (selectionMode == SelectionMode.Single) source.selectRow(row, false);
+					rowAnchorKey = rowKey(row);
+					pendingFocusRow = rowKey(row);
+					pendingFocusCol = column.id;
+					ensureCellVisible(row, column);
+				}
+				return;
+			}
+		}
 		if (nextRow < 0) nextRow = 0;
 		if (nextRow >= rows.length) nextRow = rows.length - 1;
 		if (nextCol < 0) nextCol = 0;

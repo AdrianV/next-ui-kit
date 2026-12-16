@@ -183,7 +183,7 @@ focus is on a `gridcell`.
 
 | Key | Behavior |
 | --- | --- |
-| Arrow keys | Move the active cell one row/column and scroll it minimally into view on both axes (virtual grids move their row window). |
+| Arrow keys | Move the active cell one row/column and scroll it minimally into view on both axes (virtual grids move their row window). On a paged grid, ArrowDown on the last row opens the **next page at its first row** (same column), and ArrowUp on the first row opens the **previous page at its last row**; at the first/last page they stay put. Shift/Ctrl arrows keep their in-page range/edge behavior. |
 | Home / End | First / last **data** column of the current row. Selection/expand/reorder action columns are buttons, reachable with Tab; every data cell is focusable (including read-only cells, so copy/TSV works). |
 | Ctrl/Cmd+Home / End | First / last row and first / last data column (grid corners). |
 | Ctrl/Cmd+Up / Down | First / last row, keeping the column. |
@@ -216,6 +216,10 @@ focus is on a `gridcell`.
   Shift/Ctrl+Shift+click.
 - **Cell range:** plain navigation collapses the range to the active cell; Shift+navigation extends
   from the anchor; the active cell is always the range end.
+- **Paged grids:** plain ArrowDown/ArrowUp at the row boundary turn the page as above; the row
+  selection/anchor behavior matches other plain navigation (single follows focus, multiple keeps
+  existing rows). Shift+ArrowDown/Up at the boundary stays within the current page so a cell range
+  never spans two pages.
 
 **Mobile / touch**
 
