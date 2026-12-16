@@ -1,5 +1,34 @@
 # Changelog
 
+## Unreleased — sticky, independently scrollable list index rail (2026-12-16)
+
+### Fixed
+
+- **Grouped-list index rail**: the shortcut rail no longer scrolls away with the list. It is now
+  `position: sticky; top: 0` inside its nearest vertical scroll container (or the page viewport)
+  and its `max-height` tracks that scrollport height, so a rail with more shortcuts than the
+  viewport can hold scrolls on its own without moving the list. A `ResizeObserver`/host resize
+  watcher keeps the cap current; the page fallback uses the viewport height.
+- **Index jump** still scrolls the list to the chosen section while the rail stays pinned; the rail
+  keeps its own scroll position across list scrolls, and clicking a later shortcut works even when
+  that shortcut has been scrolled inside the rail.
+- Added `Platform.scrollParent(el)` (nearest vertical scroll ancestor, or null for the page) to
+  support this and other sticky-inside-scroller patterns portably on native Helder and the browser.
+
+### Changed
+
+- `.listIndex` widened to 32px and uses `overflow-y: auto` with `scrollbar-width: thin` so
+  long rails remain usable; `List` exposes its index rail max height via an inline `max-height`
+  when the rail is shown.
+
+### Tests
+
+- Grouped list test now asserts the rail stays pinned to the scroll viewport while the list
+  scrolls; a new 20-section `rail-list` fixture asserts 20 shortcuts render, the rail height is
+  capped to the 140px scroll viewport, the rail stays pinned after list scroll and after an index
+  jump, and the rail scrolls independently of the list. Covered on native, browser and 360px
+  mobile (806 / 781 / 789 checks).
+
 ## 0.2.0 — shell patterns and close-out (phase 4, 2026-12-16)
 
 ### Added

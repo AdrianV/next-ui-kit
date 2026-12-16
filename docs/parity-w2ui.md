@@ -280,3 +280,12 @@ Framework7-informed mobile track; see [parity-framework7.md](parity-framework7.m
 - **Safe-area tokens**: `--nextui-safe-top/right/bottom/left` adopted by Sheet footer, Navbar, Tabbar, Fab, full-screen Modal and AppShell horizontal insets.
 - **Close-out**: `docs/selection-guide.md`, Framework7 parity close-out, 0.2.0 version bump in `haxelib.json`.
 - **Fixture/gallery coverage**: native **799 checks**, browser **774 checks** at 800px, **782 mobile checks** at 360×640, deterministic browser CSS (100,946 bytes); `MobileDemoView` and the **Mobile** story extend to the phase 4 controls (24 native visual checks / 6 captures, 48 browser checks, 4/4 baselines).
+
+## Follow-up — sticky index rail (2026-12-16)
+
+- Grouped-list index rails are sticky within their nearest vertical scroll container (or the page
+  viewport) and capped to that scrollport height, so they stay visible while the list scrolls and
+  scroll independently when there are more shortcuts than fit. Added `Platform.scrollParent`.
+- Added a 20-section rail fixture and native/browser/mobile assertions; final counts: native
+  **806 checks**, browser **781 checks** at 800px, **789 mobile checks** at 360×640, CSS 101,047
+  bytes; gallery 24 native visual checks / 6 captures, 48 browser checks, 4/4 baselines.

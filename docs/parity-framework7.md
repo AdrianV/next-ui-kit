@@ -30,7 +30,7 @@ Statuses are as of Phase 4 completion (2026-12-16, 0.2.0), not a release manifes
 | checkbox | `Checkbox` | Existing | Controlled `checked`/`onChange`, label children. |
 | chips | `primitives.Chip` | Existing | Phase 3 delivered selectable (`onSelect` + `aria-pressed`) and removable (`onRemove`) chips with icon/tone/size; `Badge` remains for static status labels. |
 | color-picker | `ColorField` | Existing | Native `input type=color` + hex label; lighter than F7 (no palette grid or sheet). |
-| contacts-list | grouped `List` + index rail + sticky headers | Composition | Phase 2 delivered: `List` sections with sticky headers, `showIndex` rail, inset styling and avatar rows; no standalone ContactsList. |
+| contacts-list | grouped `List` + index rail + sticky headers | Composition | Phase 2 delivered: `List` sections with sticky headers, sticky independently scrollable `showIndex` rail, inset styling and avatar rows; no standalone ContactsList. |
 | data-table | `DataTable<T>`, `data.VirtualGrid<T>` | Existing | Sort/filter/search/page, selection, inline edit, column move, keyboard, virtual rows. Phase 1 delivered `VirtualGrid<T>` and moved virtualization to the shared `VirtualWindow`; virtual rows with `rowDetail` are measured and virtualised. |
 | dialog | `Modal`, `OverlayController`/`OverlayHost` | Existing | Promise confirm/alert/prompt, focus trap/restore, Escape/back/backdrop, scroll lock. |
 | floating-action-button | `primitives.Fab` + `FabPosition` | Existing | Phase 4 delivered: icon/extended-label FAB, inline or fixed bottom-left/right with safe-area offsets, aria-label fallback, Enter/Space and disabled state. |
@@ -42,7 +42,7 @@ Statuses are as of Phase 4 completion (2026-12-16, 0.2.0), not a release manifes
 | inputs | text/date/number/color/file/hidden controls | Existing | `TextField`, `TextArea`, `NumberField`, `MoneyField`, `PercentField`, `DateField`, `TimeField`, `DateTimeField`, `ColorField`, `FileField`, `HiddenField`; with `Field`, `Form`, `Locale`. Select/radio/slider/checkbox/toggle are listed separately. |
 | link | `Link` | Existing | `href` and/or `onClick`; renders an anchor; app navigation stays app-owned. |
 | list-button | `List`/`VirtualList` row with `onActivate` / `activateOnClick` | Composition | Phase 2: generic `List<T>` rows are options and activate on Enter/click (plus custom markup); no standalone ListButton. |
-| list-index | `List` `showIndex` rail | Composition | Phase 2 delivered the built-in index rail over grouped sections (buttons have "Jump to …" labels); no standalone component. |
+| list-index | `List` `showIndex` rail | Composition | Phase 2 delivered the built-in index rail over grouped sections (buttons have "Jump to …" labels); the rail is sticky within its scroll container, capped to the scrollport height and scrolls independently when long; no standalone component. |
 | list-view | `List<T>`, `VirtualList<T>` | Existing | Phase 2: generic `List<T>` with custom `renderItem`, `ListSection` sticky headers, inset, media avatars, index rail, swipe actions, reorder, empty/loading; `VirtualList<T>` adds sections/sticky overlay/end-reached/swipe/reorder. Legacy `ListItem` + `selected`/`onSelect` callers still work. |
 | login-screen | — | Out-of-scope | Deferred; not planned. |
 | menu-list | `List` menu rows, `Sidebar`/`TreeNav` | Composition | F7 `menu-list` is a List appearance variant; use generic `List` rows (avatars/icons/badges/custom markup) or nav components; popup menus are `Menu`/`MenuItem`. |

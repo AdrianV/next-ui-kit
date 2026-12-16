@@ -786,19 +786,25 @@
 
 .listIndex {
   box-sizing: border-box;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  width: 24px;
-  padding: 2px 0;
-  overflow: auto;
+  width: 42px;
+  padding: 2px 3px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 .listIndexButton {
   box-sizing: border-box;
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
   width: 20px;

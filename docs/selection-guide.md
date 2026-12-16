@@ -76,7 +76,7 @@ numeric entry/formatting. Both are controlled; Stepper clamps to min/max.
 | Job | Use | Notes |
 | --- | --- | --- |
 | Menu, contacts, settings rows | `List<T>` | Generic rows with `renderItem` or `ListItem` descriptors; single/multiple selection, active key, activation, legacy `selected`/`onSelect`. |
-| Grouped rows with sticky headers/index | `List` `sections` + `showIndex` | `ListSection<T>` groups; sticky headers in a scrolling ancestor; "Jump to …" index rail; avatars/`inset`. |
+| Grouped rows with sticky headers/index | `List` `sections` + `showIndex` | `ListSection<T>` groups; sticky headers in a scrolling ancestor; sticky "Jump to …" index rail capped to the scroll viewport and independently scrollable when long; avatars/`inset`. |
 | Swipe actions | `List`/`VirtualList` `swipeActions` | Content follows the drag; opens at full action width, early release closes, open rows drag closed past half width; always-available actions toggle + Escape is the keyboard path. |
 | Reorder rows | `List`/`VirtualList` `reorderable` | Drag handle or ArrowUp/Down; focus follows the moved handle; flat lists only. |
 | Large or variable-height list | `VirtualList<T>` | Scroll-driven window with measured heights, sections + pinned sticky overlay, `scrollToKey`, `onEndReached`, swipe/reorder, `CollectionHandle`. |

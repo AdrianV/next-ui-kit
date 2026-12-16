@@ -79,6 +79,10 @@ class List<T> extends View {
 	@:state var openActionsKey:String = null;
 	@:state var swipeDragKey:String = null;
 	@:state var swipeDragOffset:Float = 0;
+	@:state var indexMaxHeight:Float = 0;
+	var indexAncestor:Null<Element> = null;
+	var indexSizeUnsub:Null<Void->Void> = null;
+	var indexResizeUnsub:Null<Void->Void> = null;
 	var handleImpl:CollectionHandle = null;
 	var swipeKey:Null<String> = null;
 	var suppressClickKey:Null<String> = null;
@@ -596,11 +600,50 @@ class List<T> extends View {
 		return h;
 	}
 
+	/**
+	 Keep the index rail sticky inside its vertical scroll container and cap its
+	 height to that container's viewport (or the page viewport), so a long rail
+	 scrolls independently instead of scrolling away with the list.
+	**/
+	function measureIndexRail() {
+		if (root == null || !hasSections() || !showIndex) return;
+		var h = indexAncestor != null ? Platform.clientHeight(indexAncestor) : Platform.viewport(root).height;
+		if (h > 0 && Math.abs(h - indexMaxHeight) > 0.5) {
+			tink.state.Scheduler.atomically(() -> { indexMaxHeight = h; });
+		}
+	}
+
+	function syncIndexRail() {
+		if (root == null) return;
+		if (!hasSections() || !showIndex) {
+			if (indexSizeUnsub != null) {
+				indexSizeUnsub();
+				indexSizeUnsub = null;
+			}
+			indexAncestor = null;
+			if (indexMaxHeight != 0) tink.state.Scheduler.atomically(() -> { indexMaxHeight = 0; });
+			return;
+		}
+		var ancestor = Platform.scrollParent(root);
+		if (ancestor != indexAncestor) {
+			if (indexSizeUnsub != null) {
+				indexSizeUnsub();
+				indexSizeUnsub = null;
+			}
+			indexAncestor = ancestor;
+			if (ancestor != null) indexSizeUnsub = Platform.observeSize(ancestor, () -> measureIndexRail());
+		}
+		measureIndexRail();
+	}
+
 	override function viewDidMount() {
 		if (handle != null) handle(makeHandle());
+		if (root != null) indexResizeUnsub = Platform.onResize(root, () -> measureIndexRail());
+		syncIndexRail();
 	}
 
 	override function viewDidUpdate() {
+		syncIndexRail();
 		if (pendingFocusReorder != null) {
 			var el = Platform.byId(root, reorderHandleId(pendingFocusReorder));
 			if (el != null) {
@@ -612,6 +655,14 @@ class List<T> extends View {
 
 	override function viewWillUnmount() {
 		if (handle != null) handle(null);
+		if (indexSizeUnsub != null) {
+			indexSizeUnsub();
+			indexSizeUnsub = null;
+		}
+		if (indexResizeUnsub != null) {
+			indexResizeUnsub();
+			indexResizeUnsub = null;
+		}
 	}
 
 	function renderRow(entry:FlatEntry<T>, total:Int):RenderResult {
@@ -753,7 +804,7 @@ class List<T> extends View {
 				</if>
 			</div>
 			<if {useIndex}>
-				<div id={baseId() + "-index"} class={css.listIndex} role="navigation" aria-label="List sections">
+				<div id={baseId() + "-index"} class={css.listIndex} style={indexMaxHeight > 0 ? {maxHeight: Std.string(indexMaxHeight) + "px"} : null} role="navigation" aria-label="List sections">
 					<for {section in sections}>
 						<button
 							id={indexButtonId(section.id)}
