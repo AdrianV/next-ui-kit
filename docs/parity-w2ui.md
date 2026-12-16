@@ -249,3 +249,22 @@ Framework7-informed mobile track; see [parity-framework7.md](parity-framework7.m
 - **Fixture/gallery coverage**: native **688 checks**, browser **677 checks** at 800px, **674
   mobile checks** at 360×640, deterministic browser CSS (73,373 bytes); `ListDemoView` and the
   **Lists** gallery story (20 native visual checks / 5 captures, 46 browser checks, 4/4 baselines).
+
+## Phase 3 additions — mobile overlays and selection controls (2026-12-16)
+
+- **Sheet**: `overlays.Sheet` with fractional detents or measured auto-height, pointer-following
+  grabber/header drag, nearest-detent snap, drag-down dismissal, grabber keys, backdrop/Escape/back,
+  focus trap/restore, scroll lock, safe-area footer and reduced motion.
+- **ActionSheet / Picker**: `ActionSheet` + `ActionSheetItem` (icon/destructive/disabled rows,
+  arrow/Home/End + Enter/Space, cancel) and multi-column wheel `Picker`/`PickerColumn` (drag +
+  arrow/Home/End, snap, Done), both composed on Sheet.
+- **Controls**: `SearchBar`, `SmartSelect` (single/multiple, search, groups, Auto Popover/Sheet),
+  `Stepper` (bounds, keys, invalid/disabled), `SegmentedControl` (radiogroup, roving tabindex,
+  arrows/Home/End) and `Chip` (selectable/removable, tone/size).
+- **LookupField Auto presentation**: Sheet with its own search below 720px, Popover otherwise;
+  `Presentation.Popover` forces the anchored panel. `List.isItemDisabled` added for generic rows.
+- **Tokens**: `--nextui-safe-top` / `--nextui-safe-bottom` (0px default; Sheet footer uses the
+  bottom inset).
+- **Fixture/gallery coverage**: native **757 checks**, browser **734 checks** at 800px, **740
+  mobile checks** at 360×640, deterministic browser CSS (89,389 bytes); `MobileDemoView` and the
+  **Mobile** gallery story (24 native visual checks / 6 captures, 48 browser checks, 4/4 baselines).

@@ -1,5 +1,62 @@
 # Changelog
 
+## Unreleased — mobile overlays and selection controls (phase 3, 2026-12-16)
+
+### Added
+
+- **`overlays.Sheet`**: bottom sheet with fractional `detents` (default `[0.5, 0.9]`, or
+  measured `autoHeight`), a grabber/header drag that follows the pointer and snaps to the nearest
+  detent, drag-down dismissal below half of the lowest detent, grabber ArrowUp/Down/Home/End detent
+  control, backdrop/Escape/back dismissal, focus trap and return, scroll lock, safe-area footer
+  padding (`--nextui-safe-bottom`) and reduced-motion handling. Content, title, close button and
+  footer slots; `data-detent`/`data-dragging`/`data-animating` state attributes.
+- **`overlays.ActionSheet`** + `ActionSheetItem`: auto-height Sheet with optional title/message,
+  action rows (icon, destructive, disabled), ArrowUp/Down/Home/End and Enter/Space activation, and
+  a cancel footer.
+- **`forms.SearchBar`**: controlled search input with search icon, clear button
+  (`{id}-clear`, clears and refocuses), Enter submit and Escape clear.
+- **`forms.SmartSelect`**: single/multiple select built on `List`, with `sections` (groups),
+  `options`, disabled options, optional `searchable` SearchBar filtering, selected summary,
+  placeholder, Done for multiple, and `Presentation.Auto` (Popover on wide viewports, Sheet with
+  search below `sheetBelow`, default 720px); tracks viewport changes and restores trigger focus.
+- **`forms.Stepper`**: bounded numeric input with decrement/increment buttons and
+  ArrowUp/Down/Home/End keys; disabled buttons at min/max, `invalid`, sizes, name/aria-label.
+- **`forms.SegmentedControl`**: controlled radiogroup with roving tabindex, ArrowLeft/Right/Up/Down,
+  Home/End and Enter/Space activation; disabled options skipped.
+- **`primitives.Chip`**: selectable (`onSelect` + `aria-pressed`) and removable (`onRemove`,
+  `{id}-remove`) chips with optional icon, tone, size and disabled state.
+- **`overlays.Picker`** + `PickerColumn`: multi-column wheel in an auto-height Sheet. Columns
+  follow pointer drag and snap to the nearest 40px row (no CSS scroll-snap needed), with
+  ArrowUp/Down/Home/End, `aria-selected`, and a Done footer; `{id}-col-{n}` and
+  `{id}-col-{n}-option-{m}` ids.
+- **`forms.LookupField` Sheet presentation**: `presentation` (`Presentation.Auto`/`Popover`/
+  `Sheet`), `sheetBelow` and `sheetTitle`. Auto opens a Sheet below the breakpoint with its own
+  SearchBar, grid/list results and ArrowDown/Up/Enter relay from the search field; existing lookups
+  can opt into `Presentation.Popover`.
+- **`List.isItemDisabled`**: optional generic item disabled predicate (ListItem.disabled is the
+  fallback); used by SmartSelect.
+- **Safe-area tokens**: `--nextui-safe-top` and `--nextui-safe-bottom` (0px by default so native
+  does not depend on `env()`); Sheet footers use the bottom inset.
+
+### Changed
+
+- `LookupField` defaults to `Presentation.Auto`: below 720px it now presents results in a Sheet
+  instead of an anchored popover. Callers that need the anchored panel at every width set
+  `presentation={Presentation.Popover}` (the phase 1 fixture fields do this so their anchored
+  tests remain explicit; a new Auto field exercises the Sheet).
+- `SmartSelect` and `LookupField` subscribe to `Platform.onResize` so their narrow/Sheet mode
+  updates when the viewport is resized, not only on their next render.
+- Mobile list/action patterns stay composed from existing pieces: SmartSelect composes List +
+  SearchBar + Popover/Sheet, ActionSheet composes Sheet, and Picker composes Sheet.
+
+### Fixed
+
+- Sheet height measurement does not animate on first open (the height transition is enabled only
+  for explicit snap/detent animations; dragging disables it), so measured detents are immediate
+  and deterministic.
+- `Sheet`/drag handlers disable text selection on grabbers, picker columns and smart-select
+  search, consistent with the list swipe/reorder rules.
+
 ## Unreleased — list family and composable accordion (phase 2, 2026-12-16)
 
 ### Added

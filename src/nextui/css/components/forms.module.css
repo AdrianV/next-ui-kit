@@ -238,6 +238,26 @@
   max-width: 100%;
 }
 
+.lookupRoot {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+.lookupPanelBody {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nextui-space-2);
+  width: 100%;
+  min-width: 0;
+}
+
+.lookupSheetSearch {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
 .lookupStatus {
   box-sizing: border-box;
   min-width: 220px;
@@ -679,4 +699,311 @@
 
 .temporalActionPrimary:hover {
   background-color: var(--nextui-color-primary-hover);
+}
+
+/* search bar */
+
+.searchBar {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--nextui-space-1);
+  width: 100%;
+  min-width: 0;
+  min-height: var(--nextui-control-height-md);
+  padding: 0 var(--nextui-space-2);
+  border: var(--nextui-border-width) solid var(--nextui-color-border-strong);
+  border-radius: var(--nextui-radius-md);
+  background-color: var(--nextui-color-surface);
+}
+
+.searchBar:focus-within {
+  border-color: var(--nextui-color-focus);
+  box-shadow: var(--nextui-focus-ring);
+}
+
+.searchBar[data-disabled="true"] {
+  background-color: var(--nextui-color-disabled-bg);
+}
+
+.searchIcon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  color: var(--nextui-color-text-muted);
+  pointer-events: none;
+}
+
+.searchInput {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 28px;
+  padding: 4px 0;
+  border: none;
+  background-color: transparent;
+  color: var(--nextui-color-text);
+  font-family: inherit;
+  font-size: var(--nextui-font-size-md);
+  outline: none;
+}
+
+.searchInput:disabled {
+  color: var(--nextui-color-disabled-text);
+  cursor: not-allowed;
+}
+
+.searchClear {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: var(--nextui-radius-pill);
+  background-color: transparent;
+  color: var(--nextui-color-text-muted);
+  cursor: pointer;
+  outline: none;
+}
+
+.searchClear:hover,
+.searchClear:focus-visible {
+  background-color: var(--nextui-color-surface-muted);
+  color: var(--nextui-color-text);
+}
+
+.searchClear:focus-visible {
+  box-shadow: var(--nextui-focus-ring);
+}
+
+/* stepper */
+
+.stepper {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  border: var(--nextui-border-width) solid var(--nextui-color-border-strong);
+  border-radius: var(--nextui-radius-md);
+  background-color: var(--nextui-color-surface);
+  overflow: hidden;
+}
+
+.stepper:focus-within {
+  border-color: var(--nextui-color-focus);
+  box-shadow: var(--nextui-focus-ring);
+}
+
+.stepper[data-invalid="true"] {
+  border-color: var(--nextui-color-danger);
+}
+
+.stepperButton {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  min-height: var(--nextui-control-height-md);
+  padding: 0;
+  border: none;
+  background-color: var(--nextui-color-surface-muted);
+  color: var(--nextui-color-text);
+  font-family: inherit;
+  font-size: var(--nextui-font-size-lg);
+  line-height: 1;
+  cursor: pointer;
+  outline: none;
+}
+
+.stepperButton:hover,
+.stepperButton:focus-visible {
+  background-color: var(--nextui-color-border);
+}
+
+.stepperButton:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--nextui-color-focus);
+}
+
+.stepperButton:disabled {
+  color: var(--nextui-color-disabled-text);
+  cursor: not-allowed;
+}
+
+.stepperInput {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--nextui-control-height-md);
+  padding: var(--nextui-control-padding-md);
+  border: none;
+  border-right: var(--nextui-border-width) solid var(--nextui-color-border);
+  border-left: var(--nextui-border-width) solid var(--nextui-color-border);
+  background-color: transparent;
+  color: var(--nextui-color-text);
+  font-family: inherit;
+  font-size: var(--nextui-font-size-md);
+  text-align: center;
+  outline: none;
+}
+
+.stepperInput:disabled {
+  background-color: var(--nextui-color-disabled-bg);
+  color: var(--nextui-color-disabled-text);
+  cursor: not-allowed;
+}
+
+.stepper[data-size="sm"] .stepperButton,
+.stepper[data-size="sm"] .stepperInput {
+  min-height: var(--nextui-control-height-sm);
+}
+
+.stepper[data-size="lg"] .stepperButton,
+.stepper[data-size="lg"] .stepperInput {
+  min-height: var(--nextui-control-height-lg);
+}
+
+/* segmented control */
+
+.segmented {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: stretch;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  padding: 2px;
+  border: var(--nextui-border-width) solid var(--nextui-color-border);
+  border-radius: var(--nextui-radius-md);
+  background-color: var(--nextui-color-surface-muted);
+}
+
+.segmentedOption {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 30px;
+  padding: 4px var(--nextui-space-2);
+  border: none;
+  border-radius: var(--nextui-radius-sm);
+  background-color: transparent;
+  color: var(--nextui-color-text-muted);
+  font-family: inherit;
+  font-size: var(--nextui-font-size-sm);
+  font-weight: var(--nextui-font-weight-normal);
+  line-height: var(--nextui-line-height-tight);
+  cursor: pointer;
+  outline: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.segmentedOption[aria-checked="true"] {
+  background-color: var(--nextui-color-surface);
+  color: var(--nextui-color-text);
+  font-weight: var(--nextui-font-weight-medium);
+  box-shadow: var(--nextui-shadow-sm);
+}
+
+.segmentedOption:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--nextui-color-focus);
+}
+
+.segmentedOption:disabled {
+  color: var(--nextui-color-disabled-text);
+  cursor: not-allowed;
+}
+
+.segmented[data-disabled="true"] {
+  background-color: var(--nextui-color-disabled-bg);
+}
+
+.segmented[data-size="sm"] .segmentedOption {
+  min-height: 24px;
+  font-size: var(--nextui-font-size-xs);
+}
+
+.segmented[data-size="lg"] .segmentedOption {
+  min-height: 38px;
+  font-size: var(--nextui-font-size-md);
+}
+
+/* smart select */
+
+.smartPanel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nextui-space-2);
+  width: 100%;
+  min-width: 220px;
+  max-width: 100%;
+}
+
+.smartOption {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nextui-space-2);
+  width: 100%;
+  min-width: 0;
+}
+
+.smartOptionLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.smartCheck {
+  display: inline-flex;
+  flex: 0 0 16px;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  color: var(--nextui-color-primary);
+  font-size: var(--nextui-font-size-md);
+}
+
+.smartPanelFooter {
+  box-sizing: border-box;
+  display: flex;
+  justify-content: flex-end;
+  padding-top: var(--nextui-space-2);
+  border-top: var(--nextui-border-width) solid var(--nextui-color-border);
+}
+
+.smartDone {
+  box-sizing: border-box;
+  min-height: var(--nextui-control-height-md);
+  min-width: 88px;
+  padding: var(--nextui-space-2) var(--nextui-space-4);
+  border: none;
+  border-radius: var(--nextui-radius-md);
+  background-color: var(--nextui-color-primary);
+  color: var(--nextui-color-on-primary);
+  font-family: inherit;
+  font-size: var(--nextui-font-size-md);
+  font-weight: var(--nextui-font-weight-medium);
+  cursor: pointer;
+  outline: none;
+}
+
+.smartDone:hover {
+  background-color: var(--nextui-color-primary-hover);
+}
+
+.smartDone:focus-visible {
+  box-shadow: var(--nextui-focus-ring);
 }

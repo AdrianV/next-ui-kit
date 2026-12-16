@@ -47,6 +47,8 @@ class List<T> extends View {
 	@:skipCheck @:attribute var items:Array<T> = [];
 	@:attribute var itemKey:Null<T->String> = null;
 	@:attribute var renderItem:Null<(T, ItemState)->RenderResult> = null;
+	/** Optional per-item disabled predicate (ListItem.disabled is used when absent). */
+	@:attribute var isItemDisabled:Null<T->Bool> = null;
 	@:skipCheck @:attribute var sections:Null<Array<ListSection<T>>> = null;
 	/** Legacy single-selection value (with onSelect); new callers use selectedKeys/selectionMode. */
 	@:attribute var selected:String = "";
@@ -118,6 +120,7 @@ class List<T> extends View {
 		return cast item;
 
 	function itemDisabled(item:T):Bool {
+		if (isItemDisabled != null) return isItemDisabled(item);
 		if (Std.isOfType(item, ListItem)) return asListItem(item).disabled;
 		return false;
 	}

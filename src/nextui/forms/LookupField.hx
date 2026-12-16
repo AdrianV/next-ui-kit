@@ -11,7 +11,11 @@ import nextui.data.DataSource;
 import nextui.nav.VirtualList;
 import nextui.data.VirtualGrid;
 import nextui.overlays.PopoverPlacement;
+import nextui.overlays.Sheet;
 import nextui.util.Classes;
+import portable.Dom.Element;
+import portable.Dom.KeyboardEvent;
+import portable.Platform;
 
 /**
  Composable lookup/autocomplete field built from ComboBox + VirtualGrid (grid
@@ -55,7 +59,13 @@ class LookupField<T> extends View {
 	@:attribute var debounceMs:Int = 200;
 	@:attribute var clearable:Bool = true;
 	@:attribute var placement:PopoverPlacement = PopoverPlacement.Bottom;
+	/** Auto presents the results in a Sheet on narrow viewports; Popover forces the anchored panel. */
+	@:attribute var presentation:Presentation = Presentation.Auto;
+	@:attribute var sheetBelow:Float = 720.0;
+	@:attribute var sheetTitle:String = null;
 
+	@:ref var root:Element;
+	@:state var narrow:Bool = false;
 	@:state var open:Bool = false;
 	@:state var editing:Bool = false;
 	@:state var queryText:String = "";
@@ -64,6 +74,7 @@ class LookupField<T> extends View {
 	@:state var displayLabel:String = null;
 	var panelHandle:CollectionHandle = null;
 	var searchTimer:Null<haxe.Timer> = null;
+	var sizeUnsub:Null<Void->Void> = null;
 	var lastValue:String = null;
 
 	function baseId():String
@@ -80,6 +91,23 @@ class LookupField<T> extends View {
 
 	function listMode():Bool
 		return renderItem != null;
+
+	function sheetMode():Bool {
+		if (presentation == Presentation.Sheet) return true;
+		if (presentation == Presentation.Popover) return false;
+		if (root != null) return Platform.viewport(root).width < sheetBelow;
+		return narrow;
+	}
+
+	function sheetId():String
+		return baseId() + "-sheet";
+
+	function updateNarrow() {
+		if (root == null) return;
+		var vp = Platform.viewport(root);
+		var next = presentation == Presentation.Sheet || (presentation == Presentation.Auto && vp.width < sheetBelow);
+		if (next != narrow) tink.state.Scheduler.atomically(() -> { narrow = next; });
+	}
 
 	function effectiveColumns():Array<Column<T>>
 		return columns != null ? columns : source.columns;
@@ -238,9 +266,12 @@ class LookupField<T> extends View {
 
 	override function viewDidMount() {
 		lastValue = value;
+		updateNarrow();
+		if (root != null && sizeUnsub == null) sizeUnsub = Platform.onResize(root, () -> updateNarrow());
 	}
 
 	override function viewDidUpdate() {
+		updateNarrow();
 		if (value != lastValue) {
 			lastValue = value;
 			tink.state.Scheduler.atomically(() -> {
@@ -257,90 +288,143 @@ class LookupField<T> extends View {
 
 	override function viewWillUnmount() {
 		cancelSearchTimer();
+		if (sizeUnsub != null) {
+			sizeUnsub();
+			sizeUnsub = null;
+		}
 	}
 
-	function render() {
+	function sheetKeyDown(event:KeyboardEvent) {
+		var target:Element = cast event.target;
+		if (target == null || target.localName != "input") return;
+		var key = event.key;
+		if (key == "ArrowDown" || key == "ArrowUp") {
+			event.preventDefault();
+			event.stopPropagation();
+			navigate(key == "ArrowDown" ? 1 : -1);
+		} else if (key == "Enter") {
+			event.preventDefault();
+			event.stopPropagation();
+			activateCurrent();
+		}
+	}
+
+	function renderResults(inSheet:Bool):RenderResult {
 		var rows = source.filteredRows();
 		var loading = source.loading();
 		var error = source.error();
 		var statusLabel = ariaLabel != null ? ariaLabel : "Lookup results";
-		return <ComboBox
-			id={id}
-			panelId={panelIdentifier()}
-			value={displayText()}
-			onChange={handleInputChanged}
-			placeholder={placeholder}
-			disabled={disabled}
-			required={required}
-			invalid={invalid}
-			size={size}
-			name={name}
-			ariaLabel={ariaLabel}
-			ariaDescribedBy={ariaDescribedBy}
-			placement={placement}
-			className={className}
-			open={open}
-			onOpenChange={handleOpenChange}
-			hasPopup={listMode() ? "listbox" : "grid"}
-			activeDescendantId={activeDescendant()}
-			onPanelNavigate={navigate}
-			onPanelNavigatePage={navigatePage}
-			onPanelNavigateEdge={navigateEdge}
-			onPanelActivate={activateCurrent}
-		>
-			<panel>
-				<if {loading}>
-					<div id={baseId() + "-status"} class={css.lookupStatus} role="status">{loadingText}</div>
+		return <div class={css.lookupPanelBody}>
+			<if {inSheet}>
+				<div class={css.lookupSheetSearch} onkeydown={sheetKeyDown}>
+					<SearchBar
+						id={baseId() + "-sheet-search"}
+						value={editing ? queryText : ""}
+						onChange={v -> handleInputChanged(v)}
+						placeholder={placeholder}
+						ariaLabel={ariaLabel == null ? "Search" : ariaLabel}
+						ariaControls={listMode() ? listId() : gridId()}
+						ariaActivedescendant={activeDescendant()}
+					/>
+				</div>
+			</if>
+			<if {loading}>
+				<div id={baseId() + "-status"} class={css.lookupStatus} role="status">{loadingText}</div>
+			<else>
+				<if {error != null}>
+					<div id={baseId() + "-status"} class={Classes.join(css.lookupStatus, css.lookupError)} role="alert">{error}</div>
 				<else>
-					<if {error != null}>
-						<div id={baseId() + "-status"} class={Classes.join(css.lookupStatus, css.lookupError)} role="alert">{error}</div>
+					<if {rows.length == 0}>
+						<div id={baseId() + "-status"} class={css.lookupStatus} role="status">{emptyText}</div>
 					<else>
-						<if {rows.length == 0}>
-							<div id={baseId() + "-status"} class={css.lookupStatus} role="status">{emptyText}</div>
+						<if {listMode()}>
+							<VirtualList
+								id={listId()}
+								items={rows}
+								itemKey={row -> source.keyOf(row)}
+								renderItem={renderItem}
+								height={height}
+								itemHeight={itemHeight}
+								variableHeights={variableItemHeights}
+								activeKey={activeKey}
+								onActiveChange={handleActiveChange}
+								onActivate={row -> chooseRow(row)}
+								activateOnClick={true}
+								role="listbox"
+								focusable={inSheet}
+								handle={h -> receiveHandle(h)}
+								ariaLabel={statusLabel}
+							/>
 						<else>
-							<if {listMode()}>
-								<VirtualList
-									id={listId()}
-									items={rows}
-									itemKey={row -> source.keyOf(row)}
-									renderItem={renderItem}
-									height={height}
-									itemHeight={itemHeight}
-									variableHeights={variableItemHeights}
-									activeKey={activeKey}
-									onActiveChange={handleActiveChange}
-									onActivate={row -> chooseRow(row)}
-									activateOnClick={true}
-									role="listbox"
-									focusable={false}
-									handle={h -> receiveHandle(h)}
-									ariaLabel={statusLabel}
-								/>
-							<else>
-								<VirtualGrid
-									id={gridId()}
-									columns={effectiveColumns()}
-									rows={rows}
-									rowKey={row -> source.keyOf(row)}
-									height={height}
-									activeKey={activeKey}
-									onActiveChange={handleActiveChange}
-									onActivate={row -> chooseRow(row)}
-									activateOnClick={true}
-									focusable={false}
-									handle={h -> receiveHandle(h)}
-									ariaLabel={statusLabel}
-								/>
-							</if>
+							<VirtualGrid
+								id={gridId()}
+								columns={effectiveColumns()}
+								rows={rows}
+								rowKey={row -> source.keyOf(row)}
+								height={height}
+								activeKey={activeKey}
+								onActiveChange={handleActiveChange}
+								onActivate={row -> chooseRow(row)}
+								activateOnClick={true}
+								focusable={inSheet}
+								handle={h -> receiveHandle(h)}
+								ariaLabel={statusLabel}
+							/>
 						</if>
 					</if>
 				</if>
-			</panel>
-			<trailing>
-				<if {clearable && (value != "" || editing)}>
-					<button id={baseId() + "-clear"} type="button" class={css.comboClear} aria-label="Clear selection" onclick={_ -> clearValue()}>×</button>
-				</if>
-			</trailing>
-		</ComboBox>;
+			</if>
+		</div>;
+	}
+
+	function render() {
+		var isSheet = sheetMode();
+		return <div id={id == null ? null : id + "-wrap"} ref={root} class={css.lookupRoot} data-presentation={isSheet ? "sheet" : "popover"}>
+			<ComboBox
+				id={id}
+				panelId={isSheet ? sheetId() : panelIdentifier()}
+				popover={!isSheet}
+				value={displayText()}
+				onChange={handleInputChanged}
+				placeholder={placeholder}
+				disabled={disabled}
+				required={required}
+				invalid={invalid}
+				size={size}
+				name={name}
+				ariaLabel={ariaLabel}
+				ariaDescribedBy={ariaDescribedBy}
+				placement={placement}
+				className={className}
+				open={open}
+				onOpenChange={handleOpenChange}
+				hasPopup={isSheet ? "dialog" : (listMode() ? "listbox" : "grid")}
+				activeDescendantId={isSheet ? null : activeDescendant()}
+				onPanelNavigate={navigate}
+				onPanelNavigatePage={navigatePage}
+				onPanelNavigateEdge={navigateEdge}
+				onPanelActivate={activateCurrent}
+			>
+				<panel>{renderResults(false)}</panel>
+				<trailing>
+					<if {clearable && (value != "" || editing)}>
+						<button id={baseId() + "-clear"} type="button" class={css.comboClear} aria-label="Clear selection" onclick={_ -> clearValue()}>×</button>
+					</if>
+				</trailing>
+			</ComboBox>
+			<if {open && isSheet}>
+				<Sheet
+					id={sheetId()}
+					open={true}
+					onClose={() -> setOpen(false)}
+					title={sheetTitle != null ? sheetTitle : (ariaLabel != null ? ariaLabel : placeholder)}
+					ariaLabel={ariaLabel}
+					detents={[0.72, 0.95]}
+					showHandle={true}
+				>
+					<body>{renderResults(true)}</body>
+				</Sheet>
+			</if>
+		</div>;
 	}
 }

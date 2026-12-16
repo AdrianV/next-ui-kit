@@ -50,6 +50,8 @@ class ComboBox extends View {
 	@:attribute var trailing:Children = null;
 	/** Custom panel content; replaces the default option list. */
 	@:attribute var panel:Children = null;
+	/** Set false when an outer component presents the panel elsewhere (for example in a Sheet). */
+	@:attribute var popover:Bool = true;
 	/** ARIA role for the popup panel; defaults to listbox for the built-in list. */
 	@:attribute var panelRole:String = null;
 	/** aria-haspopup value; use "grid" when the panel hosts a VirtualGrid. */
@@ -261,7 +263,7 @@ class ComboBox extends View {
 		var custom = hasCustomPanel();
 		var activeId = activeOptionId();
 		return <div id={id == null ? null : id + "-field"} ref={root} class={Classes.join(css.comboRoot, className)} data-open={openNow ? "true" : "false"} onkeydown={keyDown}>
-			<Popover panelId={panelIdentifier} open={openNow} onClose={close} placement={placement} fullWidth={true} panelRole={effectivePanelRole()}>
+			<Popover panelId={panelIdentifier} open={openNow && popover} onClose={close} placement={placement} fullWidth={true} panelRole={effectivePanelRole()}>
 				<trigger>
 					<div class={css.comboTrigger}>
 						<input

@@ -1,4 +1,4 @@
-# Component catalog (0.1 + phases 1-2)
+# Component catalog (0.1 + phases 1-3)
 
 The catalog is grouped by package. Every component is a Coconut `View` compiled from the same
 source for native Helder and browser; typed enums (`Variant`, `Size`, `Tone`, `Space`, `Direction`,
@@ -23,6 +23,7 @@ reference for attributes, events and states; the gallery in
 | `Button` | `onPress`, `variant` (`Primary`/`Secondary`/`Outline`/`Ghost`/`Danger`), `size`, `disabled`, `loading`, `type` (`ButtonType`), `icon`, `className`. |
 | `IconButton` | Icon-only button with required `label` → `aria-label`; `onPress`, `variant`, `size`, `disabled`. |
 | `Link` | `href` and/or `onClick`; app navigation stays app-owned (cancelable click), `className`; renders an anchor. |
+| `Chip` | Token/filter chip: `label`/children, optional `icon`, `tone`, `size`, `disabled`; `onSelect` renders a button with `aria-pressed` (controlled `selected`), `removable` adds `{id}-remove` with `onRemove` (click does not select). |
 | `Divider` | Horizontal separator (`className`, token colour). |
 | `Spacer` | Flex spacer for toolbars/rows (`size`). |
 | `ScrollArea` | Scroll container with token scrollbars and `className`; used inside panes and popovers. |
@@ -63,7 +64,11 @@ Example:
 | `DateField` / `TimeField` / `DateTimeField` | Native `input type=date/time/datetime-local` plus a portable calendar/time popover (`{id}-picker` button, `{id}-picker-panel`): month navigation and day buttons for dates, hour/minute grids for times, Today/Now, Clear and Apply (datetime); controlled ISO-style value, min/max, Escape/outside-click close. |
 | `ColorField` | Native colour input + text value (`value`/`onChange`). |
 | `Select` / `MultiSelect` / `ComboBox` | Keyboard listbox/popup controls built on `Popover`: `options` (`SelectOption`), `value`/`onChange`; MultiSelect uses a string array; ComboBox supports free text + options. Full-width triggers/inputs; outside clicks close the popup without stealing focus from a clicked control. `ComboBox` is also the composable input+popup shell: a `panel` slot replaces the default option list, `renderOption` customises built-in options, and `onPanelNavigate`/`onPanelNavigatePage`/`onPanelNavigateEdge`/`onPanelActivate` relay keys to a `CollectionHandle` while focus stays in the input; `activeDescendantId`, `hasPopup` and `panelRole` wire ARIA. `open`/`onOpenChange` can control the popup; `trailing` holds a clear button. |
-| `LookupField<T>` | Composable lookup/autocomplete form control built from `ComboBox` + `VirtualGrid<T>` (grid mode, the default) or `VirtualList<T>` (list mode when `renderItem` is given), driven by `source:DataSource<T>`. `value` is the selected row key; `label:T->String` supplies the input text; `onChange`/`onSelect`; clear button; typing calls `source.setSearch` and remote sources reload with a debounced `source.load()` (existing stale-response protection applies); loading/error/no-match states; `aria-activedescendant` tracks the active row while focus stays in the input; `hasPopup="grid"` for grid mode. Use `Field` outside it for label/hint/error. |
+| `LookupField<T>` | Composable lookup/autocomplete form control built from `ComboBox` + `VirtualGrid<T>` (grid mode, the default) or `VirtualList<T>` (list mode when `renderItem` is given), driven by `source:DataSource<T>`. `value` is the selected row key; `label:T->String` supplies the input text; `onChange`/`onSelect`; clear button; typing calls `source.setSearch` and remote sources reload with a debounced `source.load()` (existing stale-response protection applies); loading/error/no-match states; `aria-activedescendant` tracks the active row while focus stays in the input; `hasPopup="grid"` for grid mode. **Presentation**: `presentation` = `Presentation.Auto` (default), `Popover` or `Sheet`; Auto opens a Sheet below `sheetBelow` (default 720px) with its own SearchBar, a grid/list (focusable in the Sheet) and ArrowDown/Up/Enter relay from that search field; `sheetTitle` titles it. Callers needing the anchored panel at every width pass `Presentation.Popover`. Tracks viewport resizes. Use `Field` outside it for label/hint/error. |
+| `SearchBar` | Controlled search input: `value`/`onChange`, `onSubmit` (Enter), `placeholder`, `clearable` (`{id}-clear` clears and refocuses; Escape also clears), search icon, `disabled`, `ariaLabel`, optional `ariaControls`/`ariaActivedescendant`. |
+| `SmartSelect` | Mobile-friendly select on `List`: single (`value`/`onChange`) or `multiple` (`values`/`onValuesChange`), `options` or `sections` (grouped), `isItemDisabled` from `SelectOption.disabled`, optional `searchable` SearchBar filter, selected summary/placeholder, Done for multiple, `Presentation.Auto` (Popover wide / Sheet with search narrow, `sheetBelow`), `placement`, `name` hidden input, `required`/`invalid`/`disabled`/`size`, `ariaLabel`. Selection rows are `{id}-option-{value}`, search `{id}-search`, list `{id}-list`, panel `{id}-panel`, Sheet `{id}-sheet`; focus opens on search (or first option), restores to the trigger. |
+| `Stepper` | Bounded numeric input: `value:Float`/`onChange`, `min`/`max`/`step`, `disabled`, `invalid`, `size`, `name`, `ariaLabel`; `{id}-dec` / `{id}-inc` buttons disable at bounds; input accepts typed values and ArrowUp/Down/Home/End. |
+| `SegmentedControl` | Controlled single-select radiogroup: `options:Array<SelectOption>`, `value`/`onChange`, `disabled`, `size`, `name`, `ariaLabel`; roving tabindex, ArrowLeft/Right/Up/Down, Home/End and Enter/Space; options `{id}-option-{value}`. |
 | `RadioGroup` | `RadioOption` descriptors, controlled `value`/`onChange`, `name`. |
 | `Slider` | Range input with min/max/step and value output; keyboard native. |
 | `FileField` | HTML file input + labelled "Choose file" button (`{id}-browse`); browser opens the input's file dialog; native apps use the system `FileDialog` (`Platform.pickFiles`) and report `name`/`size`/`mimeType`/`path`. Native picks one file; browser supports `multiple`. |
@@ -87,6 +92,9 @@ final form = new FormState(["name", "email"], ["name" => "", "email" => ""], [
 | `OverlayHost` | Renders the controller's active dialogs and toasts (`controller`); focus trap/return, Escape/back/backdrop dismissal, scroll lock. |
 | `Modal` | Declarative dialog: `open`, `title`, `onClose`, `size`, named slots `body`/`footer`; `role="dialog"`, `aria-modal`, close button; focus trap and restore. |
 | `Drawer` | Side/bottom sheet: `open`, `side` (`DrawerSide`), `title`, `onClose`, `width`, children; modal semantics and scroll lock. |
+| `Sheet` | Bottom sheet: `open`, `onClose`, `title`/`ariaLabel`, `detents:Array<Float>` (fractions of viewport height, default `[0.5, 0.9]`), controlled `detent`/`onDetentChange`, or `autoHeight` for content-driven height; `body`/`footer` slots; grabber and header drag follows the pointer and snaps to the nearest detent, dragging below half of the lowest detent dismisses; grabber `{id}-grabber` with ArrowUp/Down/Home/End; `{id}-backdrop` closes on click; focus trap/restore, scroll lock, back/Escape, safe-area footer (`--nextui-safe-bottom`); `data-detent`/`data-dragging`/`data-animating`. |
+| `ActionSheet` / `ActionSheetItem` | Auto-height Sheet with title/message, action buttons (`id`, `label`, optional `icon`, `destructive`, `disabled`), ArrowUp/Down/Home/End and Enter/Space, `onSelect:String->Void` then close, cancel footer (`{id}-cancel`); rows `{id}-item-{itemId}`, menu `{id}-menu`. |
+| `Picker` / `PickerColumn` | Multi-column wheel in an auto-height Sheet: `columns:Array<PickerColumn>` (`id`, `label`, `items:Array<String>`), controlled `selected:Array<Int>`/`onChange`, `title`, `doneLabel`, `onClose`; columns `{id}-col-{n}` (role listbox, tabIndex 0) follow pointer drag and snap to the nearest 40px row; ArrowUp/Down/Home/End; options `{id}-col-{n}-option-{m}` with `aria-selected`; Done `{id}-done`. |
 | `Popover` | Anchored panel: `trigger`/`content` named slots, `open`, `onOpenChange`, placement/flip/shift, Escape/outside-click close, focus restore. |
 | `Tooltip` | Hover/focus tooltip with delay, `role="tooltip"`; Escape hides; trigger association is app-wired for now (see accessibility audit). |
 | `Menu` / `MenuItem` | Popup menu list: items with label/icon/disabled/shortcut/checked, `onSelect`, keyboard arrows/Enter/Escape. |
@@ -298,21 +306,29 @@ focus is on a `gridcell`.
 post-layout notification (firing only when the element's measured size changed); collections also
 measure rendered rows after each update, so measured heights do not depend on the observer alone.
 
-## Known limitations (0.1 + phase 1-2)
+## Known limitations (0.1 + phases 1-3)
 
 - Column groups/column menu and tree/group rows (grid); `VirtualGrid` has no inline editing,
   column resizing/moving or frozen columns (use `DataTable`); virtual `DataTable` rows with
   `rowDetail` are measured, so very tall detail content that changes size without a data or
-  relayout trigger relies on `Platform.observeSize`; list sections, media/group/inset/index,
-  swipe actions and reorder are phase 2.
+  relayout trigger relies on `Platform.observeSize`.
 - `VirtualList`/`VirtualGrid` require unique item keys; a changed key list resets measured heights
   and scroll-to estimates for unmeasured rows (corrected after measurement). Keys become DOM ids
   for active-descendant/scroll targeting, so use id-safe keys for ARIA lookups.
 - `List`/`VirtualList` sections: sticky headers work in a scrolling ancestor (use a fixed-height scroll container for sticky contacts lists; the inset wrapper does not clip so sticky can reach the scroller). Reorder is disabled when sections are present; swipe gestures are pointer/mouse driven (content follows the drag, opens at full action width, closes past half width; the actions toggle and Escape remain the keyboard path). Swipeable rows disable text selection and set `touch-action: pan-y`; content inside a swipe row cannot be selected with the mouse while swiping. Virtual `List` sticky headers are a single pinned overlay above the window (flow headers scroll away). Row keys become DOM ids for `List` (legacy `ListItem` uses `item.id`) and `{id}-item-{key}` for `VirtualList`.
 - `LookupField` is single-select; remote mode debounces `source.load()` in the field, and
-  `DataSource` still applies local search/filter to loaded rows; a mobile Sheet presentation is
-  phase 3. `ComboBox` keeps focus in the input and uses `aria-activedescendant` (the previous
-  focus-moves-into-options behavior changed).
+  `DataSource` still applies local search/filter to loaded rows. `Presentation.Auto` opens a
+  Sheet below `sheetBelow` (720px default) with a SearchBar and ArrowDown/Up/Enter relay; pass
+  `Presentation.Popover` to keep the anchored panel at every width. `ComboBox` keeps focus in
+  the input and uses `aria-activedescendant` (the previous focus-moves-into-options behavior
+  changed).
+- `Sheet` drag starts on the grabber/header (body content scrolls independently); detent snaps
+  animate unless dragging or reduced motion, and auto-height sheets snap back after an incomplete
+  drag. `Picker` renders all items per column at a fixed 40px row height, does not wrap, and is
+  intended for short option lists; it does not replace the date/time popovers. `SmartSelect` has
+  no select-all or free-text create; `Stepper` has no press-and-hold repeat. `--nextui-safe-top`
+  / `--nextui-safe-bottom` are host-set tokens (0px default); only the Sheet footer consumes the
+  bottom inset until phase 4 adopts them in the shell/nav controls.
 - Native `FileDialog` picks one file (browser supports `multiple`; Linux requires
   xdg-desktop-portal); temporal picker day/hour buttons are not disabled by min/max (validation
   applies); schema-driven form generation; form lock/error summary.

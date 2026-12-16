@@ -358,3 +358,290 @@
   color: inherit;
   cursor: pointer;
 }
+
+/* bottom sheet / action sheet */
+
+.sheetRoot {
+  box-sizing: border-box;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: var(--nextui-z-modal);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background-color: var(--nextui-color-backdrop);
+}
+
+.sheetPanel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 560px;
+  max-height: 100%;
+  overflow: hidden;
+  background-color: var(--nextui-color-surface);
+  color: var(--nextui-color-text);
+  border-top-left-radius: var(--nextui-radius-lg);
+  border-top-right-radius: var(--nextui-radius-lg);
+  box-shadow: var(--nextui-shadow-md);
+  font-family: var(--nextui-font-sans);
+  outline: none;
+}
+
+.sheetPanel[data-animating="true"] {
+  transition: height 160ms ease;
+}
+
+.sheetPanel[data-dragging="true"] {
+  transition: none;
+}
+
+.sheetGrabber {
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  outline: none;
+}
+
+.sheetGrabber:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--nextui-color-focus);
+}
+
+.sheetHandle {
+  display: block;
+  width: 40px;
+  height: 4px;
+  border-radius: var(--nextui-radius-pill);
+  background-color: var(--nextui-color-border-strong);
+  pointer-events: none;
+}
+
+.sheetHeader {
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--nextui-space-2);
+  padding: 0 var(--nextui-space-4) var(--nextui-space-2);
+}
+
+.sheetTitle {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--nextui-font-size-lg);
+  font-weight: var(--nextui-font-weight-bold);
+  line-height: var(--nextui-line-height-tight);
+}
+
+.sheetBody {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--nextui-space-3);
+  min-height: 0;
+  overflow: auto;
+  padding: var(--nextui-space-1) var(--nextui-space-4) var(--nextui-space-4);
+}
+
+.sheetFooter {
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--nextui-space-2);
+  padding: var(--nextui-space-3) var(--nextui-space-4);
+  padding-bottom: calc(var(--nextui-space-3) + var(--nextui-safe-bottom, 0px));
+  border-top: var(--nextui-border-width) solid var(--nextui-color-border);
+}
+
+.actionSheetMessage {
+  padding: 0 var(--nextui-space-1);
+  color: var(--nextui-color-text-muted);
+  font-size: var(--nextui-font-size-sm);
+  line-height: var(--nextui-line-height-normal);
+  text-align: center;
+}
+
+.actionSheetMenu {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.actionSheetItem {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--nextui-space-2);
+  width: 100%;
+  min-height: var(--nextui-control-height-lg);
+  padding: var(--nextui-space-2) var(--nextui-space-3);
+  border: none;
+  border-radius: var(--nextui-radius-md);
+  background-color: transparent;
+  color: var(--nextui-color-text);
+  font-family: inherit;
+  font-size: var(--nextui-font-size-md);
+  line-height: var(--nextui-line-height-normal);
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+}
+
+.actionSheetItem:hover,
+.actionSheetItem:focus-visible {
+  background-color: var(--nextui-color-surface-muted);
+}
+
+.actionSheetItem:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--nextui-color-focus);
+}
+
+.actionSheetItem:disabled {
+  color: var(--nextui-color-disabled-text);
+  cursor: not-allowed;
+}
+
+.actionSheetDanger {
+  color: var(--nextui-color-danger);
+}
+
+.actionSheetCancel {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--nextui-control-height-lg);
+  padding: var(--nextui-space-2) var(--nextui-space-3);
+  border: var(--nextui-border-width) solid var(--nextui-color-border);
+  border-radius: var(--nextui-radius-md);
+  background-color: var(--nextui-color-surface-muted);
+  color: var(--nextui-color-text);
+  font-family: inherit;
+  font-size: var(--nextui-font-size-md);
+  font-weight: var(--nextui-font-weight-medium);
+  cursor: pointer;
+  outline: none;
+}
+
+.actionSheetCancel:hover,
+.actionSheetCancel:focus-visible {
+  background-color: var(--nextui-color-border);
+}
+
+.actionSheetCancel:focus-visible {
+  box-shadow: var(--nextui-focus-ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheetPanel {
+    transition: none;
+  }
+}
+
+/* picker */
+
+.pickerColumns {
+  box-sizing: border-box;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: var(--nextui-space-2);
+  width: 100%;
+}
+
+.pickerColumn {
+  box-sizing: border-box;
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 140px;
+  height: 200px;
+  overflow: hidden;
+  border: var(--nextui-border-width) solid var(--nextui-color-border);
+  border-radius: var(--nextui-radius-md);
+  background-color: var(--nextui-color-surface);
+  cursor: grab;
+  outline: none;
+  user-select: none;
+  touch-action: none;
+}
+
+.pickerColumn:focus-visible {
+  border-color: var(--nextui-color-focus);
+  box-shadow: var(--nextui-focus-ring);
+}
+
+.pickerContent {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  transition: transform 160ms ease;
+}
+
+.pickerColumn[data-dragging="true"] .pickerContent {
+  transition: none;
+}
+
+.pickerOption {
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 var(--nextui-space-2);
+  color: var(--nextui-color-text-muted);
+  font-size: var(--nextui-font-size-sm);
+  line-height: var(--nextui-line-height-tight);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pickerOption[aria-selected="true"] {
+  color: var(--nextui-color-text);
+  font-weight: var(--nextui-font-weight-bold);
+}
+
+.pickerDone {
+  box-sizing: border-box;
+  min-height: var(--nextui-control-height-md);
+  min-width: 96px;
+  padding: var(--nextui-space-2) var(--nextui-space-4);
+  border: none;
+  border-radius: var(--nextui-radius-md);
+  background-color: var(--nextui-color-primary);
+  color: var(--nextui-color-on-primary);
+  font-family: inherit;
+  font-size: var(--nextui-font-size-md);
+  font-weight: var(--nextui-font-weight-medium);
+  cursor: pointer;
+  outline: none;
+}
+
+.pickerDone:hover {
+  background-color: var(--nextui-color-primary-hover);
+}
+
+.pickerDone:focus-visible {
+  box-shadow: var(--nextui-focus-ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pickerContent {
+    transition: none;
+  }
+}
