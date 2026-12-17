@@ -611,6 +611,14 @@
   touch-action: pan-y;
 }
 
+.listCheckbox {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--nextui-color-primary);
+}
+
 .listRowContent {
   box-sizing: border-box;
   position: relative;

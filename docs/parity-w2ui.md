@@ -305,3 +305,23 @@ Framework7-informed mobile track; see [parity-framework7.md](parity-framework7.m
 - **Fixture/gallery coverage**: `I18nDemoView` + locale-aware Forms story; native **842 checks**,
   browser **817 checks** at 800px, **825 mobile checks** at 360×640, deterministic browser CSS
   (101,804 bytes); gallery 24 native visual checks / 6 captures, 49 browser checks, 4/4 baselines.
+
+## Follow-up — multi-select for collections (2026-12-17)
+
+- **Shared rules** (`SelectionOps`): non-checkbox plain click selects only; checkbox mode toggles
+  and keeps (Model B); Ctrl/Cmd toggles; Shift replaces with the visible range; Ctrl/Cmd+Shift
+  delta-toggles the range; hidden/stale anchor falls back to the clicked row.
+- **Checkbox mode** (`checkboxSelection`): leading checkboxes on List/VirtualList/VirtualGrid/
+  DataTable, grid header select-all/deselect-visible with indeterminate state; defaults false for
+  lists and true for grids; no checkbox column in Single/None.
+- **Keep selection** (`keepSelection`, default false): view-bound selection clears on query/visible
+  changes when off; persists hidden selections when on. DataSource adds `setKeepSelection`,
+  `keepSelectionEnabled` and `deselectVisible`.
+- **CollectionHandle** adds `selectedKeys`, `selectAllVisible`, `clearVisibleSelection`,
+  `clearSelection` for app-mounted list controls; `Platform.setIndeterminate` added native+browser.
+- **Keyboard/touch**: Space (toggle in checkbox mode, select-only otherwise), Ctrl/Cmd+Space,
+  Shift+navigation ranges (Ctrl/Cmd+Shift delta), Ctrl/Cmd+A visible, Escape clear; no Shift or
+  long-press touch range (checkbox mode + tap toggles + app/header select-all).
+- **Fixture/coverage**: `SelectionDemoView` + `story-selection`; native **948 checks**, browser
+  **923 checks** at 800px, **931 mobile checks** at 360×640, deterministic browser CSS (101,918
+  bytes); gallery 24 native visual checks / 6 captures, 50 browser checks, 4/4 baselines.

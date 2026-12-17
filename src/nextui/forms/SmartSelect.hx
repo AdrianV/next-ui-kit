@@ -213,9 +213,6 @@ class SmartSelect extends View {
 	function smartOptionRow(option:SelectOption, state:ItemState):RenderResult
 		return <span class={css.smartOption}>
 			<span id={baseOptionId(option) + "-label"} class={css.smartOptionLabel}>{option.label}</span>
-			<if {multiple}>
-				<span class={css.smartCheck} aria-hidden="true">{state.selected ? "✓" : ""}</span>
-			</if>
 		</span>;
 
 	function renderDone():RenderResult
@@ -241,6 +238,8 @@ class SmartSelect extends View {
 				renderItem={smartOptionRow}
 				isItemDisabled={option -> option.disabled}
 				selectionMode={multiple ? SelectionMode.Multiple : SelectionMode.Single}
+				checkboxSelection={multiple}
+				keepSelection={multiple}
 				selectedKeys={selectedKeys()}
 				onSelectedChange={handleSelectedChange}
 				emptyText="No matches"

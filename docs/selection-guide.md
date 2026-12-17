@@ -85,13 +85,13 @@ grid, AM/PM and action labels follow the locale.
 
 | Job | Use | Notes |
 | --- | --- | --- |
-| Menu, contacts, settings rows | `List<T>` | Generic rows with `renderItem` or `ListItem` descriptors; single/multiple selection, active key, activation, legacy `selected`/`onSelect`. |
+| Menu, contacts, settings rows | `List<T>` | Generic rows with `renderItem` or `ListItem` descriptors; single/multiple selection (checkbox mode + keep selection + range/delta), active key, activation, legacy `selected`/`onSelect`. |
 | Grouped rows with sticky headers/index | `List` `sections` + `showIndex` | `ListSection<T>` groups; sticky headers in a scrolling ancestor; sticky "Jump to …" index rail capped to the scroll viewport and independently scrollable when long; avatars/`inset`. |
 | Swipe actions | `List`/`VirtualList` `swipeActions` | Content follows the drag; opens at full action width, early release closes, open rows drag closed past half width; always-available actions toggle + Escape is the keyboard path. |
 | Reorder rows | `List`/`VirtualList` `reorderable` | Drag handle or ArrowUp/Down; focus follows the moved handle; flat lists only. |
 | Large or variable-height list | `VirtualList<T>` | Scroll-driven window with measured heights, sections + pinned sticky overlay, `scrollToKey`, `onEndReached`, swipe/reorder, `CollectionHandle`. |
 | Large grid / row detail | `VirtualGrid<T>` | Embeds in Popover/Sheet; row-level keyboard model, selection, activation, pinned header, virtual row detail. |
-| Business data grid | `DataTable<T>` | Sort/filter/search/page, cell editing, ranges, copy/paste, column move, CSV, state, row detail, 5,000-row virtual scrolling; use for cell-level work. |
+| Business data grid | `DataTable<T>` | Sort/filter/search/page, multi-select with checkbox mode/header select-all/keep selection, cell editing, ranges, copy/paste, column move, CSV, state, row detail, 5,000-row virtual scrolling; use for cell-level work. |
 | Activity/event history | `Timeline` | Time/title/content with tone dots, icons, connector and active step (`aria-current="step"`). |
 | Accordion sections | `Accordion` + `AccordionItem` | `render` body markup, `renderTitle`; embedded controls do not toggle. |
 
@@ -99,6 +99,43 @@ grid, AM/PM and action labels follow the locale.
 useful; use `VirtualList` beyond roughly 100 rows, with measured variable heights, or when sections
 should keep a pinned header. Both share `ItemState`, selection modes, swipe/reorder and the
 `CollectionHandle` contract.
+
+### Multi-select (all four collections)
+
+Set `selectionMode={SelectionMode.Multiple}` and control `selectedKeys`/`onSelectedChange`
+(DataTable uses its `DataSource` selection instead). Rules are shared by `List`,
+`VirtualList`, `VirtualGrid` and `DataTable`:
+
+- **Checkbox mode** (`checkboxSelection`, default false for List/VirtualList, true for
+  VirtualGrid/DataTable): leading row checkboxes and, on grids, a header select-all checkbox.
+  Any row or checkbox click toggles and keeps the other selections (Model B). Without checkbox
+  mode, plain click selects only the clicked row (standard collapse); `Ctrl`/`Cmd`-click toggles;
+  `Shift`-click replaces with the visible range; `Ctrl`/`Cmd`+`Shift`-click delta-toggles the range
+  (adds when the clicked row is unselected, removes when selected).
+- **Select-all / clear:** grid header checkbox acts on currently visible rows (select all when not
+  all visible are selected, otherwise deselect visible only, keeping hidden selections); it shows
+  indeterminate for partial visible selection. List/VirtualList have no header — mount your own
+  control and call `handle.selectAllVisible()` / `handle.clearVisibleSelection()` /
+  `handle.clearSelection()` (or use `DataSource.selectAllVisible()`/`deselectVisible()` for
+  DataTable).
+- **Keep selection** (`keepSelection`, default **false**): off = selection is view-bound and clears
+  on filter/sort/paging (and any visible-key change for List/VirtualList/VirtualGrid); on = hidden
+  selected rows survive filter/sort/paging and select-all/clear-visible act on visible rows only.
+  Turn it on only when the app needs cross-view selection; on very large/database-backed datasets
+  keeping millions of keys is wasteful.
+- **Keyboard:** Space selects only in non-checkbox mode and toggles in checkbox mode;
+  Ctrl/Cmd+Space toggles; Shift+Arrow/Page/Home/End ranges (Ctrl/Cmd+Shift delta); Ctrl/Cmd+A
+  selects visible (DataTable: all filtered); Escape clears; Enter activates. DataTable keeps its
+  full cell-navigation model.
+- **Touch:** no Shift gesture and no long-press range in the collections; use checkbox mode + tap
+  toggles + header/app select-all. Long-press as a Ctrl equivalent, or long-press-drag ranges, must
+  be layered by the app (long-press-drag conflicts with swipe/reorder/scroll).
+- **Visual feedback:** the library does not add a toolbar/selection counter; mount your own
+  feedback element driven by `selectedKeys`/`onSelectedChange` (or `source.selectedKeys()`) and
+  pass `checkboxSelection`/`keepSelection` from your tool window. `SelectionDemoView` /
+  `story-selection` shows the pattern.
+- **SmartSelect multiple** uses checkbox mode + keep selection internally so option clicks keep
+  toggling and searching does not drop hidden tags.
 
 ## Shell, navigation and actions
 

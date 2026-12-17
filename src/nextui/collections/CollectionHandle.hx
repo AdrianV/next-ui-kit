@@ -21,6 +21,14 @@ class CollectionHandle {
 	public var activeId:Void->Null<String> = () -> null;
 	/** Move DOM focus into the collection. */
 	public var focus:Void->Void = () -> {};
+	/** Current selected keys (a copy), for app-mounted selection feedback/select-all controls. */
+	public var selectedKeys:Void->Array<String> = () -> [];
+	/** Select every currently visible/selectable key (union with existing selection). */
+	public var selectAllVisible:Void->Void = () -> {};
+	/** Deselect the currently visible keys only, keeping hidden selections. */
+	public var clearVisibleSelection:Void->Void = () -> {};
+	/** Clear the entire selection. */
+	public var clearSelection:Void->Void = () -> {};
 
 	public function new() {}
 }

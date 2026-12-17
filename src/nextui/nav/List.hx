@@ -9,6 +9,7 @@ import nextui.collections.CollectionHandle;
 import nextui.collections.ItemState;
 import nextui.collections.ListAction;
 import nextui.collections.ListSection;
+import nextui.collections.SelectionOps;
 import nextui.css.UiCss;
 import nextui.data.SelectionMode;
 import nextui.primitives.Icon;
@@ -54,6 +55,10 @@ class List<T> extends View {
 	@:attribute var selected:String = "";
 	@:attribute var onSelect:String->Void = null;
 	@:attribute var selectionMode:SelectionMode = SelectionMode.None;
+	/** Show a leading checkbox per row in Multiple mode (Model B: any click toggles and keeps the selection). */
+	@:attribute var checkboxSelection:Bool = false;
+	/** Keep selection across item/filter/sort changes; false clears it when visible keys change. */
+	@:attribute var keepSelection:Bool = false;
 	@:skipCheck @:attribute var selectedKeys:Array<String> = [];
 	@:attribute var onSelectedChange:Array<String>->Void = null;
 	@:attribute var activeKey:String = null;
@@ -85,6 +90,9 @@ class List<T> extends View {
 	var indexResizeUnsub:Null<Void->Void> = null;
 	var handleImpl:CollectionHandle = null;
 	var swipeKey:Null<String> = null;
+	var selectionAnchor:Null<String> = null;
+	var lastVisibleSig:Null<String> = null;
+	var lastSelectedSig:Null<String> = null;
 	var suppressClickKey:Null<String> = null;
 	var pendingFocusReorder:Null<String> = null;
 
@@ -119,6 +127,89 @@ class List<T> extends View {
 
 	function isSelected(key:String):Bool
 		return effectiveSelected().indexOf(key) >= 0;
+
+	function showCheckboxes():Bool
+		return selectionMode == SelectionMode.Multiple && checkboxSelection;
+
+	function visibleKeys():Array<String>
+		return [for (entry in flatEntries()) entry.key];
+
+	function selectableKeys():Array<String>
+		return [for (entry in flatEntries()) if (!itemDisabled(entry.item)) entry.key];
+
+	/** Shared click/Ctrl/Shift/Ctrl+Shift rules for a row or its checkbox in Multiple mode. */
+	function applyPointerSelection(item:T, key:String, event:MouseEvent, fromCheckbox:Bool) {
+		if (selectionMode != SelectionMode.Multiple || itemDisabled(item)) return;
+		var visible = selectableKeys();
+		var current = effectiveSelected();
+		var ctrl = event.ctrlKey || event.metaKey;
+		var shift = event.shiftKey;
+		var next:Array<String>;
+		if (shift) {
+			var anchor = selectionAnchor != null && visible.indexOf(selectionAnchor) >= 0 ? selectionAnchor : key;
+			next = ctrl ? SelectionOps.deltaRange(current, visible, anchor, key) : SelectionOps.shiftRange(visible, anchor, key);
+			selectionAnchor = anchor;
+		} else if (ctrl) {
+			next = SelectionOps.toggle(current, key);
+			selectionAnchor = key;
+		} else if (checkboxSelection) {
+			// Model B: any row/checkbox click toggles and preserves other selections.
+			next = SelectionOps.toggle(current, key);
+			selectionAnchor = key;
+		} else {
+			next = SelectionOps.selectOnly(key);
+			selectionAnchor = key;
+		}
+		applySelection(next, key);
+	}
+
+	function applyKeyboardRange(previousKey:String, nextKey:String, ctrl:Bool) {
+		if (selectionMode != SelectionMode.Multiple || nextKey == null) return;
+		var visible = selectableKeys();
+		var anchor = selectionAnchor != null && visible.indexOf(selectionAnchor) >= 0 ? selectionAnchor
+			: (previousKey != null && visible.indexOf(previousKey) >= 0 ? previousKey : nextKey);
+		var current = effectiveSelected();
+		var next = ctrl ? SelectionOps.deltaRange(current, visible, anchor, nextKey) : SelectionOps.shiftRange(visible, anchor, nextKey);
+		selectionAnchor = anchor;
+		applySelection(next, nextKey);
+	}
+
+	function selectAllVisible() {
+		applySelection(SelectionOps.selectVisible(effectiveSelected(), selectableKeys()), null);
+		selectionAnchor = null;
+	}
+
+	function clearVisibleSelection() {
+		applySelection(SelectionOps.deselectVisible(effectiveSelected(), selectableKeys()), null);
+		selectionAnchor = null;
+	}
+
+	function clearSelection() {
+		applySelection([], null);
+		selectionAnchor = null;
+	}
+
+	function syncSelectionView(initial:Bool) {
+		var visibleSig = SelectionOps.signature(visibleKeys());
+		var selected = effectiveSelected();
+		var selectedSig = SelectionOps.signature(selected);
+		if (initial || keepSelection || effectiveMode() != SelectionMode.Multiple) {
+			lastVisibleSig = visibleSig;
+			lastSelectedSig = selectedSig;
+			return;
+		}
+		if (lastVisibleSig != null && visibleSig != lastVisibleSig) {
+			var external = lastSelectedSig != null && selectedSig != lastSelectedSig;
+			selectionAnchor = null;
+			if (!external && selected.length > 0) {
+				lastSelectedSig = "";
+				tink.state.Scheduler.atomically(() -> applySelection([], null));
+				selectedSig = "";
+			}
+		}
+		lastVisibleSig = visibleSig;
+		lastSelectedSig = selectedSig;
+	}
 
 	function asListItem(item:T):ListItem
 		return cast item;
@@ -281,11 +372,11 @@ class List<T> extends View {
 		if (el != null) Platform.focus(el);
 	}
 
-	function clickRow(item:T, key:String) {
+	function clickRow(item:T, key:String, event:MouseEvent) {
 		if (itemDisabled(item)) return;
 		setActive(key);
 		var mode = effectiveMode();
-		if (mode == SelectionMode.Multiple) toggleKey(key);
+		if (mode == SelectionMode.Multiple) applyPointerSelection(item, key, event, false);
 		else if (mode == SelectionMode.Single) selectSingle(key);
 		if (activateOnClick) activateKey(key);
 	}
@@ -298,7 +389,15 @@ class List<T> extends View {
 			}
 			var target:Element = cast event.target;
 			if (isInteractiveTarget(target)) return;
-			clickRow(item, key);
+			clickRow(item, key, event);
+		};
+	}
+
+	function rowCheckHandler(item:T, key:String):MouseEvent->Void {
+		return event -> {
+			event.stopPropagation();
+			if (itemDisabled(item)) return;
+			applyPointerSelection(item, key, event, true);
 		};
 	}
 
@@ -314,11 +413,22 @@ class List<T> extends View {
 			if (target.getAttribute("contenteditable") == "true") return;
 		}
 		var key = event.key;
+		var ctrl = event.ctrlKey || event.metaKey;
+		if (ctrl && key.toLowerCase() == "a" && effectiveMode() == SelectionMode.Multiple) {
+			event.preventDefault();
+			event.stopPropagation();
+			selectAllVisible();
+			return;
+		}
 		if (key == "Escape") {
 			if (openActionsKey != null) {
 				event.preventDefault();
 				event.stopPropagation();
 				setOpenActions(null);
+			} else if (effectiveMode() == SelectionMode.Multiple && effectiveSelected().length > 0) {
+				event.preventDefault();
+				event.stopPropagation();
+				clearSelection();
 			}
 			return;
 		}
@@ -327,6 +437,7 @@ class List<T> extends View {
 			if (rows.length == 0) return;
 			var active = Platform.activeElement(root);
 			var row = active == null ? null : rowFromTarget(active);
+			var previousKey = row != null ? row.getAttribute("data-key") : effectiveActive();
 			var current = row == null ? -1 : rows.indexOf(row);
 			var next = switch key {
 				case "Home": 0;
@@ -340,6 +451,10 @@ class List<T> extends View {
 			if (nextKey != null) setActive(nextKey);
 			Platform.focus(rows[next]);
 			Platform.scrollIntoView(rows[next]);
+			if (effectiveMode() == SelectionMode.Multiple && nextKey != null) {
+				if (event.shiftKey) applyKeyboardRange(previousKey, nextKey, ctrl);
+				else selectionAnchor = nextKey;
+			}
 			return;
 		}
 		if (key == "Enter" || key == " " || key == "Spacebar") {
@@ -353,19 +468,25 @@ class List<T> extends View {
 			if (item == null || itemDisabled(item)) return;
 			event.preventDefault();
 			event.stopPropagation();
+			var mode = effectiveMode();
 			if (key == "Enter") {
 				setActive(rowKey);
-				var mode = effectiveMode();
-				if (mode == SelectionMode.Multiple) {
-					var current = effectiveSelected();
-					if (current.indexOf(rowKey) < 0) applySelection(current.concat([rowKey]), rowKey);
-				} else if (mode == SelectionMode.Single) selectSingle(rowKey);
+				if (mode == SelectionMode.Single) selectSingle(rowKey);
 				activateKey(rowKey);
 			} else {
 				setActive(rowKey);
-				var mode = effectiveMode();
-				if (mode == SelectionMode.Multiple) toggleKey(rowKey);
-				else if (mode == SelectionMode.Single) selectSingle(rowKey);
+				if (mode == SelectionMode.Multiple) {
+					var visible = selectableKeys();
+					var current = effectiveSelected();
+					if (event.shiftKey) {
+						var anchor = selectionAnchor != null && visible.indexOf(selectionAnchor) >= 0 ? selectionAnchor : rowKey;
+						applySelection(ctrl ? SelectionOps.deltaRange(current, visible, anchor, rowKey) : SelectionOps.shiftRange(visible, anchor, rowKey), rowKey);
+						selectionAnchor = anchor;
+					} else {
+						applySelection(ctrl ? SelectionOps.toggle(current, rowKey) : (checkboxSelection ? SelectionOps.toggle(current, rowKey) : SelectionOps.selectOnly(rowKey)), rowKey);
+						selectionAnchor = rowKey;
+					}
+				} else if (mode == SelectionMode.Single) selectSingle(rowKey);
 			}
 		}
 	}
@@ -563,10 +684,7 @@ class List<T> extends View {
 		var item = itemForKey(active);
 		if (item == null) return false;
 		var mode = effectiveMode();
-		if (mode == SelectionMode.Multiple) {
-			var current = effectiveSelected();
-			if (current.indexOf(active) < 0) applySelection(current.concat([active]), active);
-		} else if (mode == SelectionMode.Single) selectSingle(active);
+		if (mode == SelectionMode.Single) selectSingle(active);
 		activateKey(active);
 		return true;
 	}
@@ -596,6 +714,10 @@ class List<T> extends View {
 			var rows = optionRows();
 			if (rows.length > 0) Platform.focus(rows[0]);
 		};
+		h.selectedKeys = () -> effectiveSelected().copy();
+		h.selectAllVisible = () -> selectAllVisible();
+		h.clearVisibleSelection = () -> clearVisibleSelection();
+		h.clearSelection = () -> clearSelection();
 		handleImpl = h;
 		return h;
 	}
@@ -640,10 +762,12 @@ class List<T> extends View {
 		if (handle != null) handle(makeHandle());
 		if (root != null) indexResizeUnsub = Platform.onResize(root, () -> measureIndexRail());
 		syncIndexRail();
+		syncSelectionView(true);
 	}
 
 	override function viewDidUpdate() {
 		syncIndexRail();
+		syncSelectionView(false);
 		if (pendingFocusReorder != null) {
 			var el = Platform.byId(root, reorderHandleId(pendingFocusReorder));
 			if (el != null) {
@@ -696,6 +820,17 @@ class List<T> extends View {
 			onmousedown={swipeStartHandler(item, key)}
 		>
 			<div id={baseId() + "-content-" + key} class={css.listRowContent} data-dragging={dragging ? "true" : "false"} style={offset != 0 ? {transform: "translateX(" + Std.string(offset) + "px)"} : null}>
+				<if {showCheckboxes()}>
+					<input
+						id={baseId() + "-select-" + key}
+						type="checkbox"
+						class={css.listCheckbox}
+						checked={selected}
+						disabled={disabled}
+						aria-label={"Select " + labelFor(item, key)}
+						onclick={rowCheckHandler(item, key)}
+					/>
+				</if>
 				<if {reorderable && !hasSections() && !disabled}>
 					<button
 						id={reorderHandleId(key)}

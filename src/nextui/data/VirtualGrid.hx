@@ -6,6 +6,7 @@ import coconut.ui.View;
 import nextui.Align;
 import nextui.collections.CollectionHandle;
 import nextui.collections.ItemState;
+import nextui.collections.SelectionOps;
 import nextui.css.UiCss;
 import nextui.internal.VirtualWindow;
 import nextui.util.Classes;
@@ -37,6 +38,10 @@ class VirtualGrid<T> extends View {
 	@:attribute var activeKey:String = null;
 	@:attribute var onActiveChange:String->Void = null;
 	@:attribute var selectionMode:SelectionMode = SelectionMode.None;
+	/** Show the leading checkbox column (and header select-all) in Multiple mode. */
+	@:attribute var checkboxSelection:Bool = true;
+	/** Keep selection across row-set/filter/sort changes; false clears it when visible keys change. */
+	@:attribute var keepSelection:Bool = false;
 	@:skipCheck @:attribute var selectedKeys:Array<String> = [];
 	@:attribute var onSelectedChange:Array<String>->Void = null;
 	@:attribute var onActivate:T->Void = null;
@@ -52,6 +57,7 @@ class VirtualGrid<T> extends View {
 
 	@:ref var root:Element;
 	@:ref var tableEl:Element;
+	@:ref var selectAllInput:Element = null;
 	@:state var scrollTop:Float = 0;
 	@:state var headerHeight:Float = 0;
 	@:state var localActive:String = null;
@@ -59,6 +65,9 @@ class VirtualGrid<T> extends View {
 	var localSelected:State<Array<String>> = new State([]);
 	var localExpanded:State<Array<String>> = new State([]);
 	var win = new VirtualWindow();
+	var selectionAnchor:Null<String> = null;
+	var lastVisibleSig:Null<String> = null;
+	var lastSelectedSig:Null<String> = null;
 	var scrollUnsub:Null<Void->Void> = null;
 	var sizeUnsub:Null<Void->Void> = null;
 	var handleImpl:CollectionHandle = null;
@@ -121,7 +130,7 @@ class VirtualGrid<T> extends View {
 
 	function columnCount():Int {
 		var n = visibleColumns().length;
-		if (selectionMode != SelectionMode.None) n++;
+		if (showCheckboxes()) n++;
 		if (rowDetail != null) n++;
 		return n;
 	}
@@ -142,16 +151,57 @@ class VirtualGrid<T> extends View {
 		else localExpanded.set(keys);
 	}
 
-	function toggleSelected(key:String, additive:Bool) {
-		var current = effectiveSelected();
-		var next:Array<String>;
-		if (selectionMode == SelectionMode.Multiple) {
-			next = current.copy();
-			var index = next.indexOf(key);
-			if (index >= 0) next.splice(index, 1);
-			else next.push(key);
-		} else next = [key];
+	function showCheckboxes():Bool
+		return selectionMode == SelectionMode.Multiple && checkboxSelection;
+
+	function visibleKeys():Array<String>
+		return [for (i in 0...rows.length) keyFor(rows[i], i)];
+
+	function applySelected(next:Array<String>) {
+		lastSelectedSig = SelectionOps.signature(next);
 		setSelected(next);
+	}
+
+	/** Shared click/Ctrl/Shift/Ctrl+Shift rules for a row or its checkbox. */
+	function applyPointerSelection(key:String, event:MouseEvent, fromCheckbox:Bool) {
+		if (selectionMode == SelectionMode.None) return;
+		if (selectionMode == SelectionMode.Single) {
+			applySelected([key]);
+			selectionAnchor = key;
+			return;
+		}
+		var visible = visibleKeys();
+		var current = effectiveSelected();
+		var ctrl = event.ctrlKey || event.metaKey;
+		var shift = event.shiftKey;
+		var next:Array<String>;
+		if (shift) {
+			var anchor = selectionAnchor != null && visible.indexOf(selectionAnchor) >= 0 ? selectionAnchor : key;
+			next = ctrl ? SelectionOps.deltaRange(current, visible, anchor, key) : SelectionOps.shiftRange(visible, anchor, key);
+			selectionAnchor = anchor;
+		} else if (ctrl) {
+			next = SelectionOps.toggle(current, key);
+			selectionAnchor = key;
+		} else if (checkboxSelection) {
+			// Model B: in checkbox mode any row/checkbox click toggles and keeps the selection.
+			next = SelectionOps.toggle(current, key);
+			selectionAnchor = key;
+		} else {
+			next = SelectionOps.selectOnly(key);
+			selectionAnchor = key;
+		}
+		applySelected(next);
+	}
+
+	function applyKeyboardRange(previousKey:String, nextKey:String, ctrl:Bool) {
+		if (selectionMode != SelectionMode.Multiple || nextKey == null) return;
+		var visible = visibleKeys();
+		var anchor = selectionAnchor != null && visible.indexOf(selectionAnchor) >= 0 ? selectionAnchor
+			: (previousKey != null && visible.indexOf(previousKey) >= 0 ? previousKey : nextKey);
+		var current = effectiveSelected();
+		var next = ctrl ? SelectionOps.deltaRange(current, visible, anchor, nextKey) : SelectionOps.shiftRange(visible, anchor, nextKey);
+		selectionAnchor = anchor;
+		applySelected(next);
 	}
 
 	function toggleExpand(key:String) {
@@ -162,22 +212,47 @@ class VirtualGrid<T> extends View {
 		setExpanded(next);
 	}
 
-	function allSelected():Bool {
-		if (rows.length == 0) return false;
-		for (i in 0...rows.length) if (!isSelected(keyFor(rows[i], i))) return false;
-		return true;
+	function allSelected():Bool
+		return SelectionOps.allSelected(effectiveSelected(), visibleKeys());
+
+	function someSelected():Bool
+		return SelectionOps.someSelected(effectiveSelected(), visibleKeys());
+
+	function syncHeaderIndeterminate() {
+		if (selectAllInput == null) return;
+		var visible = visibleKeys();
+		var current = effectiveSelected();
+		Platform.setIndeterminate(selectAllInput, SelectionOps.someSelected(current, visible) && !SelectionOps.allSelected(current, visible));
 	}
 
 	function selectAllHandler(event:MouseEvent) {
 		event.stopPropagation();
-		if (allSelected()) setSelected([])
-		else setSelected([for (i in 0...rows.length) keyFor(rows[i], i)]);
+		var visible = visibleKeys();
+		var current = effectiveSelected();
+		if (SelectionOps.allSelected(current, visible)) applySelected(SelectionOps.deselectVisible(current, visible))
+		else applySelected(SelectionOps.selectVisible(current, visible));
+		selectionAnchor = null;
+	}
+
+	function selectAllVisible() {
+		applySelected(SelectionOps.selectVisible(effectiveSelected(), visibleKeys()));
+		selectionAnchor = null;
+	}
+
+	function clearVisibleSelection() {
+		applySelected(SelectionOps.deselectVisible(effectiveSelected(), visibleKeys()));
+		selectionAnchor = null;
+	}
+
+	function clearSelection() {
+		applySelected([]);
+		selectionAnchor = null;
 	}
 
 	function rowCheckHandler(key:String):MouseEvent->Void {
 		return event -> {
 			event.stopPropagation();
-			toggleSelected(key, event.ctrlKey || event.metaKey);
+			applyPointerSelection(key, event, true);
 		};
 	}
 
@@ -191,7 +266,6 @@ class VirtualGrid<T> extends View {
 	function activateRow(index:Int, key:String, fromPointer:Bool) {
 		var row = rows[index];
 		setActive(key);
-		if (fromPointer && selectionMode != SelectionMode.None) toggleSelected(key, false);
 		if (activateOnClick || !fromPointer) {
 			if (onActivate != null) onActivate(row);
 		}
@@ -205,7 +279,9 @@ class VirtualGrid<T> extends View {
 				if (tag == "input" || tag == "textarea" || tag == "select" || tag == "button" || tag == "a") return;
 			}
 			pendingTarget = null;
-			activateRow(index, key, true);
+			setActive(key);
+			if (selectionMode != SelectionMode.None) applyPointerSelection(key, event, false);
+			if (activateOnClick && onActivate != null) onActivate(rows[index]);
 		};
 	}
 
@@ -399,6 +475,10 @@ class VirtualGrid<T> extends View {
 			return rowElementId(active);
 		};
 		h.focus = () -> { if (root != null) Platform.focus(root); };
+		h.selectedKeys = () -> effectiveSelected().copy();
+		h.selectAllVisible = () -> selectAllVisible();
+		h.clearVisibleSelection = () -> clearVisibleSelection();
+		h.clearSelection = () -> clearSelection();
 		handleImpl = h;
 		return h;
 	}
@@ -412,14 +492,31 @@ class VirtualGrid<T> extends View {
 			if ((tag == "button" || tag == "a") && (event.key == "Enter" || event.key == " ")) return;
 		}
 		var key = event.key;
+		var ctrl = event.ctrlKey || event.metaKey;
+		var ctrlA = ctrl && key.toLowerCase() == "a";
+		if (key == "Escape" && selectionMode == SelectionMode.Multiple) {
+			if (effectiveSelected().length > 0) {
+				clearSelection();
+				event.preventDefault();
+			}
+			return;
+		}
+		if (ctrlA && selectionMode == SelectionMode.Multiple) {
+			selectAllVisible();
+			event.preventDefault();
+			event.stopPropagation();
+			return;
+		}
+		var previous = effectiveActive();
 		var handled = true;
+		var rangeKey = false;
 		switch key {
-			case "ArrowDown": handled = moveActiveIndex(1, false);
-			case "ArrowUp": handled = moveActiveIndex(-1, false);
-			case "PageDown": handled = moveActiveIndex(1, true);
-			case "PageUp": handled = moveActiveIndex(-1, true);
-			case "Home": handled = moveActiveEdge(true);
-			case "End": handled = moveActiveEdge(false);
+			case "ArrowDown": handled = moveActiveIndex(1, false); rangeKey = true;
+			case "ArrowUp": handled = moveActiveIndex(-1, false); rangeKey = true;
+			case "PageDown": handled = moveActiveIndex(1, true); rangeKey = true;
+			case "PageUp": handled = moveActiveIndex(-1, true); rangeKey = true;
+			case "Home": handled = moveActiveEdge(true); rangeKey = true;
+			case "End": handled = moveActiveEdge(false); rangeKey = true;
 			case "Enter":
 				handled = activateActive();
 			case " " | "Spacebar":
@@ -429,11 +526,30 @@ class VirtualGrid<T> extends View {
 					active = effectiveActive();
 				}
 				if (active != null && selectionMode != SelectionMode.None) {
-					toggleSelected(active, true);
+					if (selectionMode == SelectionMode.Multiple) {
+						var visible = visibleKeys();
+						var current = effectiveSelected();
+						if (event.shiftKey) {
+							var anchor = selectionAnchor != null && visible.indexOf(selectionAnchor) >= 0 ? selectionAnchor : active;
+							applySelected(ctrl ? SelectionOps.deltaRange(current, visible, anchor, active) : SelectionOps.shiftRange(visible, anchor, active));
+							selectionAnchor = anchor;
+						} else {
+							applySelected(ctrl ? SelectionOps.toggle(current, active) : (checkboxSelection ? SelectionOps.toggle(current, active) : SelectionOps.selectOnly(active)));
+							selectionAnchor = active;
+						}
+					} else {
+						applySelected([active]);
+						selectionAnchor = active;
+					}
 					handled = true;
 				} else handled = false;
 			default:
 				handled = false;
+		}
+		if (handled && rangeKey && selectionMode == SelectionMode.Multiple) {
+			var next = effectiveActive();
+			if (event.shiftKey) applyKeyboardRange(previous, next, ctrl);
+			else if (next != null) selectionAnchor = next;
 		}
 		if (handled) {
 			event.preventDefault();
@@ -441,17 +557,43 @@ class VirtualGrid<T> extends View {
 		}
 	}
 
+	function syncSelectionView(initial:Bool) {
+		var visibleSig = SelectionOps.signature(visibleKeys());
+		var selected = effectiveSelected();
+		var selectedSig = SelectionOps.signature(selected);
+		if (initial || keepSelection || selectionMode != SelectionMode.Multiple) {
+			lastVisibleSig = visibleSig;
+			lastSelectedSig = selectedSig;
+			return;
+		}
+		if (lastVisibleSig != null && visibleSig != lastVisibleSig) {
+			var external = lastSelectedSig != null && selectedSig != lastSelectedSig;
+			selectionAnchor = null;
+			if (!external && selected.length > 0) {
+				lastSelectedSig = "";
+				tink.state.Scheduler.atomically(() -> setSelected([]));
+				selectedSig = "";
+			}
+		}
+		lastVisibleSig = visibleSig;
+		lastSelectedSig = selectedSig;
+	}
+
 	override function viewDidMount() {
 		lastVersion = win.version;
 		bindScroll();
 		bindSize();
 		if (handle != null) handle(makeHandle());
+		syncSelectionView(true);
+		syncHeaderIndeterminate();
 	}
 
 	override function viewDidUpdate() {
 		bindScroll();
 		bindSize();
 		measureHeader();
+		syncSelectionView(false);
+		syncHeaderIndeterminate();
 		if (resetScroll && root != null) {
 			resetScroll = false;
 			pendingTarget = null;
@@ -507,7 +649,7 @@ class VirtualGrid<T> extends View {
 		var activeId = active != null && id != null ? rowElementId(active) : null;
 		var tableWidth = 0.0;
 		for (column in cols) tableWidth += column.width;
-		var extra = (selectionMode != SelectionMode.None ? 32.0 : 0.0) + (rowDetail != null ? 32.0 : 0.0);
+		var extra = (showCheckboxes() ? 32.0 : 0.0) + (rowDetail != null ? 32.0 : 0.0);
 		tableWidth += extra;
 		var selected = effectiveSelected();
 		var expanded = effectiveExpanded();
@@ -544,18 +686,17 @@ class VirtualGrid<T> extends View {
 						<if {rowDetail != null}>
 							<th class={css.vgridTh} role="columnheader" aria-label="Expand" style={actionHeaderStyle()}></th>
 						</if>
-						<if {selectionMode != SelectionMode.None}>
+						<if {showCheckboxes()}>
 							<th class={css.vgridTh} role="columnheader" aria-label="Select" style={actionHeaderStyle()}>
-								<if {selectionMode == SelectionMode.Multiple}>
-									<input
-										id={base + "-select-all"}
-										type="checkbox"
-										class={css.vgridCheckbox}
-										checked={allSelected()}
-										aria-label="Select all rows"
-										onclick={selectAllHandler}
-									/>
-								</if>
+								<input
+									id={base + "-select-all"}
+									type="checkbox"
+									class={css.vgridCheckbox}
+									ref={selectAllInput}
+									checked={allSelected()}
+									aria-label="Select all rows"
+									onclick={selectAllHandler}
+								/>
 							</th>
 						</if>
 						<for {column in cols}>
@@ -601,7 +742,7 @@ class VirtualGrid<T> extends View {
 									>{isExpanded(keys[index]) ? "−" : "+"}</button>
 								</td>
 							</if>
-							<if {selectionMode != SelectionMode.None}>
+							<if {showCheckboxes()}>
 								<td class={css.vgridActionCell} role="gridcell">
 									<input
 										id={base + "-select-" + keys[index]}

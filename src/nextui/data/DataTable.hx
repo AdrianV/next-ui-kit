@@ -4,6 +4,7 @@ import coconut.ui.RenderResult;
 import coconut.ui.View;
 import nextui.IconName;
 import nextui.Size;
+import nextui.collections.SelectionOps;
 import nextui.css.UiCss;
 import nextui.internal.VirtualWindow;
 import nextui.nav.Pagination;
@@ -27,6 +28,10 @@ class DataTable<T> extends View {
 	@:attribute var id:String = null;
 	@:skipCheck @:attribute var source:DataSource<T>;
 	@:attribute var selectionMode:SelectionMode = SelectionMode.Single;
+	/** Show the leading checkbox column (and header select-all) in Multiple mode. */
+	@:attribute var checkboxSelection:Bool = true;
+	/** Keep selection across search/filter/sort/paging and row-set changes; false clears it on view changes. */
+	@:attribute var keepSelection:Bool = false;
 	@:attribute var editable:Bool = false;
 	@:attribute var reorderable:Bool = false;
 	@:attribute var searchable:Bool = true;
@@ -46,6 +51,7 @@ class DataTable<T> extends View {
 	@:ref var root:Element;
 	@:ref var scrollWrap:Element;
 	@:ref var tbodyRef:Element;
+	@:ref var selectAllInput:Element = null;
 	@:state var scrollTop:Float = 0;
 	@:state var scrollLeft:Float = 0;
 	@:state var virtualRev:Int = 0;
@@ -71,9 +77,60 @@ class DataTable<T> extends View {
 	function rowKey(row:T):String
 		return source.keyOf(row);
 
+	function showCheckboxes():Bool
+		return selectionMode == SelectionMode.Multiple && checkboxSelection;
+
+	function visibleRowKeys():Array<String>
+		return [for (row in navigationRows()) rowKey(row)];
+
+	function syncHeaderIndeterminate() {
+		if (selectAllInput == null) return;
+		var visible = visibleRowKeys();
+		var current = source.selectedKeys();
+		Platform.setIndeterminate(selectAllInput, SelectionOps.someSelected(current, visible) && !SelectionOps.allSelected(current, visible));
+	}
+
+	function anchorKeyFor(visible:Array<String>, fallbackKey:String):String {
+		if (rowAnchorKey != null && visible.indexOf(rowAnchorKey) >= 0) return rowAnchorKey;
+		var anchor = source.rangeAnchor();
+		if (anchor != null && visible.indexOf(anchor.rowKey) >= 0) return anchor.rowKey;
+		return fallbackKey;
+	}
+
+	/** Applies the shared click/Ctrl/Shift/Ctrl+Shift rules to one row. */
+	function applyRowPointerSelection(row:T, key:String, event:MouseEvent, fromCheckbox:Bool) {
+		if (selectionMode == SelectionMode.None) return;
+		if (selectionMode == SelectionMode.Single) {
+			source.selectRow(row, false);
+			rowAnchorKey = key;
+			return;
+		}
+		var visible = visibleRowKeys();
+		var current = source.selectedKeys();
+		var ctrl = event.ctrlKey || event.metaKey;
+		var shift = event.shiftKey;
+		var anchor = shift ? anchorKeyFor(visible, key) : key;
+		var next:Array<String>;
+		if (shift) {
+			next = ctrl ? SelectionOps.deltaRange(current, visible, anchor, key) : SelectionOps.shiftRange(visible, anchor, key);
+			rowAnchorKey = anchor;
+		} else if (ctrl) {
+			next = SelectionOps.toggle(current, key);
+			rowAnchorKey = key;
+		} else if (checkboxSelection) {
+			// Model B: in checkbox mode any row/checkbox click toggles and keeps the selection.
+			next = SelectionOps.toggle(current, key);
+			rowAnchorKey = key;
+		} else {
+			next = SelectionOps.selectOnly(key);
+			rowAnchorKey = key;
+		}
+		source.setSelected(next);
+	}
+
 	function columnCount():Int {
 		var count = source.visibleColumns().length;
-		if (selectionMode != SelectionMode.None) count++;
+		if (showCheckboxes()) count++;
 		if (reorderable) count++;
 		if (rowDetail != null) count++;
 		return count;
@@ -231,37 +288,23 @@ class DataTable<T> extends View {
 
 	function selectAllHandler(event:MouseEvent) {
 		event.stopPropagation();
-		if (source.allVisibleSelected()) source.clearSelection() else source.selectAllVisible();
+		var visible = visibleRowKeys();
+		var current = source.selectedKeys();
+		if (SelectionOps.allSelected(current, visible)) source.setSelected(SelectionOps.deselectVisible(current, visible))
+		else source.setSelected(SelectionOps.selectVisible(current, visible));
 		rowAnchorKey = null;
 	}
 
 	function rowCheckHandler(row:T):MouseEvent->Void {
 		return event -> {
 			event.stopPropagation();
-			var key = rowKey(row);
-			if (selectionMode == SelectionMode.Multiple) source.toggleSelect(row)
-			else if (selectionMode == SelectionMode.Single) source.selectRow(row, false);
-			rowAnchorKey = key;
+			applyRowPointerSelection(row, rowKey(row), event, true);
 		};
 	}
 
 	function rowClickHandler(row:T):MouseEvent->Void {
 		return event -> {
-			if (selectionMode == SelectionMode.None) return;
-			var key = rowKey(row);
-			var ctrl = event.ctrlKey || event.metaKey;
-			if (selectionMode == SelectionMode.Multiple && event.shiftKey) {
-				var anchorRow = rowAnchorKey != null ? rowAnchorKey : key;
-				if (anchorRow == key && source.selectedKeys().length == 0) source.selectRow(row, false)
-				else source.selectRowRange(anchorRow, key, ctrl);
-				if (rowAnchorKey == null) rowAnchorKey = anchorRow;
-			} else if (selectionMode == SelectionMode.Multiple && ctrl) {
-				source.toggleSelect(row);
-				rowAnchorKey = key;
-			} else {
-				source.selectRow(row, false);
-				rowAnchorKey = key;
-			}
+			applyRowPointerSelection(row, rowKey(row), event, false);
 		};
 	}
 
@@ -310,23 +353,10 @@ class DataTable<T> extends View {
 			}
 			if (event.shiftKey) {
 				source.ensureRangeAnchor();
-				var anchor = source.rangeAnchor();
-				var anchorRow = rowAnchorKey != null ? rowAnchorKey : (anchor != null ? anchor.rowKey : key);
-				if (selectionMode == SelectionMode.Multiple) {
-					if (anchorRow == key && anchor == null) source.selectRow(row, false)
-					else source.selectRowRange(anchorRow, key, ctrl);
-				} else if (selectionMode == SelectionMode.Single) source.selectRow(row, false);
+				applyRowPointerSelection(row, key, event, false);
 				source.selectCell(row, column.id, true);
-				if (rowAnchorKey == null) rowAnchorKey = anchorRow;
-			} else if (ctrl && selectionMode == SelectionMode.Multiple) {
-				source.toggleSelect(row);
-				rowAnchorKey = key;
-				source.selectCell(row, column.id, false);
 			} else {
-				if (selectionMode != SelectionMode.None) {
-					source.selectRow(row, false);
-					rowAnchorKey = key;
-				}
+				applyRowPointerSelection(row, key, event, false);
 				source.selectCell(row, column.id, false);
 			}
 			pendingFocusRow = null;
@@ -495,11 +525,15 @@ class DataTable<T> extends View {
 
 	override function viewDidMount() {
 		lastVirtualVersion = win.version;
+		source.setKeepSelection(keepSelection);
 		if (needsScrollTracking()) subscribeScroll();
 		bindSize();
+		syncHeaderIndeterminate();
 	}
 
 	override function viewDidUpdate() {
+		source.setKeepSelection(keepSelection);
+		syncHeaderIndeterminate();
 		if (pendingFocusRow != null && pendingFocusCol != null) {
 			var cell = Platform.byId(root, cellElementId(pendingFocusRow, pendingFocusCol));
 			if (cell != null) {
@@ -592,7 +626,7 @@ class DataTable<T> extends View {
 
 	function actionColumnCount():Int {
 		var n = 0;
-		if (selectionMode != SelectionMode.None) n++;
+		if (showCheckboxes()) n++;
 		if (reorderable) n++;
 		if (rowDetail != null) n++;
 		return n;
@@ -697,6 +731,14 @@ class DataTable<T> extends View {
 		}
 		var key = event.key;
 		var ctrl = event.ctrlKey || event.metaKey;
+		if (key == "Escape" && selectionMode == SelectionMode.Multiple) {
+			if (source.selectedKeys().length > 0) {
+				source.setSelected([]);
+				rowAnchorKey = null;
+				event.preventDefault();
+			}
+			return;
+		}
 		if (ctrl && key.toLowerCase() == "c") {
 			var text = source.selectedCellText();
 			Platform.clipboardWrite(root, text);
@@ -742,14 +784,19 @@ class DataTable<T> extends View {
 			event.preventDefault();
 			var activeKey = rowKey(currentRow);
 			if (selectionMode == SelectionMode.Multiple) {
+				var visible = visibleRowKeys();
+				var current = source.selectedKeys();
 				if (event.shiftKey) {
-					var anchorRow = rowAnchorKey != null ? rowAnchorKey : (source.rangeAnchor() != null ? source.rangeAnchor().rowKey : activeKey);
-					source.selectRowRange(anchorRow, activeKey, ctrl);
+					source.ensureRangeAnchor();
+					var anchor = anchorKeyFor(visible, activeKey);
+					source.setSelected(ctrl ? SelectionOps.deltaRange(current, visible, anchor, activeKey) : SelectionOps.shiftRange(visible, anchor, activeKey));
+					rowAnchorKey = anchor;
 				} else {
-					source.toggleSelect(currentRow);
+					var next = ctrl ? SelectionOps.toggle(current, activeKey) : (checkboxSelection ? SelectionOps.toggle(current, activeKey) : SelectionOps.selectOnly(activeKey));
+					source.setSelected(next);
+					rowAnchorKey = activeKey;
 					source.selectCell(currentRow, currentCol.id, false);
 				}
-				rowAnchorKey = activeKey;
 			} else if (selectionMode == SelectionMode.Single) {
 				source.selectRow(currentRow, false);
 				rowAnchorKey = activeKey;
@@ -840,14 +887,15 @@ class DataTable<T> extends View {
 		var targetKey = rowKey(row);
 		if (extend) {
 			source.ensureRangeAnchor();
-			var anchor = source.rangeAnchor();
-			var anchorRow = rowAnchorKey != null ? rowAnchorKey : (anchor != null ? anchor.rowKey : targetKey);
 			if (selectionMode == SelectionMode.Multiple) {
-				if (anchorRow == targetKey && anchor == null) source.selectRow(row, false)
-				else source.selectRowRange(anchorRow, targetKey, false);
+				var visible = visibleRowKeys();
+				var anchor = anchorKeyFor(visible, targetKey);
+				var current = source.selectedKeys();
+				// Ctrl/Cmd+Shift+Arrow toggles the range (delta); plain Shift replaces with the range.
+				source.setSelected(ctrl ? SelectionOps.deltaRange(current, visible, anchor, targetKey) : SelectionOps.shiftRange(visible, anchor, targetKey));
+				rowAnchorKey = anchor;
 			} else if (selectionMode == SelectionMode.Single) source.selectRow(row, false);
 			source.selectCell(row, column.id, true);
-			rowAnchorKey = anchorRow;
 		} else {
 			source.selectCell(row, column.id, false);
 			if (selectionMode == SelectionMode.Single) source.selectRow(row, false);
@@ -1014,18 +1062,17 @@ class DataTable<T> extends View {
 							<if {rowDetail != null}>
 								<th class={css.expandHeader} data-pinned="true" style={actionHeaderStyle()} aria-hidden="true"></th>
 							</if>
-							<if {selectionMode != SelectionMode.None}>
+							<if {showCheckboxes()}>
 								<th class={css.checkHeader} data-pinned="true" style={actionHeaderStyle()}>
-									<if {selectionMode == SelectionMode.Multiple}>
-										<input
-											id={base + "-select-all"}
-											type="checkbox"
-											class={css.rowCheckbox}
-											checked={source.allVisibleSelected()}
-											aria-label="Select all rows"
-											onclick={selectAllHandler}
-										/>
-									</if>
+									<input
+										id={base + "-select-all"}
+										type="checkbox"
+										class={css.rowCheckbox}
+										ref={selectAllInput}
+										checked={SelectionOps.allSelected(source.selectedKeys(), visibleRowKeys())}
+										aria-label="Select all rows"
+										onclick={selectAllHandler}
+									/>
 								</th>
 							</if>
 							<if {reorderable}>
@@ -1083,7 +1130,7 @@ class DataTable<T> extends View {
 						<if {filterable}>
 							<tr class={css.filterRow}>
 								<if {rowDetail != null}><th data-pinned="true" style={actionHeaderStyle()}></th></if>
-								<if {selectionMode != SelectionMode.None}><th data-pinned="true" style={actionHeaderStyle()}></th></if>
+								<if {showCheckboxes()}><th data-pinned="true" style={actionHeaderStyle()}></th></if>
 								<if {reorderable}><th data-pinned="true" style={actionHeaderStyle()}></th></if>
 								<for {column in columns}>
 									<th id={base + "-filter-th-" + column.id} class={css.filterCell} style={filterHeaderStyle(column)}>
@@ -1151,7 +1198,7 @@ class DataTable<T> extends View {
 											</button>
 										</td>
 									</if>
-									<if {selectionMode != SelectionMode.None}>
+									<if {showCheckboxes()}>
 										<td class={css.checkCell}>
 											<input
 												id={base + "-select-" + rowKey(row)}
@@ -1237,7 +1284,7 @@ class DataTable<T> extends View {
 						<tfoot>
 							<tr class={css.summaryRow}>
 								<if {rowDetail != null}><td data-pinned="true" style={summaryActionStyle()}></td></if>
-								<if {selectionMode != SelectionMode.None}><td data-pinned="true" style={summaryActionStyle()}></td></if>
+								<if {showCheckboxes()}><td data-pinned="true" style={summaryActionStyle()}></td></if>
 								<if {reorderable}><td data-pinned="true" style={summaryActionStyle()}></td></if>
 								<for {column in columns}>
 									<td id={base + "-summary-" + column.id} class={css.summaryCell} style={summaryStyle(column)}>{column.summary != null ? column.summary(source.filteredRows()) : ""}</td>

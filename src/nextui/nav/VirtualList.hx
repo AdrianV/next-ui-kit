@@ -7,6 +7,7 @@ import nextui.collections.CollectionHandle;
 import nextui.collections.ItemState;
 import nextui.collections.ListAction;
 import nextui.collections.ListSection;
+import nextui.collections.SelectionOps;
 import nextui.Size;
 import nextui.css.UiCss;
 import nextui.primitives.Icon;
@@ -66,6 +67,10 @@ class VirtualList<T> extends View {
 	@:attribute var activeKey:String = null;
 	@:attribute var onActiveChange:String->Void = null;
 	@:attribute var selectionMode:SelectionMode = SelectionMode.None;
+	/** Show a leading checkbox per row in Multiple mode (Model B: any click toggles and keeps the selection). */
+	@:attribute var checkboxSelection:Bool = false;
+	/** Keep selection across item/filter/sort changes; false clears it when visible keys change. */
+	@:attribute var keepSelection:Bool = false;
 	@:skipCheck @:attribute var selectedKeys:Array<String> = [];
 	@:attribute var onSelectedChange:Array<String>->Void = null;
 	@:attribute var onActivate:T->Void = null;
@@ -101,6 +106,9 @@ class VirtualList<T> extends View {
 	var pendingTries:Int = 0;
 	var resetScroll:Bool = false;
 	var swipeKey:Null<String> = null;
+	var selectionAnchor:Null<String> = null;
+	var lastVisibleSig:Null<String> = null;
+	var lastSelectedSig:Null<String> = null;
 	var suppressClickKey:Null<String> = null;
 	var pendingFocusReorder:Null<String> = null;
 	var endReachedArmed:Bool = true;
@@ -247,29 +255,93 @@ class VirtualList<T> extends View {
 		if (onActiveChange != null) onActiveChange(key);
 	}
 
-	function setSelectedKeys(keys:Array<String>) {
-		if (onSelectedChange != null) onSelectedChange(keys);
+	function showCheckboxes():Bool
+		return selectionMode == SelectionMode.Multiple && checkboxSelection;
+
+	function visibleKeys():Array<String>
+		return buildEntrySet().itemKeys;
+
+	function applySelected(next:Array<String>) {
+		lastSelectedSig = SelectionOps.signature(next);
+		if (onSelectedChange != null) onSelectedChange(next);
 	}
 
-	function selectKey(key:String, additive:Bool = false) {
+	/** Shared click/Ctrl/Shift/Ctrl+Shift rules for a row or its checkbox in Multiple mode. */
+	function applyPointerSelection(key:String, event:MouseEvent, fromCheckbox:Bool) {
 		if (selectionMode == SelectionMode.None) return;
-		var current = selectedKeys;
-		var next:Array<String>;
-		if (selectionMode == SelectionMode.Multiple) {
-			next = current.copy();
-			var index = next.indexOf(key);
-			if (index >= 0) next.splice(index, 1);
-			else next.push(key);
-		} else next = [key];
-		if (next.length == current.length) {
-			var same = true;
-			for (i in 0...next.length) if (next[i] != current[i]) {
-				same = false;
-				break;
-			}
-			if (same) return;
+		if (selectionMode == SelectionMode.Single) {
+			applySelected([key]);
+			selectionAnchor = key;
+			return;
 		}
-		setSelectedKeys(next);
+		var visible = visibleKeys();
+		var current = selectedKeys;
+		var ctrl = event.ctrlKey || event.metaKey;
+		var shift = event.shiftKey;
+		var next:Array<String>;
+		if (shift) {
+			var anchor = selectionAnchor != null && visible.indexOf(selectionAnchor) >= 0 ? selectionAnchor : key;
+			next = ctrl ? SelectionOps.deltaRange(current, visible, anchor, key) : SelectionOps.shiftRange(visible, anchor, key);
+			selectionAnchor = anchor;
+		} else if (ctrl) {
+			next = SelectionOps.toggle(current, key);
+			selectionAnchor = key;
+		} else if (checkboxSelection) {
+			next = SelectionOps.toggle(current, key);
+			selectionAnchor = key;
+		} else {
+			next = SelectionOps.selectOnly(key);
+			selectionAnchor = key;
+		}
+		applySelected(next);
+	}
+
+	function applyKeyboardRange(previousKey:String, nextKey:String, ctrl:Bool) {
+		if (selectionMode != SelectionMode.Multiple || nextKey == null) return;
+		var visible = visibleKeys();
+		var anchor = selectionAnchor != null && visible.indexOf(selectionAnchor) >= 0 ? selectionAnchor
+			: (previousKey != null && visible.indexOf(previousKey) >= 0 ? previousKey : nextKey);
+		var current = selectedKeys;
+		var next = ctrl ? SelectionOps.deltaRange(current, visible, anchor, nextKey) : SelectionOps.shiftRange(visible, anchor, nextKey);
+		selectionAnchor = anchor;
+		applySelected(next);
+	}
+
+	function selectAllVisible() {
+		applySelected(SelectionOps.selectVisible(selectedKeys, visibleKeys()));
+		selectionAnchor = null;
+	}
+
+	function clearVisibleSelection() {
+		applySelected(SelectionOps.deselectVisible(selectedKeys, visibleKeys()));
+		selectionAnchor = null;
+	}
+
+	function clearSelection() {
+		applySelected([]);
+		selectionAnchor = null;
+	}
+
+	function syncSelectionView(initial:Bool) {
+		var visibleSig = SelectionOps.signature(visibleKeys());
+		var selected = selectedKeys == null ? [] : selectedKeys;
+		var selectedSig = SelectionOps.signature(selected);
+		if (initial || keepSelection || selectionMode != SelectionMode.Multiple || onSelectedChange == null) {
+			lastVisibleSig = visibleSig;
+			lastSelectedSig = selectedSig;
+			return;
+		}
+		if (lastVisibleSig != null && visibleSig != lastVisibleSig) {
+			var external = lastSelectedSig != null && selectedSig != lastSelectedSig;
+			selectionAnchor = null;
+			if (!external && selected.length > 0) {
+				lastSelectedSig = "";
+				tink.state.Scheduler.atomically(() -> applySelected([]));
+				selectedSig = "";
+			}
+		}
+		lastVisibleSig = visibleSig;
+		lastSelectedSig = selectedSig;
 	}
 
 	function activateEntry(set:EntrySet<T>, entryIndex:Int, fromPointer:Bool) {
@@ -277,7 +349,6 @@ class VirtualList<T> extends View {
 		var entry = set.entries[entryIndex];
 		if (entry.isHeader) return;
 		setActive(entry.key);
-		if (fromPointer && selectionMode != SelectionMode.None) selectKey(entry.key);
 		if (activateOnClick || !fromPointer) {
 			if (onActivate != null) onActivate(entry.item);
 		}
@@ -295,6 +366,7 @@ class VirtualList<T> extends View {
 	function rowClickHandler(set:EntrySet<T>, entryIndex:Int):MouseEvent->Void {
 		return event -> {
 			var entry = set.entries[entryIndex];
+			if (entry.isHeader) return;
 			if (suppressClickKey == entry.key) {
 				suppressClickKey = null;
 				return;
@@ -302,7 +374,16 @@ class VirtualList<T> extends View {
 			var target:Element = cast event.target;
 			if (isInteractiveTarget(target)) return;
 			pendingTarget = null;
-			activateEntry(set, entryIndex, true);
+			setActive(entry.key);
+			if (selectionMode != SelectionMode.None) applyPointerSelection(entry.key, event, false);
+			if (activateOnClick && onActivate != null) onActivate(entry.item);
+		};
+	}
+
+	function rowCheckHandler(key:String):MouseEvent->Void {
+		return event -> {
+			event.stopPropagation();
+			applyPointerSelection(key, event, true);
 		};
 	}
 
@@ -663,6 +744,10 @@ class VirtualList<T> extends View {
 			return itemElementId(active);
 		};
 		h.focus = () -> { if (root != null) Platform.focus(root); };
+		h.selectedKeys = () -> selectedKeys == null ? [] : selectedKeys.copy();
+		h.selectAllVisible = () -> selectAllVisible();
+		h.clearVisibleSelection = () -> clearVisibleSelection();
+		h.clearSelection = () -> clearSelection();
 		handleImpl = h;
 		return h;
 	}
@@ -675,24 +760,37 @@ class VirtualList<T> extends View {
 			if (target.getAttribute("contenteditable") == "true") return;
 		}
 		var key = event.key;
+		var ctrl = event.ctrlKey || event.metaKey;
+		if (ctrl && key.toLowerCase() == "a" && selectionMode == SelectionMode.Multiple) {
+			event.preventDefault();
+			event.stopPropagation();
+			selectAllVisible();
+			return;
+		}
 		if (key == "Escape") {
 			if (openActionsKey != null) {
 				event.preventDefault();
 				event.stopPropagation();
 				setOpenActions(null);
+			} else if (selectionMode == SelectionMode.Multiple && selectedKeys.length > 0) {
+				event.preventDefault();
+				event.stopPropagation();
+				clearSelection();
 			}
 			return;
 		}
 		if (target != null && (target.localName == "button" || target.localName == "a") && (key == "Enter" || key == " ")) return;
 		var handled = true;
 		var set = buildEntrySet();
+		var previous = effectiveActive();
+		var rangeKey = false;
 		switch key {
-			case "ArrowDown": handled = moveActiveIndex(1, false);
-			case "ArrowUp": handled = moveActiveIndex(-1, false);
-			case "PageDown": handled = moveActiveIndex(1, true);
-			case "PageUp": handled = moveActiveIndex(-1, true);
-			case "Home": handled = moveActiveEdge(true);
-			case "End": handled = moveActiveEdge(false);
+			case "ArrowDown": handled = moveActiveIndex(1, false); rangeKey = true;
+			case "ArrowUp": handled = moveActiveIndex(-1, false); rangeKey = true;
+			case "PageDown": handled = moveActiveIndex(1, true); rangeKey = true;
+			case "PageUp": handled = moveActiveIndex(-1, true); rangeKey = true;
+			case "Home": handled = moveActiveEdge(true); rangeKey = true;
+			case "End": handled = moveActiveEdge(false); rangeKey = true;
 			case "Enter":
 				handled = activateActive();
 			case " " | "Spacebar":
@@ -702,11 +800,30 @@ class VirtualList<T> extends View {
 					active = effectiveActive();
 				}
 				if (active != null && selectionMode != SelectionMode.None) {
-					selectKey(active);
+					if (selectionMode == SelectionMode.Multiple) {
+						var visible = set.itemKeys;
+						var current = selectedKeys;
+						if (event.shiftKey) {
+							var anchor = selectionAnchor != null && visible.indexOf(selectionAnchor) >= 0 ? selectionAnchor : active;
+							applySelected(ctrl ? SelectionOps.deltaRange(current, visible, anchor, active) : SelectionOps.shiftRange(visible, anchor, active));
+							selectionAnchor = anchor;
+						} else {
+							applySelected(ctrl ? SelectionOps.toggle(current, active) : (checkboxSelection ? SelectionOps.toggle(current, active) : SelectionOps.selectOnly(active)));
+							selectionAnchor = active;
+						}
+					} else {
+						applySelected([active]);
+						selectionAnchor = active;
+					}
 					handled = true;
 				} else handled = false;
 			default:
 				handled = false;
+		}
+		if (handled && rangeKey && selectionMode == SelectionMode.Multiple) {
+			var next = effectiveActive();
+			if (event.shiftKey) applyKeyboardRange(previous, next, ctrl);
+			else if (next != null) selectionAnchor = next;
 		}
 		if (handled) {
 			event.preventDefault();
@@ -735,11 +852,13 @@ class VirtualList<T> extends View {
 		bindScroll();
 		bindSize();
 		if (handle != null) handle(makeHandle());
+		syncSelectionView(true);
 	}
 
 	override function viewDidUpdate() {
 		bindScroll();
 		bindSize();
+		syncSelectionView(false);
 		if (resetScroll && root != null) {
 			resetScroll = false;
 			pendingTarget = null;
@@ -806,6 +925,16 @@ class VirtualList<T> extends View {
 			onmousedown={swipeStartHandler(item, key)}
 		>
 			<div id={baseId() + "-content-" + key} class={css.listRowContent} data-dragging={dragging ? "true" : "false"} style={offset != 0 ? {transform: "translateX(" + Std.string(offset) + "px)"} : null}>
+				<if {showCheckboxes()}>
+					<input
+						id={baseId() + "-select-" + key}
+						type="checkbox"
+						class={css.listCheckbox}
+						checked={selected}
+						aria-label={"Select " + key}
+						onclick={rowCheckHandler(key)}
+					/>
+				</if>
 				<if {reorderable && !hasSections()}>
 					<button
 						id={reorderHandleId(key)}

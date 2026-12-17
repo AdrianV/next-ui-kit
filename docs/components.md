@@ -127,10 +127,59 @@ overlays.confirm({title: "Delete?", message: "This cannot be undone.", confirmLa
 The collection contract lives in `nextui.collections`: `ItemState` carries `key`, `index`, `total`,
 `active`, `selected` and `disabled` to item render callbacks; `CollectionHandle` exposes
 `scrollToIndex`, `scrollToKey`, `moveActive`, `moveActivePage`, `moveActiveEdge`,
-`activateActive`, `activeId` and `focus`. `List<T>`, `VirtualList<T>` and `VirtualGrid<T>`
+`activateActive`, `activeId`, `focus`, and for selection `selectedKeys()`,
+`selectAllVisible()`, `clearVisibleSelection()` and `clearSelection()` (for app-mounted
+select-all/clear controls). `List<T>`, `VirtualList<T>` and `VirtualGrid<T>`
 accept a `handle:Ref<CollectionHandle>` attribute (for example `handle={h -> gridHandle = h}`)
 and emit controlled `activeKey`/`onActiveChange`, `selectedKeys`/`onSelectedChange`,
-`onActivate` and (for list reorder) `onReorder` callbacks. `ListSection<T>` describes a labelled
+`onActivate` and (for list reorder) `onReorder` callbacks. `SelectionOps` is the shared pure
+implementation of the multi-select rules below.
+
+### Multi-select semantics
+
+All four collections (`List`, `VirtualList`, `VirtualGrid`, `DataTable`) share these rules in
+`selectionMode={SelectionMode.Multiple}`:
+
+| Input | Non-checkbox mode | Checkbox mode (`checkboxSelection`) |
+| --- | --- | --- |
+| Plain click on row | Select only that row (collapse; clicking the sole selected row keeps it) | Toggle that row, keeping other selections |
+| Checkbox click | — | Toggle that row, keeping other selections |
+| Ctrl/Cmd+click | Toggle one row | Toggle one row |
+| Shift+click | Replace selection with the visible range from the anchor | Same |
+| Ctrl/Cmd+Shift+click | Delta range: add the range if the clicked row is unselected, remove it if selected | Same |
+| Header checkbox (grids) | Not shown | Select all visible; when all visible are selected, deselect visible only; mixed state is indeterminate |
+| App select-all / clear | `CollectionHandle` or DataSource methods operate on visible rows only | Same |
+
+- **Checkbox mode** shows a leading checkbox per row and, on grids, the header select-all checkbox.
+  `checkboxSelection` defaults to `false` on `List`/`VirtualList` and `true` on
+  `VirtualGrid`/`DataTable` (existing grid look). No checkbox column is rendered in Single or
+  None mode. Any click in checkbox mode toggles and keeps other selections ("Model B"); the row
+  click is not a single-select collapse.
+- **Keep selection** (`keepSelection:Bool = false` default) is opt-in. With it off, changing the
+  view/query clears the selection: search/filter/sort/paging and row-set changes for
+  `DataTable`/`DataSource`; any visible-key change for `List`/`VirtualList`/`VirtualGrid`
+  (including append/remove). With it on, selection persists across filter/sort/paging, hidden
+  selected rows are retained, DataSource drops removed rows, and select-all/clear-visible act only
+  on visible rows. DataTable syncs the attribute to `DataSource.setKeepSelection`; callers using
+  a bare `DataSource` can set it directly.
+- **Anchors:** plain click, Ctrl-click, checkbox toggles and keyboard Space move the anchor to the
+  clicked row; Shift-range keeps the anchor; programmatic selection does not move it. A hidden or
+  stale anchor (filtered-out/sorted away) makes the next Shift/Ctrl+Shift click fall back to the
+  clicked row (a single select/toggle).
+- **Ranges** follow the visible/filtered/sorted row order and never include filtered-out rows.
+  Disabled `List` rows are skipped by range/select-all. DataTable Ctrl/Cmd+A keeps
+  `selectAllFiltered` (all filtered rows across pages); header select-all covers the current page
+  (all filtered rows in virtual mode). Ctrl/Cmd+A on the other collections selects all visible
+  rows. Shift-arrows on a paged DataTable stay within the current page.
+- **Keyboard** (Multiple): Space toggles in checkbox mode and selects only the active row in
+  non-checkbox mode; Ctrl/Cmd+Space toggles and moves the anchor; Shift+Arrow/PageUp/PageDown/
+  Home/End extends/replaces the range (Ctrl/Cmd+Shift toggles it); Ctrl/Cmd+A selects visible;
+  Escape clears the selection (List/VirtualList close an open actions tray first); Enter activates
+  without changing selection. DataTable keeps its full cell-navigation model and applies the same
+  row rules alongside it.
+- **Touch:** no Shift gesture and no long-press range in this pass (touch users get checkbox mode +
+  tap toggles + app/header select-all). Long-press can be added by an app as a Ctrl equivalent;
+  a long-press-drag range conflicts with swipe actions/reorder/scroll. `ListSection<T>` describes a labelled
 section (`id`, `label`, `items`); `ListAction` describes a swipe/actions button (`id`,
 `label`, optional `icon`, `destructive`, `disabled`). The shared internal `VirtualWindow` keeps fixed or measured item heights, prefix
 offsets and the visible range; `DataTable` uses the same windowing, so virtual `rowDetail` rows
@@ -170,8 +219,8 @@ focus into the popup.
 | `Tabbar` / `TabbarItem` | Bottom destinations (`<nav>`): `items` (`id`, `label`, optional `icon`, `badge`, `disabled`), controlled `active`/`onChange`; `aria-current="page"`, badge-aware aria-label, roving tabindex, arrows/Home/End select + focus, Enter/Space, bottom safe-area inset; items `{id}-item-{itemId}`. |
 | `Timeline` / `TimelineItem` | Vertical event history (`<ol aria-label>`): items `id`, `title`, optional `time`, `content` or `renderContent`, `icon`, `tone` (`Default`/`Accent`/`Success`/`Warning`/`Danger`/`Muted`), `active` (`aria-current="step"`); item ids `{id}-item-{itemId}`, dots `{id}-dot-{itemId}`. |
 | `Accordion` / `AccordionItem` | Controlled open set (`open`/`onOpenChange` or string list), multiple-open support, disabled, keyboard; ARIA expanded/controls/region. `AccordionItem.render` supplies arbitrary body markup (with the string `content` as fallback) and `renderTitle` customises the trigger's inline title content; inputs/buttons inside a panel do not toggle it. |
-| `List<T>` / `ListItem` | Composable listbox. Generic form: `items`, `itemKey`, `renderItem:(T, ItemState)->RenderResult`, controlled `selectionMode`/`selectedKeys`/`onSelectedChange` or legacy `selected`/`onSelect`; `activeKey`/`onActiveChange`, `onActivate`, `activateOnClick`, `handle`. Sections: `sections:Array<ListSection<T>>` with sticky headers, `inset`, `showIndex` rail (`{id}-index-{sectionId}`), `stickyHeaders`. The index rail is `position: sticky` within the nearest vertical scroll container (or page viewport) and its height is capped to that scrollport, so it stays visible as the list scrolls and scrolls independently when it has more shortcuts than fit; `jumpToSection` scrolls the list while the rail stays pinned; `loading`/`loadingText` and `emptyText` states. Mobile behaviors: `swipeActions:T->Array<ListAction>` + `onAction` (the row content follows the pointer; a closed row stays open only when fully dragged out to the action width, early release animates closed, and an open row drags back and closes past half width; an always-tab-focusable "Actions for …" toggle and Escape close are the keyboard path; swipeable rows are `user-select: none` with `touch-action: pan-y`, and the press is default-prevented so a mouse drag never starts text selection), `reorderable` + `onReorder:Array<T>->Void` (drag handle or ArrowUp/ArrowDown on the handle; flat lists only). `ListItem` is the convenience row (`id`, `label`, `description`, `icon`, `disabled`, `badge`, optional `avatar` initials) and renders through the built-in row when `renderItem` is absent. Rows are `role=option`; arrow/Home/End move DOM focus and skip headers/index buttons; Enter selects+activates, Space selects/toggles. |
-| `VirtualList<T>` | Scroll-driven virtual list with custom markup: `items`, `itemKey:T->String`, `renderItem:(T, ItemState)->RenderResult`, `height`, `itemHeight` (fixed height or estimate), `variableHeights` (measured per-key heights), `overscan`, controlled `activeKey`/`onActiveChange`, `selectionMode`/`selectedKeys`/`onSelectedChange`, `onActivate`, `activateOnClick`, `role` (`list` default or `listbox`), `focusable`, `handle:Ref<CollectionHandle>`, `ariaLabel`, `emptyText`. Sections: `sections:Array<ListSection<T>>` (with `stickyHeaders`, default true) render headers and rows in one window; the current section header is pinned in an overlay and `scrollToKey(sectionId)` jumps to a section. Also `swipeActions`/`onAction` (same drag-follow/full-swipe-to-open/half-drag-to-close gesture as `List`, with the actions toggle as the keyboard path), `reorderable`/`onReorder`, `onEndReached`/`endReachedThreshold` (infinite scroll; re-arms when scrolling away or rows grow). Renders only the window plus spacers; keyboard ArrowUp/Down, PageUp/Down (measured heights), Home/End (skip headers), Enter to activate and Space to select; ARIA `aria-posinset`/`aria-setsize`/`aria-activedescendant`. |
+| `List<T>` / `ListItem` | Composable listbox. Generic form: `items`, `itemKey`, `renderItem:(T, ItemState)->RenderResult`, controlled `selectionMode`/`selectedKeys`/`onSelectedChange` (or legacy `selected`/`onSelect`); `checkboxSelection` (default false) and `keepSelection` (default false) per the multi-select rules; row checkboxes use ids `{id}-select-{key}`; `activeKey`/`onActiveChange`, `onActivate`, `activateOnClick`, `handle`. Sections: `sections:Array<ListSection<T>>` with sticky headers, `inset`, `showIndex` rail (`{id}-index-{sectionId}`), `stickyHeaders`. The index rail is `position: sticky` within the nearest vertical scroll container (or page viewport) and its height is capped to that scrollport, so it stays visible as the list scrolls and scrolls independently when it has more shortcuts than fit; `jumpToSection` scrolls the list while the rail stays pinned; `loading`/`loadingText` and `emptyText` states. Mobile behaviors: `swipeActions:T->Array<ListAction>` + `onAction` (the row content follows the pointer; a closed row stays open only when fully dragged out to the action width, early release animates closed, and an open row drags back and closes past half width; an always-tab-focusable "Actions for …" toggle and Escape close are the keyboard path; swipeable rows are `user-select: none` with `touch-action: pan-y`, and the press is default-prevented so a mouse drag never starts text selection), `reorderable` + `onReorder:Array<T>->Void` (drag handle or ArrowUp/ArrowDown on the handle; flat lists only). `ListItem` is the convenience row (`id`, `label`, `description`, `icon`, `disabled`, `badge`, optional `avatar` initials) and renders through the built-in row when `renderItem` is absent. Rows are `role=option`; arrow/Home/End move DOM focus and skip headers/index buttons; Enter selects+activates, Space selects/toggles. |
+| `VirtualList<T>` | Scroll-driven virtual list with custom markup: `items`, `itemKey:T->String`, `renderItem:(T, ItemState)->RenderResult`, `height`, `itemHeight` (fixed height or estimate), `variableHeights` (measured per-key heights), `overscan`, controlled `activeKey`/`onActiveChange`, `selectionMode`/`selectedKeys`/`onSelectedChange`, `onActivate`, `activateOnClick`, `role` (`list` default or `listbox`), `focusable`, `handle:Ref<CollectionHandle>`, `ariaLabel`, `emptyText`. Sections: `sections:Array<ListSection<T>>` (with `stickyHeaders`, default true) render headers and rows in one window; the current section header is pinned in an overlay and `scrollToKey(sectionId)` jumps to a section. Also `swipeActions`/`onAction` (same drag-follow/full-swipe-to-open/half-drag-to-close gesture as `List`, with the actions toggle as the keyboard path), `reorderable`/`onReorder`, `onEndReached`/`endReachedThreshold` (infinite scroll; re-arms when scrolling away or rows grow). Renders only the window plus spacers. Selection: `checkboxSelection` (default false), `keepSelection` (default false), `{id}-select-{key}` checkboxes; keyboard ArrowUp/Down, PageUp/Down (measured heights), Home/End (skip headers), Enter activates, Space selects only/toggles in checkbox mode, Ctrl/Cmd+Space toggles, Shift+navigation ranges, Ctrl/Cmd+A selects visible, Escape clears; ARIA `aria-posinset`/`aria-setsize`/`aria-activedescendant`. |
 
 List family example:
 
@@ -199,8 +248,8 @@ final sections = [
 | --- | --- |
 | `Column<T>` | `id`, `label`, `width`/`minWidth`, `align`, `accessor` (`T -> Dynamic`), `formatter`, `renderer` (`(Dynamic, T) -> RenderResult`), `sortable`, `filterable`, `editable`, `visible`, `frozen`, `group`, `operators:Array<FilterOperator>`, `summary`. |
 | `DataSource<T>` | `new(rows, columns, ?options)` with `rowKey`, `pageSize`, `loader`. Local filter/sort/page; optional remote `loader(request):Promise<DataSourceResult<T>>` with request sequence + stale protection and `loading`/`error`; selection, edits, `addRow`/`removeRows`/`removeSelected`, cell/range selection, expansion, row reorder, column show/hide/resize/moving (`moveColumn`, `moveColumnTo`), `GridState` save/restore, `toCsv()`, `pasteText()`; `filteredRows()`/`allRows()`/`keyOf()` expose rows for lookups and virtual collections. |
-| `VirtualGrid<T>` | Embeddable read/select virtual grid for lookups and layouts: `columns:Array<Column<T>>`, `rows`, `rowKey`, `height`, `rowHeight` (fixed height or estimate), `variableHeights`, `overscan`, pinned header with horizontal overflow, per-column width/alignment/formatter/renderer, optional `rowDetail` + controlled `expandedKeys`/`onExpandedChange`, controlled `activeKey`/`onActiveChange`, `selectionMode`/`selectedKeys`/`onSelectedChange` with checkboxes, `onActivate`/`activateOnClick`, `focusable`, `handle:Ref<CollectionHandle>`, `ariaLabel`, `emptyText`. ARIA `grid`/`row`/`gridcell`, `aria-rowcount`/`aria-colcount`, `aria-activedescendant`; keyboard arrows/PageUp/PageDown/Home/End/Enter/Space. No query chrome, inline editing, column moving or frozen columns (those stay in DataTable). |
-| `DataTable<T>` | Renders a `DataSource<T>`: search box, filter row with cycling operator buttons, sortable headers, selection/expand/reorder columns, inline edit inputs, row detail rows, summary footer, paging info + `Pagination`, loading/empty/error rows, column resize handles, drag/keyboard column moving, frozen headings/cells, scroll-driven virtual rows (spacers + fixed headers), keyboard cell navigation, Ctrl/Cmd+C/V copy/paste; attributes `id`, `source`, `selectionMode`, `editable`, `reorderable`, `movable`, `searchable`, `filterable`, `paging`, `virtual`, `virtualHeight`, `rowHeight`, `overscan`, `rowDetail`, `ariaLabel`, `emptyText`, `loadingText`, `className`. Virtual mode and virtual `rowDetail` use the shared `VirtualWindow`; rows are keyed so window changes do not confuse DOM-based table layout. |
+| `VirtualGrid<T>` | Embeddable read/select virtual grid for lookups and layouts: `columns:Array<Column<T>>`, `rows`, `rowKey`, `height`, `rowHeight` (fixed height or estimate), `variableHeights`, `overscan`, pinned header with horizontal overflow, per-column width/alignment/formatter/renderer, optional `rowDetail` + controlled `expandedKeys`/`onExpandedChange`, controlled `activeKey`/`onActiveChange`, `selectionMode`/`selectedKeys`/`onSelectedChange`, `checkboxSelection` (default true, Multiple only), `keepSelection` (default false), `onActivate`/`activateOnClick`, `focusable`, `handle:Ref<CollectionHandle>`, `ariaLabel`, `emptyText`. Multi-select follows the shared rules (checkbox mode toggles and keeps; non-checkbox plain click selects only; Shift range; Ctrl toggle; Ctrl+Shift delta; header `{id}-select-all` selects/deselects visible with indeterminate; row checkboxes `{id}-select-{key}`). ARIA `grid`/`row`/`gridcell`, `aria-rowcount`/`aria-colcount`, `aria-activedescendant`; keyboard arrows/PageUp/PageDown/Home/End/Enter/Space, Shift+navigation ranges, Ctrl/Cmd+Space toggles, Ctrl/Cmd+A selects visible, Escape clears. No query chrome, inline editing, column moving or frozen columns (those stay in DataTable). No query chrome, inline editing, column moving or frozen columns (those stay in DataTable). |
+| `DataTable<T>` | Renders a `DataSource<T>`: search box, filter row with cycling operator buttons, sortable headers, selection/expand/reorder columns, inline edit inputs, row detail rows, summary footer, paging info + `Pagination`, loading/empty/error rows, column resize handles, drag/keyboard column moving, frozen headings/cells, scroll-driven virtual rows (spacers + fixed headers), keyboard cell navigation, Ctrl/Cmd+C/V copy/paste; attributes `id`, `source`, `selectionMode`, `checkboxSelection` (default true, Multiple only), `keepSelection` (default false; synced to `source.setKeepSelection`), `editable`, `reorderable`, `movable`, `searchable`, `filterable`, `paging`, `virtual`, `virtualHeight`, `rowHeight`, `overscan`, `rowDetail`, `ariaLabel`, `emptyText`, `loadingText`, `className`. Row selection uses the shared rules: checkbox/row click toggles and keeps in checkbox mode (default), plain click selects only when checkboxes are off, Ctrl/Cmd toggles, Shift replaces with the visible range, Ctrl/Cmd+Shift toggles the range; header `{id}-select-all` selects/deselects the current page (all filtered rows in virtual mode) with indeterminate state; Ctrl/Cmd+A keeps `selectAllFiltered`; Escape clears; see the keyboard table below. Virtual mode and virtual `rowDetail` use the shared `VirtualWindow`; rows are keyed so window changes do not confuse DOM-based table layout. |
 | `GridState` | Serialisable snapshot of `sort`, `search`, `filters`, `page`, `pageSize`, `selected`, `edits`, `hiddenColumns`, `columnOrder`, `columnWidths`; `saveState()`/`restoreState()`. |
 | Support types | `SortSpec`, `SortDirection`, `ColumnFilter` (`op`), `FilterOperator`, `CellAddress`, `CellChange`, `ColumnWidth`, `SelectionMode`, `DataSourceRequest`, `DataSourceResult`, `DataSourceOptions`. |
 
@@ -260,21 +309,27 @@ focus is on a `gridcell`.
 | Ctrl/Cmd+Up / Down | First / last row, keeping the column. |
 | PageUp / PageDown | Virtual grids: one viewport minus one row (keeps one overlap row; computed from the real scrollport height). Paged grids: previous/next page, first row. Single-page grids: jump within the page. Shift+PageUp/PageDown extends within the current page/virtual window. |
 | Ctrl/Cmd+Left / Right | Column paging: move to the next/previous column that is not fully visible in that direction, then scroll it into view; falls back to first/last column. (Spreadsheets often use Ctrl+Arrow for the data-region edge; this grid uses it for horizontal column paging.) |
-| Shift + navigation | Extend the cell range from the anchor; in multiple row selection it also replaces the row selection with the contiguous range from the anchor row. |
-| Space | Multiple: toggle the active row. Single: select the active row. |
-| Shift+Space | Multiple: select contiguous rows from the anchor row to the active row. |
-| Ctrl/Cmd+A | Multiple: select all rows in the filtered result (`selectAllFiltered`); the header checkbox selects/toggles the visible page (or all virtual rows). |
+| Shift + navigation | Extend the cell range from the anchor; in multiple row selection it also replaces the row selection with the contiguous range from the anchor row (Ctrl/Cmd+Shift toggles the range — delta). |
+| Space | Multiple checkbox mode: toggle the active row; Multiple non-checkbox mode: select only the active row. Single: select the active row. |
+| Ctrl/Cmd+Space | Multiple: toggle the active row and move the row anchor. |
+| Shift+Space | Multiple: select/replace the contiguous row range from the anchor row to the active row (Ctrl/Cmd+Shift toggles it). |
+| Ctrl/Cmd+A | Multiple: select all rows in the filtered result (`selectAllFiltered`); the header checkbox selects/deselects the visible page (or all virtual rows). |
 | Enter / F2 | Edit the active editable cell; Escape cancels; Enter commits; Tab commits and leaves. |
 | Ctrl/Cmd+C / V | Copy the selected cell range as TSV; paste starting at the active cell. |
 
 **Mouse**
 
-- Plain click on a row/cell: select only that row, move the active cell, anchor at the clicked cell.
+- Plain click on a row/cell: in checkbox mode (default) toggle that row and keep other selections
+  ("Model B"); without checkboxes select only that row. Move the active cell and anchor at the
+  clicked cell.
 - Ctrl/Cmd+click: toggle that row, move the active cell, reset the anchor.
-- Shift+click: select the contiguous row range from the anchor row to the clicked row (cell range from
-  the anchor cell to the clicked cell). Ctrl/Cmd+Shift+click unions that range with existing selection.
-- Checkbox: toggles the row in multiple mode / selects it in single mode; the select-all checkbox
-  selects or clears the visible rows.
+- Shift+click: replace the selection with the contiguous visible row range from the anchor row to
+  the clicked row (cell range from the anchor cell to the clicked cell).
+- Ctrl/Cmd+Shift+click: **delta range** — add the range when the clicked row is unselected; remove
+  the range when it is selected.
+- Checkbox: toggles the row in checkbox mode; the select-all checkbox selects/deselects the visible
+  rows only (hidden selections are retained when `keepSelection` is on) and shows an indeterminate
+  state for partial selection.
 - Clicking the active editable cell again (or Enter/F2) starts inline editing; modifier clicks never
   start editing.
 
@@ -283,8 +338,9 @@ focus is on a `gridcell`.
 - **Single selection:** yes — selection follows focus for every navigation key.
 - **Multiple selection:** no — plain navigation moves the active cell and collapses the cell range,
   but leaves row selection intact so a multi-selection is not lost. Selection is explicit: Space,
-  Shift+Space, Shift+Arrow (range), Ctrl/Cmd+A (all filtered), checkbox, Ctrl/Cmd+click, and
-  Shift/Ctrl+Shift+click.
+  Ctrl/Cmd+Space, Shift+Space, Shift+Arrow (range; Ctrl/Cmd+Shift delta), Ctrl/Cmd+A (all
+  filtered), checkbox, Ctrl/Cmd+click, Shift+click and Ctrl/Cmd+Shift+click. Escape clears the
+  row selection (after canceling any edit).
 - **Cell range:** plain navigation collapses the range to the active cell; Shift+navigation extends
   from the anchor; the active cell is always the range end.
 - **Paged grids:** plain ArrowDown/ArrowUp at the row boundary turn the page as above; the row
@@ -294,12 +350,14 @@ focus is on a `gridcell`.
 
 **Mobile / touch**
 
-- No modifier keys: tapping a row selects that row; checkboxes and the header select-all are the
-  multi-selection mechanism; tapping an active editable cell again starts editing. Tapping a
-  checkbox toggles selection without moving the active cell.
-- Shift/Ctrl range selection, touch drag ranges and long-press multi-select are not implemented;
-  the keyboard scheme applies to hardware keyboards. Touch targets follow the control/density
-  tokens and the mobile fixture covers 360px layout.
+- No modifier keys: in checkbox mode tapping a row or checkbox toggles and keeps other selections
+  (Model B); without checkboxes tapping a row selects only that row. The header select-all is the
+  multi-select mechanism; tapping an active editable cell again starts editing. Tapping a checkbox
+  toggles selection without moving the active cell.
+- Shift/Ctrl range selection, touch drag ranges and long-press multi-select are not implemented by
+  the collections; the keyboard scheme applies to hardware keyboards. An app can treat long-press
+  as the Ctrl equivalent or opt into checkbox mode for touch. Touch targets follow the
+  control/density tokens and the mobile fixture covers 360px layout.
 
 ## Portable capabilities (`portable.Platform`)
 
@@ -314,7 +372,7 @@ focus is on a `gridcell`.
 post-layout notification (firing only when the element's measured size changed); collections also
 measure rendered rows after each update, so measured heights do not depend on the observer alone.
 
-## Known limitations (0.1 + phases 1-4; 0.2.0)
+## Known limitations (0.1 + phases 1-4 + input i18n + multi-select; 0.2.0)
 
 - Column groups/column menu and tree/group rows (grid); `VirtualGrid` has no inline editing,
   column resizing/moving or frozen columns (use `DataTable`); virtual `DataTable` rows with
@@ -330,6 +388,7 @@ measure rendered rows after each update, so measured heights do not depend on th
   `Presentation.Popover` to keep the anchored panel at every width. `ComboBox` keeps focus in
   the input and uses `aria-activedescendant` (the previous focus-moves-into-options behavior
   changed).
+- **Multi-select**: checkbox mode defaults differ for compatibility (`List`/`VirtualList` false, `VirtualGrid`/`DataTable` true); only `Multiple` mode renders checkboxes. `List`/`VirtualList` have no built-in select-all header — mount an app control through `CollectionHandle.selectAllVisible()`/`clearVisibleSelection()` or add a checkbox mode; grids have the header checkbox. With `keepSelection=false` (default), any visible-key change clears selection on `List`/`VirtualList`/`VirtualGrid` (including append/remove and infinite-scroll growth; enable keep selection or pass a stable view), while `DataTable` clears on search/filter/sort/paging/row-set/remote-load changes. With `keepSelection=true`, controlled `List`/`VirtualList`/`VirtualGrid` retain selected keys that are not currently visible; if rows are permanently removed, the app must prune `selectedKeys` (DataSource drops removed rows automatically). DataTable's Ctrl/Cmd+A selects all filtered rows across pages, while the header checkbox targets the current page (all filtered rows in virtual mode); ranges never include filtered-out rows and Shift+arrows stay in the current page. Touch has no Shift or long-press range gesture; use checkbox mode, tap toggles and an app/header select-all (long-press as Ctrl is app-defined). `SmartSelect` multiple uses a checkbox-mode `List` with keep selection so option clicks keep toggling and search preserves hidden tags; its previous custom check glyph was replaced by the built-in checkbox. Header indeterminate state is set through `Platform.setIndeterminate` (native/browser); there is no custom partial glyph.
 - **Input i18n**: 21 locales cover the US and major European countries; `min`/`max` are passed through to the native inputs (`nativeInput`) but are not yet enforced by localized text parsing or by disabling out-of-range calendar days/picker hours; space-grouping locales use a regular space for display (NBSP/narrow NBSP accepted on input) and `Locale` formatting is fixed to those separators (no plural rules, relative times, RTL or locale-specific currency decimal overrides). Temporal inputs keep the raw typed text while focused/until blur; switching locale reformats unedited values immediately. Locale selection is app state (`Locale.forCode(selectedCode)`), not persisted or auto-detected by the fields. Picker calendars do not yet disable days outside min/max, and the date/time picker chrome is localized for the covered locales, but validation messages and form labels remain app-supplied.
 - `PullToRefresh` pulls only with a pointer/mouse gesture at scroll top (the Refresh button is the keyboard/touch-safe alternative); its scroll viewport has a fixed `height` and content scrolls inside it. `Navbar` owns the top safe-area inset and `Tabbar`/`Sheet`/`Fab` the bottom/edge insets; when nesting `Navbar` inside `AppShell`'s header wrapper only one should add top padding (tokens are 0 by default). `Timeline` is vertical only; `Tabbar` has no sliding indicator or hide-on-scroll.
 - `Sheet` drag starts on the grabber/header (body content scrolls independently); a drag from inside that ends over the backdrop does not dismiss via the synthesized click; detent snaps

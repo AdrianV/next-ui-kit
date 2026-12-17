@@ -1,5 +1,83 @@
 # Changelog
 
+## Unreleased — multi-select for collections (2026-12-17)
+
+### Added
+
+- **Shared multi-select semantics** for `List<T>`, `VirtualList<T>`, `VirtualGrid<T>` and
+  `DataTable<T>` through `nextui.collections.SelectionOps` (pure helpers for toggle, select-only,
+  visible ranges, delta ranges, select/deselect visible and all/some checks):
+  - **Non-checkbox mode:** plain click selects only the clicked row (collapsing any multi-selection;
+    clicking the sole selected row keeps it selected); `Ctrl`/`Cmd`-click toggles one row;
+    `Shift`-click replaces the selection with the visible range from the anchor;
+    `Ctrl`/`Cmd`+`Shift`-click is a **delta range** — adds the range when the clicked row is
+    unselected, removes the range when it is selected. A hidden/stale anchor falls back to the
+    clicked row (single toggle).
+  - **Checkbox mode (Model B):** any row or checkbox click toggles that row and keeps the other
+    selections; checkbox mode is a selection mode, not just a visual affordance. `Shift`,
+    `Ctrl` and `Ctrl+Shift` behave as above.
+  - **Header select-all** (grids, in checkbox mode): selects all currently visible rows; when all
+    visible rows are selected, deselects the visible rows only and preserves hidden selections.
+    The header checkbox shows checked / indeterminate / unchecked (`Platform.setIndeterminate`).
+    Ctrl/Cmd+A selects all visible rows for List/VirtualList/VirtualGrid; DataTable keeps
+    `selectAllFiltered` for all filtered rows across pages.
+  - **Keep selection** is opt-in: `keepSelection:Bool = false` by default on all four components
+    (DataTable syncs it to `DataSource.setKeepSelection`). Off: query/view changes
+    (search/filter/sort/paging for DataSource; visible-key changes for List/VirtualList/VirtualGrid,
+    including item append/remove) clear the selection. On: selection persists, hidden selected rows
+    are retained, removed DataSource rows are dropped, header select-all/clear-visible act on the
+    visible rows only, and the first click follows the normal click/Ctrl/Shift rules.
+  - **Anchors:** plain click, Ctrl-click, checkbox toggles and keyboard Space move the anchor;
+    Shift-range keeps the anchor; programmatic selection does not move it; after filter/sort the
+    anchor stays until a click, and a hidden anchor falls back to the clicked row.
+  - **Keyboard:** Space toggles in checkbox mode and selects only the active row otherwise;
+    Ctrl/Cmd+Space toggles and moves the anchor; Shift+Arrow/Page/Home/End extends/replaces the
+    range (Ctrl/Cmd+Shift toggles the range); Ctrl/Cmd+A selects visible; Escape clears the
+    selection (after closing open actions); Enter activates without changing selection in
+    Multiple mode. DataTable follows the same row rules alongside its cell navigation.
+  - **Mobile/touch:** no Shift gesture and no long-press range in this pass (checkbox mode + tap
+    toggles, header/app select-all; long-press can be added by the app as a Ctrl equivalent).
+- **`checkboxSelection:Bool`** on List, VirtualList, VirtualGrid and DataTable: shows a leading
+  checkbox per row (and the header select-all checkbox on grids) in Multiple mode. Defaults:
+  `false` for List/VirtualList, `true` for VirtualGrid/DataTable (compatibility). In Single/None
+  mode no checkbox column is rendered.
+- **`CollectionHandle` selection methods:** `selectedKeys()`, `selectAllVisible()`,
+  `clearVisibleSelection()` and `clearSelection()` so apps can mount their own select-all /
+  clear controls for lists; DataSource adds `setKeepSelection`, `keepSelectionEnabled()` and
+  `deselectVisible()`.
+- **`Platform.setIndeterminate(el, value)`** portable helper for native and browser checkbox
+  mixed state.
+- **Selection fixture and gallery story:** `SelectionDemoView` (List, VirtualList, VirtualGrid,
+  DataTable) with checkbox/keep/filter/reverse/page/sort toggles, app-mounted select-all/clear
+  buttons, sorted selection mirrors; mounted in the kit and as the **Selection** gallery story.
+- **Tests:** 106 native + 104 browser + 104 mobile checks covering non-checkbox and checkbox-mode
+  clicks, Shift ranges, Ctrl toggles, Ctrl+Shift delta add/remove, Model B toggles, header
+  select-all/deselect with hidden retention and indeterminate state, keep-selection off/on across
+  filters/sorts/pages, hidden anchor fallback, app select-all/clear-visible, keyboard
+  Shift+Arrow/Ctrl+Space/Ctrl+A/Escape and DataTable paging/filter/sort.
+
+### Changed
+
+- **Behavior change:** List/VirtualList/VirtualGrid/DataTable in Multiple mode no longer toggle on
+  plain click outside checkbox mode; plain click now selects only the clicked row (standard
+  Explorer/Finder behavior). Existing fixtures/tests updated for the new semantics:
+  - List/VirtualGrid/DataTable checkbox mode (Model B) toggles on plain row click and keeps other
+    selections; DataTable's default Multiple checkbox mode now toggles instead of replacing.
+  - `VirtualList`/`VirtualGrid` fixtures using Multiple without checkboxes now select only on
+    plain click; keyboard Space selects only in non-checkbox mode and Ctrl+Space toggles.
+  - `SmartSelect` multi mode uses `checkboxSelection` + `keepSelection` so option clicks keep
+    toggling and search does not clear selected tags; the custom duplicate check mark was removed
+    in favor of the built-in checkbox.
+  - DataTable/VirtualGrid no longer render a checkbox column in Single mode (checkbox column is
+    Multiple-only); the virtual grid horizontal-overflow test was relaxed accordingly.
+  - DataTable Multiple selection now supports Ctrl+Shift delta range (replacing additive union);
+    Shift still replaces with the range.
+- DataTable defaults: `checkboxSelection=true`, `keepSelection=false`; `DataSource` clears
+  view-bound selection on search/filter/sort/page/pageSize, row-set changes and remote loads when
+  keep selection is off, and keeps explicit `restoreState` selection.
+- Docs: components/design/selection guide/accessibility audit/parity updated; gallery nav gains
+  the Selection story (desktop baselines refreshed for the sidebar entry).
+
 ## Unreleased — locale-aware inputs (input i18n, 2026-12-16)
 
 ### Added

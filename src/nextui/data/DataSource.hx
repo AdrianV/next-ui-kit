@@ -1,5 +1,6 @@
 package nextui.data;
 
+import nextui.collections.SelectionOps;
 import tink.core.Outcome;
 import tink.core.Promise;
 import tink.core.Promise.PromiseTrigger;
@@ -37,6 +38,7 @@ class DataSource<T> {
 	final loader:Null<DataSourceRequest<T>->Promise<DataSourceResult<T>>>;
 	final data:State<DataSourceSnapshot<T>>;
 	var requestSeq = 0;
+	var keepSelection:Bool = false;
 	var pendingTrigger:Null<PromiseTrigger<Bool>> = null;
 	var cachedSnapshot:DataSourceSnapshot<T> = null;
 	var cachedFiltered:Array<T> = null;
@@ -79,6 +81,17 @@ class DataSource<T> {
 
 	public function isRemote():Bool
 		return loader != null;
+
+	/**
+	 When true, selection persists across search/filter/sort/paging and row-set
+	 changes (hidden selections are retained; removed rows are dropped). When
+	 false (default), changing the query/view or row set clears the selection.
+	**/
+	public function setKeepSelection(value:Bool):Void
+		keepSelection = value;
+
+	public function keepSelectionEnabled():Bool
+		return keepSelection;
 
 	function copySnapshot(source:DataSourceSnapshot<T>):DataSourceSnapshot<T> {
 		return {
@@ -254,6 +267,7 @@ class DataSource<T> {
 		update(s -> {
 			s.rows = rows;
 			s.total = rows.length;
+			if (!keepSelection) s.selected = [];
 		});
 		queryChanged();
 	}
@@ -271,7 +285,7 @@ class DataSource<T> {
 		update(s -> {
 			s.rows = rows;
 			s.total = rows.length;
-			s.selected = [for (key in s.selected) if (keys.indexOf(key) < 0) key];
+			s.selected = keepSelection ? [for (key in s.selected) if (keys.indexOf(key) < 0) key] : [];
 			s.editing = null;
 		});
 		queryChanged();
@@ -286,6 +300,7 @@ class DataSource<T> {
 			s.rows = rows.copy();
 			s.total = total == null ? rows.length : total;
 			if (s.page > 1 && (s.page - 1) * s.pageSize >= s.total) s.page = 1;
+			if (!keepSelection) s.selected = [];
 		});
 	}
 
@@ -378,6 +393,12 @@ class DataSource<T> {
 		if (loader != null) load();
 	}
 
+	/** Query (search/filter/sort/page) changed: clear view-bound selection unless kept, then reload. */
+	function viewChanged() {
+		if (!keepSelection && data.value.selected.length > 0) update(s -> { s.selected = []; });
+		queryChanged();
+	}
+
 	public function toggleSort(columnId:String, additive:Bool = false) {
 		var snap = data.value;
 		var found = -1;
@@ -399,7 +420,7 @@ class DataSource<T> {
 			s.sort = next;
 			s.page = 1;
 		});
-		queryChanged();
+		viewChanged();
 	}
 
 	public function setSort(specs:Array<SortSpec>) {
@@ -407,7 +428,7 @@ class DataSource<T> {
 			s.sort = [for (spec in specs) new SortSpec(spec.column, spec.direction)];
 			s.page = 1;
 		});
-		queryChanged();
+		viewChanged();
 	}
 
 	public function search():String
@@ -423,7 +444,7 @@ class DataSource<T> {
 			s.search = value == null ? "" : value;
 			s.page = 1;
 		});
-		if (reload) queryChanged();
+		if (reload) viewChanged();
 	}
 
 	public function filterValue(columnId:String):String {
@@ -458,7 +479,7 @@ class DataSource<T> {
 			s.filters = next;
 			s.page = 1;
 		});
-		queryChanged();
+		viewChanged();
 	}
 
 	public function cycleFilterOperator(columnId:String) {
@@ -476,7 +497,7 @@ class DataSource<T> {
 			s.filters = next;
 			s.page = 1;
 		});
-		queryChanged();
+		viewChanged();
 	}
 
 	public function clearFilters() {
@@ -484,7 +505,7 @@ class DataSource<T> {
 			s.filters = new Map();
 			s.page = 1;
 		});
-		queryChanged();
+		viewChanged();
 	}
 
 	public function setPage(page:Int) {
@@ -493,7 +514,7 @@ class DataSource<T> {
 		if (page > count) page = count;
 		if (page == data.value.page) return;
 		update(s -> { s.page = page; });
-		queryChanged();
+		viewChanged();
 	}
 
 	public function setPageSize(size:Int) {
@@ -502,7 +523,7 @@ class DataSource<T> {
 			s.pageSize = size;
 			s.page = 1;
 		});
-		queryChanged();
+		viewChanged();
 	}
 
 	public function currentRequest():DataSourceRequest<T> {
@@ -538,6 +559,7 @@ class DataSource<T> {
 						s.error = null;
 						s.rows = result.rows.copy();
 						s.total = result.total;
+						if (!keepSelection) s.selected = [];
 					});
 					trigger.resolve(true);
 				case Failure(_):
@@ -604,6 +626,14 @@ class DataSource<T> {
 				s.selected = next;
 			} else s.selected = range;
 		});
+	}
+
+	/** Deselects the currently visible rows only; hidden selections are kept. */
+	public function deselectVisible() {
+		var visible = visibleRowKeys();
+		var current = data.value.selected;
+		var next = SelectionOps.deselectVisible(current, visible);
+		if (next.length != current.length) update(s -> { s.selected = next; });
 	}
 
 	/** Selects every row in the current filtered result (Ctrl/Cmd+A). */
