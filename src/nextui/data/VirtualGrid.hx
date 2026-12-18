@@ -8,6 +8,7 @@ import nextui.collections.CollectionHandle;
 import nextui.collections.ItemState;
 import nextui.collections.SelectionOps;
 import nextui.css.UiCss;
+import nextui.internal.DragScroll;
 import nextui.internal.VirtualWindow;
 import nextui.util.Classes;
 import portable.Dom.Element;
@@ -75,6 +76,7 @@ class VirtualGrid<T> extends View {
 	var pendingTarget:Null<String> = null;
 	var pendingTries:Int = 0;
 	var resetScroll:Bool = false;
+	var suppressScrollClick:Bool = false;
 
 	function baseId():String
 		return id == null ? "vgrid" : id;
@@ -271,8 +273,25 @@ class VirtualGrid<T> extends View {
 		}
 	}
 
+	function consumeDragClick():Bool {
+		if (!suppressScrollClick) return false;
+		suppressScrollClick = false;
+		return true;
+	}
+
+	function dragScrollMouseDown(event:MouseEvent) {
+		if (root == null) return;
+		var target:Element = cast event.target;
+		if (DragScroll.isInteractiveTarget(target, root)) return;
+		DragScroll.begin(event, root, true, () -> {
+			suppressScrollClick = true;
+			haxe.Timer.delay(() -> { suppressScrollClick = false; }, 0);
+		});
+	}
+
 	function rowClickHandler(index:Int, key:String):MouseEvent->Void {
 		return event -> {
+			if (consumeDragClick()) return;
 			var target:Element = cast event.target;
 			if (target != null) {
 				var tag = target.localName;
@@ -617,14 +636,11 @@ class VirtualGrid<T> extends View {
 	}
 
 	function headerStyle(column:Column<T>):Dynamic {
-		var style:Dynamic = {width: Std.string(column.width) + "px", textAlign: Std.string(column.align)};
-		style.transform = "translate(0px, " + Std.string(scrollTop) + "px)";
-		style.zIndex = "5";
-		return style;
+		return {width: Std.string(column.width) + "px", textAlign: Std.string(column.align)};
 	}
 
 	function actionHeaderStyle():Dynamic {
-		return {width: "32px", transform: "translate(0px, " + Std.string(scrollTop) + "px)", zIndex: "5"};
+		return {width: "32px"};
 	}
 
 	function cellStyle(column:Column<T>):Dynamic {
@@ -664,6 +680,7 @@ class VirtualGrid<T> extends View {
 			aria-colcount={Std.string(cols.length)}
 			tabIndex={focusable ? 0 : -1}
 			onkeydown={keyDown}
+			onmousedown={dragScrollMouseDown}
 			data-total={Std.string(total)}
 			data-first={Std.string(win.firstVisibleIndex(scrollTop))}
 			data-window-start={Std.string(range.startIndex)}
@@ -671,6 +688,45 @@ class VirtualGrid<T> extends View {
 			data-variable={variable ? "true" : "false"}
 			style={{height: Std.string(height) + "px"}}
 		>
+			<div id={base + "-content"} class={css.vgridContent}>
+			<div id={base + "-head-wrap"} class={css.vgridHeaderWrap}>
+				<table
+					id={base + "-head-table"}
+					class={css.vgridTable}
+					role="presentation"
+					style={{width: Std.string(tableWidth) + "px"}}
+				>
+					<thead>
+						<tr id={base + "-head"} role="row">
+							<if {rowDetail != null}>
+								<th class={css.vgridTh} role="columnheader" aria-label="Expand" style={actionHeaderStyle()}></th>
+							</if>
+							<if {showCheckboxes()}>
+								<th class={css.vgridTh} role="columnheader" aria-label="Select" style={actionHeaderStyle()}>
+									<input
+										id={base + "-select-all"}
+										type="checkbox"
+										class={css.vgridCheckbox}
+										ref={selectAllInput}
+										checked={allSelected()}
+										aria-label="Select all rows"
+										onclick={selectAllHandler}
+									/>
+								</th>
+							</if>
+							<for {column in cols}>
+								<th
+									id={base + "-th-" + column.id}
+									class={css.vgridTh}
+									role="columnheader"
+									data-column-id={column.id}
+									style={headerStyle(column)}
+								>{column.label}</th>
+							</for>
+						</tr>
+					</thead>
+				</table>
+			</div>
 			<table
 				id={base + "-table"}
 				ref={tableEl}
@@ -681,36 +737,12 @@ class VirtualGrid<T> extends View {
 				aria-colcount={Std.string(cols.length)}
 				style={{width: Std.string(tableWidth) + "px"}}
 			>
-				<thead>
-					<tr id={base + "-head"} role="row">
-						<if {rowDetail != null}>
-							<th class={css.vgridTh} role="columnheader" aria-label="Expand" style={actionHeaderStyle()}></th>
-						</if>
-						<if {showCheckboxes()}>
-							<th class={css.vgridTh} role="columnheader" aria-label="Select" style={actionHeaderStyle()}>
-								<input
-									id={base + "-select-all"}
-									type="checkbox"
-									class={css.vgridCheckbox}
-									ref={selectAllInput}
-									checked={allSelected()}
-									aria-label="Select all rows"
-									onclick={selectAllHandler}
-								/>
-							</th>
-						</if>
-						<for {column in cols}>
-							<th
-								id={base + "-th-" + column.id}
-								class={css.vgridTh}
-								role="columnheader"
-								data-column-id={column.id}
-								style={headerStyle(column)}
-							>{column.label}</th>
-						</for>
-					</tr>
-				</thead>
 				<tbody>
+					<tr key="width-row" class={css.vgridWidthRow} aria-hidden="true">
+						<if {rowDetail != null}><td style={{width: "32px"}}></td></if>
+						<if {showCheckboxes()}><td style={{width: "32px"}}></td></if>
+						<for {column in cols}><td style={{width: Std.string(column.width) + "px"}}></td></for>
+					</tr>
 					<if {range.topSpacer > 0}>
 						<tr key="top-spacer" class={css.vgridSpacerRow} aria-hidden="true"><td colSpan={colsCount} style={{height: Std.string(range.topSpacer) + "px", padding: "0", border: "none"}}></td></tr>
 					</if>
@@ -782,6 +814,7 @@ class VirtualGrid<T> extends View {
 					</if>
 				</tbody>
 			</table>
+			</div>
 		</div>;
 	}
 }

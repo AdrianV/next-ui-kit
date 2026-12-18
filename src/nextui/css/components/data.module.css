@@ -351,6 +351,9 @@
 }
 
 .tableWrapVirtual .table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 4;
   background-color: var(--nextui-color-surface-muted);
 }
 
@@ -424,6 +427,17 @@
   box-shadow: var(--nextui-focus-ring);
 }
 
+.vgridContent {
+  min-width: 100%;
+}
+
+.vgridHeaderWrap {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background-color: var(--nextui-color-surface);
+}
+
 .vgridTable {
   box-sizing: border-box;
   width: 100%;
@@ -445,6 +459,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.vgridWidthRow td {
+  height: 0;
+  padding: 0;
+  border: none;
+  font-size: 0;
+  line-height: 0;
 }
 
 .vgridRow {

@@ -20,6 +20,11 @@
   --nextui-color-disabled-bg: #e9edf3;
   --nextui-color-disabled-text: #8b95a3;
   --nextui-color-backdrop: rgba(15, 23, 42, 0.45);
+  --nextui-color-scrollbar-track: #e9edf3;
+  --nextui-color-scrollbar-thumb: #b7c1ce;
+  --nextui-color-scrollbar-thumb-hover: #8e9bae;
+
+  color-scheme: light;
 
   --nextui-font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --nextui-font-size-xs: 12px;
@@ -93,9 +98,13 @@
     --nextui-color-disabled-bg: #1d242e;
     --nextui-color-disabled-text: #6f7b8b;
     --nextui-color-backdrop: rgba(0, 0, 0, 0.6);
+    --nextui-color-scrollbar-track: #151b23;
+    --nextui-color-scrollbar-thumb: #3d4a5a;
+    --nextui-color-scrollbar-thumb-hover: #58697e;
     --nextui-focus-ring: 0 0 0 3px rgba(127, 176, 255, 0.4);
     --nextui-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
     --nextui-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+    color-scheme: dark;
   }
 }
 
@@ -119,9 +128,13 @@
   --nextui-color-disabled-bg: #1d242e;
   --nextui-color-disabled-text: #6f7b8b;
   --nextui-color-backdrop: rgba(0, 0, 0, 0.6);
+  --nextui-color-scrollbar-track: #151b23;
+  --nextui-color-scrollbar-thumb: #3d4a5a;
+  --nextui-color-scrollbar-thumb-hover: #58697e;
   --nextui-focus-ring: 0 0 0 3px rgba(127, 176, 255, 0.4);
   --nextui-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
   --nextui-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
 }
 
 [data-theme="light"] {
@@ -144,9 +157,13 @@
   --nextui-color-disabled-bg: #e9edf3;
   --nextui-color-disabled-text: #8b95a3;
   --nextui-color-backdrop: rgba(15, 23, 42, 0.45);
+  --nextui-color-scrollbar-track: #e9edf3;
+  --nextui-color-scrollbar-thumb: #b7c1ce;
+  --nextui-color-scrollbar-thumb-hover: #8e9bae;
   --nextui-focus-ring: 0 0 0 3px rgba(59, 130, 246, 0.35);
   --nextui-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.08);
   --nextui-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.14);
+  color-scheme: light;
 }
 
 [data-density="compact"] {

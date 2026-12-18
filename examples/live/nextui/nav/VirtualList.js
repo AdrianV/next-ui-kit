@@ -12,11 +12,13 @@ import { AutoObservable } from "../../tink/state/internal/AutoObservable.js";
 import { Std } from "../../Std.js";
 import { Widget } from "../../coconut/diffing/Widget.js";
 import { WidgetFactory } from "../../coconut/diffing/internal/WidgetFactory.js";
+import { Timer } from "../../haxe/Timer.js";
 import { StringMap } from "../../haxe/ds/StringMap.js";
 import { CollectionHandle } from "../collections/CollectionHandle.js";
 import { ItemState } from "../collections/ItemState.js";
 import { SelectionOps } from "../collections/SelectionOps.js";
-import { Css_nav_9a96cf_02c21c11 } from "../css/generated/Css_nav_9a96cf_02c21c11.js";
+import { Css_nav_9a96cf_b9bfdfa3 } from "../css/generated/Css_nav_9a96cf_b9bfdfa3.js";
+import { DragScroll } from "../internal/DragScroll.js";
 import { VirtualWindow } from "../internal/VirtualWindow.js";
 import { Platform } from "../../portable/Platform.js";
 import { ClassName } from "../../tink/domspec/ClassName.js";
@@ -24,7 +26,7 @@ import { Scheduler } from "../../tink/state/Scheduler.js";
 import { Computation } from "../../tink/state/internal/Computation.js";
 
 export class VirtualList extends View {
-	static css = Css_nav_9a96cf_02c21c11.load();
+	static css = Css_nav_9a96cf_b9bfdfa3.load();
 	static ACTION_WIDTH = 64.0;
 	static #__factory;
 	constructor(__coco_data_, implicits) {
@@ -37,6 +39,7 @@ export class VirtualList extends View {
 		this.lastEndCount = -1;
 		this.endReachedArmed = true;
 		this.pendingFocusReorder = null;
+		this.suppressScrollClick = false;
 		this.suppressClickKey = null;
 		this.lastSelectedSig = null;
 		this.lastVisibleSig = null;
@@ -424,8 +427,33 @@ export class VirtualList extends View {
 		}
 		return false;
 	}
+	consumeDragClick() {
+		if (!this.suppressScrollClick) {
+			return false;
+		}
+		this.suppressScrollClick = false;
+		return true;
+	}
+	dragScrollMouseDown(event) {
+		if (this.root == null) {
+			return;
+		}
+		const target = event.target;
+		if (DragScroll.isInteractiveTarget(target, this.root)) {
+			return;
+		}
+		DragScroll.begin(event, this.root, false, () => {
+			this.suppressScrollClick = true;
+			Timer.delay(() => {
+				this.suppressScrollClick = false;
+			}, 0);
+		});
+	}
 	rowClickHandler(set, entryIndex) {
 		return (event) => {
+			if (this.consumeDragClick()) {
+				return;
+			}
 			const entry = set.entries[entryIndex];
 			if (entry.isHeader) {
 				return;
@@ -1380,6 +1408,7 @@ export class VirtualList extends View {
 			role: listRole,
 			tabIndex: attr2,
 			onkeydown: $hx.bind(this, "keyDown"),
+			onmousedown: $hx.bind(this, "dragScrollMouseDown"),
 			style: attr3,
 			attributes: {
 				"aria-label": attr4,

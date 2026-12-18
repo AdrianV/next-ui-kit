@@ -366,7 +366,7 @@ focus is on a `gridcell`.
 `activeElement`, `focus`/`blur`, `focusables`, `scrollIntoView`, `byId`, `darkScheme`,
 `reducedMotion`, `clipboardWrite`/`clipboardRead`, `onResize`, `observeSize`, `onScroll`,
 `scrollTop`/`setScrollTop`, `scrollLeft`/`setScrollLeft`, `clientWidth`/`clientHeight`,
-`scrollParent` (nearest vertical scroll ancestor, or null for the page),
+`scrollHeight`, `supportsStickyTableHeaders`, `scrollParent` (nearest vertical scroll ancestor, or null for the page),
 `onOutsideClick`, `startPointerDrag`, `pickFiles`, `lockScroll`, `onBack`, `onFocusWithin`,
 `inputFiles`. DOM types are aliased in `portable.Dom`; event handlers use those aliases or
 `portable.Dom.Event`. `observeSize` is ResizeObserver-backed in the browser and shares the native

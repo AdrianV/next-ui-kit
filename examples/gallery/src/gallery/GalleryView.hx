@@ -15,11 +15,15 @@ import kit.NavigationDemoView;
 import kit.OrderRow;
 import nextui.Direction;
 import nextui.IconName;
+import nextui.Size;
 import nextui.Space;
+import nextui.Theme;
 import nextui.Tone;
 import nextui.data.DataSource;
 import nextui.feedback.Badge;
 import nextui.forms.FormState;
+import nextui.forms.Select;
+import nextui.forms.SelectOption;
 import nextui.layout.AppShell;
 import nextui.nav.List;
 import nextui.nav.ListItem;
@@ -29,12 +33,16 @@ import nextui.overlays.OverlayHost;
 import nextui.primitives.Heading;
 import nextui.primitives.Stack;
 import nextui.primitives.Text;
+import portable.Dom.Element;
 
 /** Gallery stories: overview, forms, navigation, data grid and lookups/virtual collections. */
 class GalleryView extends View {
 	@:state var story:String = "story-overview";
+	@:state var theme:Theme = Theme.System;
 	@:attribute var initialStory:String = "story-overview";
+	@:attribute var initialTheme:Theme = Theme.System;
 	@:attribute var height:String = "100vh";
+	@:ref var root:Element;
 
 	var formState:FormState = FormFixtures.createForm();
 	var gridSource:DataSource<OrderRow> = GridData.orders();
@@ -49,14 +57,62 @@ class GalleryView extends View {
 	var remoteLookupRequests:Array<RemoteLookupRequest> = remoteLookupRequestStore;
 	var remoteLookupSource:DataSource<OrderRow> = createRemoteLookup();
 	var overlays:OverlayController = new OverlayController();
+	var themeRoot:Null<Element> = null;
+	var previousTheme:Null<String> = null;
+	var capturedTheme:Bool = false;
 
 	static function createRemoteLookup():DataSource<OrderRow>
 		return LookupDemoView.createRemote(remoteLookupRequestStore);
 
 	override function viewDidMount() {
-		if (initialStory != null && initialStory.length > 0 && initialStory != story) {
-			tink.state.Scheduler.atomically(() -> { story = initialStory; });
+		var setStory = initialStory != null && initialStory.length > 0 && initialStory != story;
+		var setTheme = initialTheme != null && initialTheme != theme;
+		if (setStory || setTheme) {
+			tink.state.Scheduler.atomically(() -> {
+				if (setStory) story = initialStory;
+				if (setTheme) theme = initialTheme;
+			});
 		}
+		applyTheme();
+	}
+
+	override function viewDidUpdate() {
+		applyTheme();
+	}
+
+	override function viewWillUnmount() {
+		if (!capturedTheme || themeRoot == null) return;
+		if (previousTheme == null) themeRoot.removeAttribute("data-theme");
+		else themeRoot.setAttribute("data-theme", previousTheme);
+		themeRoot = null;
+		capturedTheme = false;
+	}
+
+	function applyTheme() {
+		if (root == null) return;
+		var doc = root.ownerDocument;
+		var html = doc == null ? null : doc.documentElement;
+		if (html == null) return;
+		if (!capturedTheme) {
+			capturedTheme = true;
+			themeRoot = cast html;
+			previousTheme = html.getAttribute("data-theme");
+		}
+		if (theme == Theme.System) html.removeAttribute("data-theme");
+		else html.setAttribute("data-theme", theme);
+	}
+
+	function themeOptions():Array<SelectOption>
+		return [
+			new SelectOption("System", Theme.System),
+			new SelectOption("Light", Theme.Light),
+			new SelectOption("Dark", Theme.Dark)
+		];
+
+	function selectTheme(next:Theme) {
+		if (next == theme) return;
+		theme = next;
+		applyTheme();
 	}
 
 	function storyItems():Array<ListItem>
@@ -72,13 +128,25 @@ class GalleryView extends View {
 		];
 
 	function render()
-		<div id="gallery-app" style={{height: height}}>
+		<div id="gallery-app" ref={root} style={{height: height}}>
 			<AppShell id="gallery-shell" breakpoint={720.0}>
 				<header>
-					<Stack id="gallery-header" direction={Row} gap={Sm} align={Center}>
-						<Heading id="gallery-title" level={H2}>next-ui gallery</Heading>
-						<Badge id="gallery-version-badge" tone={Tone.Accent}>0.1</Badge>
-					</Stack>
+					<div id="gallery-header-bar" style={{display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", width: "100%"}}>
+						<Stack id="gallery-header" direction={Row} gap={Sm} align={Center}>
+							<Heading id="gallery-title" level={H2}>next-ui gallery</Heading>
+							<Badge id="gallery-version-badge" tone={Tone.Accent}>0.1</Badge>
+						</Stack>
+						<div style={{width: "130px", flex: "0 0 auto"}}>
+							<Select
+								id="gallery-theme"
+								size={Size.Sm}
+								options={themeOptions()}
+								value={theme}
+								onChange={selectTheme}
+								ariaLabel="Theme"
+							/>
+						</div>
+					</div>
 				</header>
 				<sidebar>
 					<Sidebar id="gallery-sidebar" ariaLabel="Story navigation">

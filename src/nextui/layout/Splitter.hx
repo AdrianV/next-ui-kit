@@ -70,6 +70,10 @@ class Splitter extends View {
 		if (collapsible && onCollapsedChange != null) onCollapsedChange(!collapsed);
 	}
 
+	function collapseButtonMouseDown(event:MouseEvent) {
+		event.stopPropagation();
+	}
+
 	function collapseButtonClick(event:Event) {
 		event.stopPropagation();
 		toggleCollapse();
@@ -116,9 +120,10 @@ class Splitter extends View {
 			onmouseleave={mouseUp}
 		>
 			<if {!collapsed}>
-				<div class={css.splitPane} style={{flex: "0 0 " + Std.string(ratio * 100) + "%"}}>{...first}</div>
+				<div key="first" class={css.splitPane} style={{flex: "0 0 " + Std.string(ratio * 100) + "%"}}>{...first}</div>
 			</if>
 			<div
+				key="separator"
 				id={id == null ? null : id + "-separator"}
 				class={css.separator}
 				role="separator"
@@ -137,13 +142,14 @@ class Splitter extends View {
 						type="button"
 						class={css.collapseButton}
 						aria-label={collapsed ? "Expand pane" : "Collapse pane"}
+						onmousedown={collapseButtonMouseDown}
 						onclick={collapseButtonClick}
 					>
 						<Icon name={collapseIcon()} size={Size.Sm} />
 					</button>
 				</if>
 			</div>
-			<div class={css.splitPane} style={{flex: "1 1 auto"}}>{...second}</div>
+			<div key="second" class={css.splitPane} style={{flex: "1 1 auto"}}>{...second}</div>
 		</div>;
 	}
 }

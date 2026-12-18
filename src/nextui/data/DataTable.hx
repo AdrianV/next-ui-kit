@@ -6,6 +6,7 @@ import nextui.IconName;
 import nextui.Size;
 import nextui.collections.SelectionOps;
 import nextui.css.UiCss;
+import nextui.internal.DragScroll;
 import nextui.internal.VirtualWindow;
 import nextui.nav.Pagination;
 import nextui.primitives.Icon;
@@ -56,6 +57,7 @@ class DataTable<T> extends View {
 	@:state var scrollLeft:Float = 0;
 	@:state var virtualRev:Int = 0;
 	@:state var headerHeight:Float = 0;
+	@:state var headerRowHeight:Float = 0;
 	@:state var dragColumn:String = "";
 	@:state var dropColumn:String = "";
 	var resizeColumnId:Null<String> = null;
@@ -70,6 +72,7 @@ class DataTable<T> extends View {
 	var win = new VirtualWindow();
 	var resetVirtualScroll:Bool = false;
 	var lastVirtualVersion:Int = -1;
+	var suppressScrollClick:Bool = false;
 
 	function baseId():String
 		return id ?? "grid";
@@ -302,8 +305,25 @@ class DataTable<T> extends View {
 		};
 	}
 
+	function consumeDragClick():Bool {
+		if (!suppressScrollClick) return false;
+		suppressScrollClick = false;
+		return true;
+	}
+
+	function dragScrollMouseDown(event:MouseEvent) {
+		if (scrollWrap == null) return;
+		var target:Element = cast event.target;
+		if (DragScroll.isInteractiveTarget(target, scrollWrap)) return;
+		DragScroll.begin(event, scrollWrap, true, () -> {
+			suppressScrollClick = true;
+			haxe.Timer.delay(() -> { suppressScrollClick = false; }, 0);
+		});
+	}
+
 	function rowClickHandler(row:T):MouseEvent->Void {
 		return event -> {
+			if (consumeDragClick()) return;
 			applyRowPointerSelection(row, rowKey(row), event, false);
 		};
 	}
@@ -339,6 +359,7 @@ class DataTable<T> extends View {
 
 	function cellClickHandler(row:T, column:Column<T>):MouseEvent->Void {
 		return event -> {
+			if (consumeDragClick()) return;
 			var target:Element = cast event.target;
 			if (target != null && (target.localName == "input" || target.localName == "textarea")) return;
 			var key = rowKey(row);
@@ -520,6 +541,11 @@ class DataTable<T> extends View {
 		if (offset < 0) offset = 0;
 		if (Math.abs(offset - headerHeight) > 0.5) {
 			tink.state.Scheduler.atomically(() -> { headerHeight = offset; });
+		}
+		var headRow = root == null ? null : Platform.byId(root, baseId() + "-head-row");
+		var rowRect = headRow == null ? null : Platform.rect(headRow);
+		if (rowRect != null && rowRect.height > 0 && Math.abs(rowRect.height - headerRowHeight) > 0.5) {
+			tink.state.Scheduler.atomically(() -> { headerRowHeight = rowRect.height; });
 		}
 	}
 
@@ -925,9 +951,12 @@ class DataTable<T> extends View {
 		return "translate(" + Std.string(tx) + "px, " + Std.string(ty) + "px)";
 	}
 
+	function stickyHeaders():Bool
+		return virtual && Platform.supportsStickyTableHeaders();
+
 	function headerStyle(column:Column<T>):Dynamic {
 		var style:Dynamic = {width: Std.string(source.columnWidth(column.id)) + "px", textAlign: Std.string(column.align)};
-		var withY = virtual;
+		var withY = virtual && !stickyHeaders();
 		if (withY) style.zIndex = "5";
 		if (column.frozen || withY) style.transform = pinTransform(column.frozen, withY);
 		if (column.frozen) style.zIndex = "6";
@@ -936,7 +965,8 @@ class DataTable<T> extends View {
 
 	function filterHeaderStyle(column:Column<T>):Dynamic {
 		var style:Dynamic = {};
-		var withY = virtual;
+		var withY = virtual && !stickyHeaders();
+		if (stickyHeaders()) style.top = Std.string(headerRowHeight) + "px";
 		if (withY) style.zIndex = "4";
 		if (column.frozen || withY) style.transform = pinTransform(column.frozen, withY);
 		if (column.frozen) style.zIndex = "5";
@@ -945,7 +975,7 @@ class DataTable<T> extends View {
 
 	function actionHeaderStyle():Dynamic {
 		var style:Dynamic = {};
-		var withY = virtual;
+		var withY = virtual && !stickyHeaders();
 		if (withY) style.zIndex = "5";
 		style.transform = pinTransform(true, withY);
 		return style;
@@ -1047,6 +1077,7 @@ class DataTable<T> extends View {
 				ref={scrollWrap}
 				class={Classes.join(css.tableWrap, useVirtual ? css.tableWrapVirtual : "")}
 				style={useVirtual ? {height: Std.string(virtualHeight) + "px"} : null}
+				onmousedown={dragScrollMouseDown}
 			>
 				<table
 					id={base + "-table"}
@@ -1058,7 +1089,7 @@ class DataTable<T> extends View {
 					data-virtual={useVirtual ? "true" : "false"}
 				>
 					<thead>
-						<tr role="row">
+						<tr id={base + "-head-row"} role="row">
 							<if {rowDetail != null}>
 								<th class={css.expandHeader} data-pinned="true" style={actionHeaderStyle()} aria-hidden="true"></th>
 							</if>

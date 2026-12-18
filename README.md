@@ -17,6 +17,8 @@ The gallery app in [examples/gallery](examples/gallery) is the quickest way to s
 - `examples/live` — committed browser build served as the live demo
 - `examples/gallery/native-visual` — headless Helder visual capture for baselines
 
+The gallery header has a theme picker (`System`, `Light`, `Dark`), backed by `nextui.Theme` and the CSS token themes in `src/nextui/css/tokens.css`.
+
 ## Dependencies
 
 - Haxe 5 preview / hxmc toolchain and haxelib.

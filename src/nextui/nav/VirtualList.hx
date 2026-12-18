@@ -12,6 +12,7 @@ import nextui.Size;
 import nextui.css.UiCss;
 import nextui.primitives.Icon;
 import nextui.data.SelectionMode;
+import nextui.internal.DragScroll;
 import nextui.internal.VirtualWindow;
 import nextui.util.Classes;
 import portable.Dom.Element;
@@ -110,6 +111,7 @@ class VirtualList<T> extends View {
 	var lastVisibleSig:Null<String> = null;
 	var lastSelectedSig:Null<String> = null;
 	var suppressClickKey:Null<String> = null;
+	var suppressScrollClick:Bool = false;
 	var pendingFocusReorder:Null<String> = null;
 	var endReachedArmed:Bool = true;
 	var lastEndCount:Int = -1;
@@ -363,8 +365,25 @@ class VirtualList<T> extends View {
 		return false;
 	}
 
+	function consumeDragClick():Bool {
+		if (!suppressScrollClick) return false;
+		suppressScrollClick = false;
+		return true;
+	}
+
+	function dragScrollMouseDown(event:MouseEvent) {
+		if (root == null) return;
+		var target:Element = cast event.target;
+		if (DragScroll.isInteractiveTarget(target, root)) return;
+		DragScroll.begin(event, root, false, () -> {
+			suppressScrollClick = true;
+			haxe.Timer.delay(() -> { suppressScrollClick = false; }, 0);
+		});
+	}
+
 	function rowClickHandler(set:EntrySet<T>, entryIndex:Int):MouseEvent->Void {
 		return event -> {
+			if (consumeDragClick()) return;
 			var entry = set.entries[entryIndex];
 			if (entry.isHeader) return;
 			if (suppressClickKey == entry.key) {
@@ -1032,6 +1051,7 @@ class VirtualList<T> extends View {
 			aria-activedescendant={activeId}
 			tabIndex={focusable ? 0 : -1}
 			onkeydown={keyDown}
+			onmousedown={dragScrollMouseDown}
 			data-total={Std.string(total)}
 			data-first={Std.string(firstVisible)}
 			data-window-start={Std.string(range.startIndex)}

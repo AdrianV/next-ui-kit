@@ -12,6 +12,7 @@ import nextui.collections.ListSection;
 import nextui.collections.SelectionOps;
 import nextui.css.UiCss;
 import nextui.data.SelectionMode;
+import nextui.internal.DragScroll;
 import nextui.primitives.Icon;
 import nextui.util.Classes;
 import portable.Dom.Element;
@@ -80,14 +81,20 @@ class List<T> extends View {
 	@:attribute var className:String = "";
 
 	@:ref var root:Element;
+	@:ref var indexScrollEl:Element;
 	@:state var localActive:String = null;
 	@:state var openActionsKey:String = null;
 	@:state var swipeDragKey:String = null;
 	@:state var swipeDragOffset:Float = 0;
 	@:state var indexMaxHeight:Float = 0;
+	@:state var indexCanUp:Bool = false;
+	@:state var indexCanDown:Bool = false;
 	var indexAncestor:Null<Element> = null;
 	var indexSizeUnsub:Null<Void->Void> = null;
 	var indexResizeUnsub:Null<Void->Void> = null;
+	var indexScrollUnsub:Null<Void->Void> = null;
+	var indexSuppressClick:Bool = false;
+	var suppressScrollClick:Bool = false;
 	var handleImpl:CollectionHandle = null;
 	var swipeKey:Null<String> = null;
 	var selectionAnchor:Null<String> = null;
@@ -383,6 +390,7 @@ class List<T> extends View {
 
 	function rowClickHandler(item:T, key:String):MouseEvent->Void {
 		return event -> {
+			if (consumeDragClick()) return;
 			if (suppressClickKey == key) {
 				suppressClickKey = null;
 				return;
@@ -758,15 +766,120 @@ class List<T> extends View {
 		measureIndexRail();
 	}
 
+	function syncIndexScroll() {
+		var active = hasSections() && showIndex && indexScrollEl != null;
+		if (!active) {
+			if (indexScrollUnsub != null) {
+				indexScrollUnsub();
+				indexScrollUnsub = null;
+			}
+			if (indexCanUp || indexCanDown) {
+				tink.state.Scheduler.atomically(() -> {
+					indexCanUp = false;
+					indexCanDown = false;
+				});
+			}
+			return;
+		}
+		if (indexScrollUnsub == null) indexScrollUnsub = Platform.onScroll(indexScrollEl, measureIndexScroll);
+		measureIndexScroll();
+	}
+
+	function measureIndexScroll() {
+		if (indexScrollEl == null) return;
+		var top = Platform.scrollTop(indexScrollEl);
+		var view = Platform.clientHeight(indexScrollEl);
+		var total = Platform.scrollHeight(indexScrollEl);
+		var up = top > 0.5;
+		var down = top + view < total - 0.5;
+		if (up != indexCanUp || down != indexCanDown) {
+			tink.state.Scheduler.atomically(() -> {
+				indexCanUp = up;
+				indexCanDown = down;
+			});
+		}
+	}
+
+	function scrollIndexBy(delta:Float) {
+		if (indexScrollEl == null) return;
+		var top = Platform.scrollTop(indexScrollEl);
+		var view = Platform.clientHeight(indexScrollEl);
+		var max = Platform.scrollHeight(indexScrollEl) - view;
+		if (max < 0) max = 0;
+		var next = top + delta;
+		if (next < 0) next = 0;
+		if (next > max) next = max;
+		Platform.setScrollTop(indexScrollEl, next);
+		measureIndexScroll();
+	}
+
+	function indexPageStep():Float {
+		if (indexScrollEl == null) return 40;
+		var view = Platform.clientHeight(indexScrollEl);
+		return view > 40 ? view * 0.8 : 40;
+	}
+
+	function scrollIndexUp(event:Event) {
+		event.stopPropagation();
+		scrollIndexBy(-indexPageStep());
+	}
+
+	function scrollIndexDown(event:Event) {
+		event.stopPropagation();
+		scrollIndexBy(indexPageStep());
+	}
+
+	function indexButtonClick(sectionId:String) {
+		if (indexSuppressClick) {
+			indexSuppressClick = false;
+			return;
+		}
+		jumpToSection(sectionId);
+	}
+
+	function indexRailMouseDown(event:MouseEvent) {
+		if (event.button != 0 || indexScrollEl == null) return;
+		event.stopPropagation();
+		var target:Element = cast event.target;
+		var startedOnButton = false;
+		var node:Element = target;
+		while (node != null && node != indexScrollEl) {
+			if (node.localName == "button") {
+				startedOnButton = true;
+				break;
+			}
+			node = node.parentElement;
+		}
+		var startY = event.clientY;
+		var startTop = Platform.scrollTop(indexScrollEl);
+		var moved = false;
+		indexSuppressClick = false;
+		Platform.startPointerDrag(indexScrollEl, (x, y) -> {
+			var dy = y - startY;
+			if (!moved && Math.abs(dy) > 3) moved = true;
+			if (moved) {
+				Platform.setScrollTop(indexScrollEl, startTop - dy);
+				measureIndexScroll();
+			}
+		}, (x, y) -> {
+			if (moved && startedOnButton) {
+				indexSuppressClick = true;
+				haxe.Timer.delay(() -> { indexSuppressClick = false; }, 0);
+			}
+		});
+	}
+
 	override function viewDidMount() {
 		if (handle != null) handle(makeHandle());
 		if (root != null) indexResizeUnsub = Platform.onResize(root, () -> measureIndexRail());
 		syncIndexRail();
+		syncIndexScroll();
 		syncSelectionView(true);
 	}
 
 	override function viewDidUpdate() {
 		syncIndexRail();
+		syncIndexScroll();
 		syncSelectionView(false);
 		if (pendingFocusReorder != null) {
 			var el = Platform.byId(root, reorderHandleId(pendingFocusReorder));
@@ -787,6 +900,28 @@ class List<T> extends View {
 			indexResizeUnsub();
 			indexResizeUnsub = null;
 		}
+		if (indexScrollUnsub != null) {
+			indexScrollUnsub();
+			indexScrollUnsub = null;
+		}
+	}
+
+	function consumeDragClick():Bool {
+		if (!suppressScrollClick) return false;
+		suppressScrollClick = false;
+		return true;
+	}
+
+	function dragScrollMouseDown(event:MouseEvent) {
+		if (root == null) return;
+		var scroll = indexAncestor != null ? indexAncestor : Platform.scrollParent(root);
+		if (scroll == null) return;
+		var target:Element = cast event.target;
+		if (DragScroll.isInteractiveTarget(target, root)) return;
+		DragScroll.begin(event, scroll, false, () -> {
+			suppressScrollClick = true;
+			haxe.Timer.delay(() -> { suppressScrollClick = false; }, 0);
+		});
 	}
 
 	function renderRow(entry:FlatEntry<T>, total:Int):RenderResult {
@@ -909,6 +1044,7 @@ class List<T> extends View {
 			data-inset={inset ? "true" : "false"}
 			data-index-rail={useIndex ? "true" : "false"}
 			onkeydown={keyDown}
+			onmousedown={dragScrollMouseDown}
 		>
 			<div
 				id={useIndex ? baseId() + "-listbox" : null}
@@ -940,15 +1076,35 @@ class List<T> extends View {
 			</div>
 			<if {useIndex}>
 				<div id={baseId() + "-index"} class={css.listIndex} style={indexMaxHeight > 0 ? {maxHeight: Std.string(indexMaxHeight) + "px"} : null} role="navigation" aria-label="List sections">
-					<for {section in sections}>
+					<if {indexCanUp}>
 						<button
-							id={indexButtonId(section.id)}
+							id={baseId() + "-index-up"}
 							type="button"
-							class={css.listIndexButton}
-							aria-label={"Jump to " + section.label}
-							onclick={_ -> jumpToSection(section.id)}
-						>{section.label}</button>
-					</for>
+							class={css.listIndexScrollButton}
+							aria-label="Scroll sections up"
+							onclick={scrollIndexUp}
+						><Icon name={ChevronUp} size={Size.Sm} /></button>
+					</if>
+					<div id={baseId() + "-index-scroll"} ref={indexScrollEl} class={css.listIndexScroll} onmousedown={indexRailMouseDown}>
+						<for {section in sections}>
+							<button
+								id={indexButtonId(section.id)}
+								type="button"
+								class={css.listIndexButton}
+								aria-label={"Jump to " + section.label}
+								onclick={_ -> indexButtonClick(section.id)}
+							>{section.label}</button>
+						</for>
+					</div>
+					<if {indexCanDown}>
+						<button
+							id={baseId() + "-index-down"}
+							type="button"
+							class={css.listIndexScrollButton}
+							aria-label="Scroll sections down"
+							onclick={scrollIndexDown}
+						><Icon name={ChevronDown} size={Size.Sm} /></button>
+					</if>
 				</div>
 			</if>
 		</div>;

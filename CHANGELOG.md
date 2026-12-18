@@ -1,5 +1,49 @@
 # Changelog
 
+## Unreleased — scrolling, scrollbars and drag gestures (2026-12-18)
+
+### Added
+
+- **Themed scrollbars:** `--nextui-color-scrollbar-track/-thumb/-thumb-hover` tokens for light,
+  dark and system themes, `color-scheme` on the token blocks and `scrollbar-color` on `html`.
+- **Virtual grid sticky headers:** `VirtualGrid` renders its header table in a sticky wrapper;
+  `DataTable` virtual headers use CSS sticky cells in browsers and keep scroll transforms on
+  native Helder (via `Platform.supportsStickyTableHeaders`). Headers no longer lag/scroll out
+  during scrolling, including DataTable filter rows.
+- **Index rail controls:** long grouped-list index rails hide the scrollbar, show only the
+  overflow-direction up/down buttons, and support pointer drag scrolling. The native/browser
+  kit tests cover the controls, geometry and drag scrolling.
+- **Pointer drag scrolling** for `List`, `VirtualList`, `DataTable` and `VirtualGrid` through
+  `nextui.internal.DragScroll`: direction-locked, ignores interactive controls, stops at
+  resize/separator handles and suppresses the trailing click. Lists disable horizontal drag
+  so row swipe actions and reorder handles keep working; vertical drag and horizontal swipe
+  arbitrate by first movement direction.
+- **`Platform.scrollHeight`** and **`Platform.supportsStickyTableHeaders`** portable
+  capabilities.
+
+## Unreleased — splitter sizing (2026-12-18)
+
+### Changed
+
+- **Splitter separators are 10px thick in both orientations** (previously the collapse
+  button forced an 18px width for the vertical separator and a 26px height for the
+  horizontal separator). The collapse button now fits inside the separator and keeps its
+  22px length along the split direction.
+- **Splitter collapse/expand no longer leaves stale inline styles**: the first pane,
+  separator and second pane are keyed in HXX so removing/readding the first pane does not
+  reuse the pane's `flex` style on the separator. The gallery's nested horizontal splitter
+  is controlled by its own collapsed state, and pressing the collapse button no longer
+  starts a drag.
+
+## Unreleased — theme picker (2026-12-18)
+
+### Added
+
+- **`nextui.Theme`** (`System`, `Light`, `Dark`) and a theme picker in the example gallery
+  header. Dark mode uses the existing token theme via `data-theme="dark"` on the document
+  root; System removes the attribute so the host preference applies. The gallery browser
+  lane checks dark token values and restores System.
+
 ## Unreleased — example gallery (2026-12-18)
 
 ### Added

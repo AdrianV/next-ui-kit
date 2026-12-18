@@ -139,6 +139,9 @@ export class Platform {
 	static scrollIntoView(el, center) {
 		el.scrollIntoView({ block: center == true ? "center" : "nearest", inline: "nearest" });
 	}
+	static supportsStickyTableHeaders() {
+		return true;
+	}
 	static darkScheme(el) {
 		const tmp = el.ownerDocument;
 		const win = tmp != null ? tmp.defaultView : null;
@@ -410,6 +413,9 @@ export class Platform {
 	}
 	static clientHeight(el) {
 		return el.clientHeight;
+	}
+	static scrollHeight(el) {
+		return el.scrollHeight;
 	}
 	static disableScrollAnchoring(el) {
 		try {

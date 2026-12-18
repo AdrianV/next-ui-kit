@@ -6,6 +6,10 @@ body {
   padding: 0;
 }
 
+html {
+  scrollbar-color: var(--nextui-color-scrollbar-thumb) var(--nextui-color-scrollbar-track);
+}
+
 body {
   background-color: var(--nextui-color-bg);
   color: var(--nextui-color-text);

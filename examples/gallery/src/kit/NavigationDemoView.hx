@@ -54,6 +54,7 @@ class NavigationDemoView extends View {
 	@:state var splitRow:Float = 0.4;
 	@:state var splitCol:Float = 0.5;
 	@:state var splitCollapsed:Bool = false;
+	@:state var splitColCollapsed:Bool = false;
 
 	function csv(value:String):Array<String>
 		return value.length == 0 ? [] : value.split(",");
@@ -220,6 +221,8 @@ class NavigationDemoView extends View {
 											direction={Direction.Column}
 											ratio={splitCol}
 											onRatioChange={r -> splitCol = r}
+											collapsed={splitColCollapsed}
+											onCollapsedChange={c -> splitColCollapsed = c}
 										>
 											<first><Pane id="split-top"><Text id="split-top-text">Top pane</Text></Pane></first>
 											<second><Pane id="split-bottom"><Text id="split-bottom-text">Bottom pane</Text></Pane></second>

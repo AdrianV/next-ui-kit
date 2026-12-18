@@ -27,6 +27,7 @@ or add application classes through `className` — no component source changes a
 | `--nextui-color-focus` | `#3b82f6` | Focus outlines and active rings |
 | `--nextui-color-disabled-bg` / `-text` | `#e9edf3` / `#8b95a3` | Disabled controls |
 | `--nextui-color-backdrop` | `rgba(15, 23, 42, 0.45)` | Modal/drawer backdrop |
+| `--nextui-color-scrollbar-track` / `-thumb` / `-thumb-hover` | light/dark token pairs | Browser scrollbar track/thumb colours |
 
 ### Typography
 
@@ -61,7 +62,10 @@ or add application classes through `className` — no component source changes a
 - **Light** is the default (`:root`).
 - **Dark** follows the OS via `@media (prefers-color-scheme: dark)` unless `data-theme` is set on
   an ancestor (`:root:not([data-theme])`). `data-theme="dark"` and `data-theme="light"` force a
-  theme on any container. In the fixtures the attribute is set on the document root.
+  theme on any container. In the fixtures the attribute is set on the document root; the gallery
+  header switches System/Light/Dark through `nextui.Theme`. The same theme blocks set
+  `color-scheme` and the scrollbar token colours (`scrollbar-color` on `html`) so native and
+  WebKit/Chromium scrollbars follow the selected theme.
 - **Density**: `data-density="compact"` on a container tightens control heights, padding and the
   middle font size; the default is comfortable/touch-sized. Place it on the app root (not on
   `:root` only) so all descendants inherit.

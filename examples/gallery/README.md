@@ -5,7 +5,7 @@ visual baselines, keyboard/mouse smoke and the accessibility/id audit.
 
 ## Stories
 
-- **Overview** — primitives, feedback, toolbar, `OverlayController` confirm/toast and a declarative `Modal`.
+- **Overview** — primitives, feedback, toolbar, `OverlayController` confirm/toast and a declarative `Modal`. The header theme picker switches the document between System, Light and Dark (`nextui.Theme` / `data-theme`).
 - **Forms** — the shared business form (`FormDemoView`) and locale-aware inputs (`I18nDemoView`: 21 US/European locales, numeric/date/time formatting and parsing, localized picker).
 - **Navigation** — the shared shell/splitter/toolbar/tabs/tree demo (`NavigationDemoView`).
 - **Data grid** — the complete grid story (`GridDemoView`): editable orders grid with add/delete toolbar, 1,200-row paged grid, 5,000-row scroll-driven virtual grid (frozen Order/Customer columns, sort, filter, resize, drag/keyboard column moving, single selection, read-only) and a read-only fixed-column grid (two frozen columns + horizontal scroll, single selection).
