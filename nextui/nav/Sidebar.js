@@ -6,11 +6,11 @@ import { View } from "../../coconut/vdom/View.js";
 import { ConstObservable, Observable } from "../../tink/state/Observable.js";
 import { Widget } from "../../coconut/diffing/Widget.js";
 import { WidgetFactory } from "../../coconut/diffing/internal/WidgetFactory.js";
-import { Css_nav_9a96cf_02c21c11 } from "../css/generated/Css_nav_9a96cf_02c21c11.js";
+import { Css_nav_9a96cf_b9bfdfa3 } from "../css/generated/Css_nav_9a96cf_b9bfdfa3.js";
 import { ClassName } from "../../tink/domspec/ClassName.js";
 
 export class Sidebar extends View {
-	static css = Css_nav_9a96cf_02c21c11.load();
+	static css = Css_nav_9a96cf_b9bfdfa3.load();
 	static #__factory;
 	constructor(__coco_data_, implicits) {
 		Widget._hx_skip_constructor = true;

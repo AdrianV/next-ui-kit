@@ -13,9 +13,11 @@ import { AutoObservable } from "../../tink/state/internal/AutoObservable.js";
 import { Std } from "../../Std.js";
 import { Widget } from "../../coconut/diffing/Widget.js";
 import { WidgetFactory } from "../../coconut/diffing/internal/WidgetFactory.js";
+import { Timer } from "../../haxe/Timer.js";
 import { StringMap } from "../../haxe/ds/StringMap.js";
 import { SelectionOps } from "../collections/SelectionOps.js";
-import { Css_data_e7e8a7_af5a5ee3 } from "../css/generated/Css_data_e7e8a7_af5a5ee3.js";
+import { Css_data_e7e8a7_df8d5da2 } from "../css/generated/Css_data_e7e8a7_df8d5da2.js";
+import { DragScroll } from "../internal/DragScroll.js";
 import { VirtualWindow } from "../internal/VirtualWindow.js";
 import { Platform } from "../../portable/Platform.js";
 import { ClassName } from "../../tink/domspec/ClassName.js";
@@ -23,7 +25,7 @@ import { Scheduler } from "../../tink/state/Scheduler.js";
 import { Computation } from "../../tink/state/internal/Computation.js";
 
 export class DataTable extends View {
-	static css = Css_data_e7e8a7_af5a5ee3.load();
+	static css = Css_data_e7e8a7_df8d5da2.load();
 	static #__factory;
 	constructor(__coco_data_, implicits) {
 		Widget._hx_skip_constructor = true;
@@ -32,6 +34,7 @@ export class DataTable extends View {
 		this._hx_constructor(__coco_data_, implicits);
 	}
 	_hx_constructor(__coco_data_, implicits) {
+		this.suppressScrollClick = false;
 		this.lastVirtualVersion = -1;
 		this.resetVirtualScroll = false;
 		this.win = new VirtualWindow();
@@ -69,6 +72,7 @@ export class DataTable extends View {
 		this.__coco_scrollLeft = State.new(0);
 		this.__coco_virtualRev = State.new(0);
 		this.__coco_headerHeight = State.new(0);
+		this.__coco_headerRowHeight = State.new(0);
 		this.__coco_dragColumn = State.new("");
 		this.__coco_dropColumn = State.new("");
 		this.__initAttributes(__coco_data_);
@@ -384,8 +388,33 @@ export class DataTable extends View {
 			this.applyRowPointerSelection(row, this.rowKey(row), event, true);
 		};
 	}
+	consumeDragClick() {
+		if (!this.suppressScrollClick) {
+			return false;
+		}
+		this.suppressScrollClick = false;
+		return true;
+	}
+	dragScrollMouseDown(event) {
+		if (this.scrollWrap == null) {
+			return;
+		}
+		const target = event.target;
+		if (DragScroll.isInteractiveTarget(target, this.scrollWrap)) {
+			return;
+		}
+		DragScroll.begin(event, this.scrollWrap, true, () => {
+			this.suppressScrollClick = true;
+			Timer.delay(() => {
+				this.suppressScrollClick = false;
+			}, 0);
+		});
+	}
 	rowClickHandler(row) {
 		return (event) => {
+			if (this.consumeDragClick()) {
+				return;
+			}
 			this.applyRowPointerSelection(row, this.rowKey(row), event, false);
 		};
 	}
@@ -420,6 +449,9 @@ export class DataTable extends View {
 	}
 	cellClickHandler(row, column) {
 		return (event) => {
+			if (this.consumeDragClick()) {
+				return;
+			}
 			const target = event.target;
 			if (target != null && (target.localName == "input" || target.localName == "textarea")) {
 				return;
@@ -644,6 +676,14 @@ export class DataTable extends View {
 		if (Math.abs(offset - State.get_value(this.__coco_headerHeight)) > 0.5) {
 			Scheduler.atomically(() => {
 				this.__coco_headerHeight.set(offset);
+			});
+		}
+		const headRow = this.root == null ? null : Platform.byId(this.root, this.baseId() + "-head-row");
+		const rowRect = headRow == null ? null : Platform.rect(headRow);
+		if (rowRect != null && rowRect.height > 0 && Math.abs(rowRect.height - State.get_value(this.__coco_headerRowHeight)) > 0.5) {
+			Scheduler.atomically(() => {
+				const param = rowRect.height;
+				this.__coco_headerRowHeight.set(param);
 			});
 		}
 	}
@@ -1185,12 +1225,15 @@ export class DataTable extends View {
 		const ty = withY && Observable.get_value(this.__coco_virtual) ? State.get_value(this.__coco_scrollTop) : 0.0;
 		return "translate(" + (tx == null ? "null" : "" + tx) + "px, " + (ty == null ? "null" : "" + ty) + "px)";
 	}
+	stickyHeaders() {
+		return Observable.get_value(this.__coco_virtual) && Platform.supportsStickyTableHeaders();
+	}
 	headerStyle(column) {
 		const style = {
 			width: Std.string(Observable.get_value(this.__coco_source).columnWidth(column.id)) + "px",
 			textAlign: Std.string(column.align)
 		};
-		const withY = Observable.get_value(this.__coco_virtual);
+		const withY = Observable.get_value(this.__coco_virtual) && !this.stickyHeaders();
 		if (withY) {
 			style.zIndex = "5";
 		}
@@ -1204,7 +1247,10 @@ export class DataTable extends View {
 	}
 	filterHeaderStyle(column) {
 		const style = {};
-		const withY = Observable.get_value(this.__coco_virtual);
+		const withY = Observable.get_value(this.__coco_virtual) && !this.stickyHeaders();
+		if (this.stickyHeaders()) {
+			style.top = Std.string(State.get_value(this.__coco_headerRowHeight)) + "px";
+		}
 		if (withY) {
 			style.zIndex = "4";
 		}
@@ -1218,7 +1264,7 @@ export class DataTable extends View {
 	}
 	actionHeaderStyle() {
 		const style = {};
-		const withY = Observable.get_value(this.__coco_virtual);
+		const withY = Observable.get_value(this.__coco_virtual) && !this.stickyHeaders();
 		if (withY) {
 			style.zIndex = "5";
 		}
@@ -1359,7 +1405,8 @@ export class DataTable extends View {
 					return extra1;
 				}
 			})() : extra1 == null || extra1 == "" ? base2 : base2 + " " + extra1),
-			style: useVirtual ? { height: Std.string(Observable.get_value(this.__coco_virtualHeight)) + "px" } : null
+			style: useVirtual ? { height: Std.string(Observable.get_value(this.__coco_virtualHeight)) + "px" } : null,
+			onmousedown: $hx.bind(this, "dragScrollMouseDown")
 		};
 		const hxxMeta2 = {};
 		const attr3 = {
@@ -1482,7 +1529,7 @@ export class DataTable extends View {
 			const children1 = [Html.DIV.vnode(attr1, hxxMeta1.key, hxxMeta1.ref, __r)];
 			__r3.push(Html.TH.vnode(attr, hxxMeta.key, hxxMeta.ref, children1));
 		}
-		__r2.push(Html.TR.vnode({ role: "row" }, hxxMeta4.key, hxxMeta4.ref, __r3));
+		__r2.push(Html.TR.vnode({ id: base + "-head-row", role: "row" }, hxxMeta4.key, hxxMeta4.ref, __r3));
 		if (Observable.get_value(this.__coco_filterable)) {
 			const hxxMeta = {};
 			const attr = { className: ClassName.ofString(DataTable.css.filterRow) };
@@ -1969,6 +2016,13 @@ export class DataTable extends View {
 	}
 	set headerHeight(param) {
 		this.__coco_headerHeight.set(param);
+		return param;
+	}
+	get headerRowHeight() {
+		return State.get_value(this.__coco_headerRowHeight);
+	}
+	set headerRowHeight(param) {
+		this.__coco_headerRowHeight.set(param);
 		return param;
 	}
 	get dragColumn() {

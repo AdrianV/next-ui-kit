@@ -11,11 +11,13 @@ import { AutoObservable } from "../../tink/state/internal/AutoObservable.js";
 import { Std } from "../../Std.js";
 import { Widget } from "../../coconut/diffing/Widget.js";
 import { WidgetFactory } from "../../coconut/diffing/internal/WidgetFactory.js";
+import { Timer } from "../../haxe/Timer.js";
 import { StringMap } from "../../haxe/ds/StringMap.js";
 import { CollectionHandle } from "../collections/CollectionHandle.js";
 import { ItemState } from "../collections/ItemState.js";
 import { SelectionOps } from "../collections/SelectionOps.js";
-import { Css_data_e7e8a7_af5a5ee3 } from "../css/generated/Css_data_e7e8a7_af5a5ee3.js";
+import { Css_data_e7e8a7_df8d5da2 } from "../css/generated/Css_data_e7e8a7_df8d5da2.js";
+import { DragScroll } from "../internal/DragScroll.js";
 import { VirtualWindow } from "../internal/VirtualWindow.js";
 import { Platform } from "../../portable/Platform.js";
 import { ClassName } from "../../tink/domspec/ClassName.js";
@@ -23,7 +25,7 @@ import { Scheduler } from "../../tink/state/Scheduler.js";
 import { Computation } from "../../tink/state/internal/Computation.js";
 
 export class VirtualGrid extends View {
-	static css = Css_data_e7e8a7_af5a5ee3.load();
+	static css = Css_data_e7e8a7_df8d5da2.load();
 	static #__factory;
 	constructor(__coco_data_, implicits) {
 		Widget._hx_skip_constructor = true;
@@ -32,6 +34,7 @@ export class VirtualGrid extends View {
 		this._hx_constructor(__coco_data_, implicits);
 	}
 	_hx_constructor(__coco_data_, implicits) {
+		this.suppressScrollClick = false;
 		this.resetScroll = false;
 		this.pendingTries = 0;
 		this.pendingTarget = null;
@@ -330,8 +333,33 @@ export class VirtualGrid extends View {
 			}
 		}
 	}
+	consumeDragClick() {
+		if (!this.suppressScrollClick) {
+			return false;
+		}
+		this.suppressScrollClick = false;
+		return true;
+	}
+	dragScrollMouseDown(event) {
+		if (this.root == null) {
+			return;
+		}
+		const target = event.target;
+		if (DragScroll.isInteractiveTarget(target, this.root)) {
+			return;
+		}
+		DragScroll.begin(event, this.root, true, () => {
+			this.suppressScrollClick = true;
+			Timer.delay(() => {
+				this.suppressScrollClick = false;
+			}, 0);
+		});
+	}
 	rowClickHandler(index, key) {
 		return (event) => {
+			if (this.consumeDragClick()) {
+				return;
+			}
 			const target = event.target;
 			if (target != null) {
 				const tag = target.localName;
@@ -809,20 +837,13 @@ export class VirtualGrid extends View {
 		}
 	}
 	headerStyle(column) {
-		const style = {
+		return {
 			width: (column.width == null ? "null" : "" + column.width) + "px",
 			textAlign: Std.string(column.align)
 		};
-		style.transform = "translate(0px, " + Std.string(State.get_value(this.__coco_scrollTop)) + "px)";
-		style.zIndex = "5";
-		return style;
 	}
 	actionHeaderStyle() {
-		return {
-			width: "32px",
-			transform: "translate(0px, " + Std.string(State.get_value(this.__coco_scrollTop)) + "px)",
-			zIndex: "5"
-		};
+		return { width: "32px" };
 	}
 	cellStyle(column) {
 		return {
@@ -886,6 +907,7 @@ export class VirtualGrid extends View {
 			role: "grid",
 			tabIndex: attr2,
 			onkeydown: $hx.bind(this, "keyDown"),
+			onmousedown: $hx.bind(this, "dragScrollMouseDown"),
 			style: attr3,
 			attributes: {
 				"aria-label": attr4,
@@ -899,23 +921,26 @@ export class VirtualGrid extends View {
 				"data-variable": variable ? "true" : "false"
 			}
 		};
-		const hxxMeta1 = { ref: $hx.bind(this, "_coco_set_tableEl") };
-		const attr8 = ClassName.ofString(VirtualGrid.css.vgridTable);
-		const attr9 = Observable.get_value(this.__coco_ariaLabel);
-		const attr10 = {
-			id: base + "-table",
-			className: attr8,
-			role: "grid",
-			style: { width: (tableWidth == null ? "null" : "" + tableWidth) + "px" },
-			attributes: {
-				"aria-label": attr9,
-				"aria-rowcount": total == null ? "null" : "" + total,
-				"aria-colcount": cols.length == null ? "null" : "" + cols.length
-			}
+		const hxxMeta1 = {};
+		const attr8 = {
+			id: base + "-content",
+			className: ClassName.ofString(VirtualGrid.css.vgridContent)
 		};
 		const __r = [];
 		const hxxMeta2 = {};
+		const attr9 = {
+			id: base + "-head-wrap",
+			className: ClassName.ofString(VirtualGrid.css.vgridHeaderWrap)
+		};
 		const hxxMeta3 = {};
+		const attr10 = {
+			id: base + "-head-table",
+			className: ClassName.ofString(VirtualGrid.css.vgridTable),
+			role: "presentation",
+			style: { width: (tableWidth == null ? "null" : "" + tableWidth) + "px" }
+		};
+		const hxxMeta4 = {};
+		const hxxMeta5 = {};
 		const __r1 = [];
 		if (Observable.get_value(this.__coco_rowDetail) != null) {
 			const hxxMeta = {};
@@ -962,11 +987,49 @@ export class VirtualGrid extends View {
 			__r1.push(Html.TH.vnode(attr, hxxMeta.key, hxxMeta.ref, [children]));
 		}
 		const children = [
-			Html.TR.vnode({ id: base + "-head", role: "row" }, hxxMeta3.key, hxxMeta3.ref, __r1)
+			Html.TR.vnode({ id: base + "-head", role: "row" }, hxxMeta5.key, hxxMeta5.ref, __r1)
 		];
-		__r.push(Html.THEAD.vnode({}, hxxMeta2.key, hxxMeta2.ref, children));
-		const hxxMeta4 = {};
+		const children1 = [Html.THEAD.vnode({}, hxxMeta4.key, hxxMeta4.ref, children)];
+		const children2 = [Html.TABLE.vnode(attr10, hxxMeta3.key, hxxMeta3.ref, children1)];
+		__r.push(Html.DIV.vnode(attr9, hxxMeta2.key, hxxMeta2.ref, children2));
+		const hxxMeta6 = { ref: $hx.bind(this, "_coco_set_tableEl") };
+		const attr11 = ClassName.ofString(VirtualGrid.css.vgridTable);
+		const attr12 = Observable.get_value(this.__coco_ariaLabel);
+		const attr13 = {
+			id: base + "-table",
+			className: attr11,
+			role: "grid",
+			style: { width: (tableWidth == null ? "null" : "" + tableWidth) + "px" },
+			attributes: {
+				"aria-label": attr12,
+				"aria-rowcount": total == null ? "null" : "" + total,
+				"aria-colcount": cols.length == null ? "null" : "" + cols.length
+			}
+		};
+		const hxxMeta7 = {};
 		const __r2 = [];
+		const hxxMeta8 = { key: "width-row" };
+		const attr14 = {
+			className: ClassName.ofString(VirtualGrid.css.vgridWidthRow),
+			attributes: { "aria-hidden": "true" }
+		};
+		const __r3 = [];
+		if (Observable.get_value(this.__coco_rowDetail) != null) {
+			const hxxMeta = {};
+			const __r = [];
+			__r3.push(Html.TD.vnode({ style: { width: "32px" } }, hxxMeta.key, hxxMeta.ref, __r));
+		}
+		if (this.showCheckboxes()) {
+			const hxxMeta = {};
+			const __r = [];
+			__r3.push(Html.TD.vnode({ style: { width: "32px" } }, hxxMeta.key, hxxMeta.ref, __r));
+		}
+		for (const column of cols) {
+			const hxxMeta = {};
+			const __r = [];
+			__r3.push(Html.TD.vnode({ style: { width: (column.width == null ? "null" : "" + column.width) + "px" } }, hxxMeta.key, hxxMeta.ref, __r));
+		}
+		__r2.push(Html.TR.vnode(attr14, hxxMeta8.key, hxxMeta8.ref, __r3));
 		if (range.topSpacer > 0) {
 			const hxxMeta = { key: "top-spacer" };
 			const attr = {
@@ -1132,9 +1195,10 @@ export class VirtualGrid extends View {
 			];
 			__r2.push(Html.TR.vnode(attr, hxxMeta.key, hxxMeta.ref, children));
 		}
-		__r.push(Html.TBODY.vnode({}, hxxMeta4.key, hxxMeta4.ref, __r2));
-		const children1 = [Html.TABLE.vnode(attr10, hxxMeta1.key, hxxMeta1.ref, __r)];
-		return Html.DIV.vnode(attr7, hxxMeta.key, hxxMeta.ref, children1);
+		const children3 = [Html.TBODY.vnode({}, hxxMeta7.key, hxxMeta7.ref, __r2)];
+		__r.push(Html.TABLE.vnode(attr13, hxxMeta6.key, hxxMeta6.ref, children3));
+		const children4 = [Html.DIV.vnode(attr8, hxxMeta1.key, hxxMeta1.ref, __r)];
+		return Html.DIV.vnode(attr7, hxxMeta.key, hxxMeta.ref, children4);
 	}
 	get id() {
 		return Observable.get_value(this.__coco_id);

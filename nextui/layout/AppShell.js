@@ -12,14 +12,14 @@ import { State } from "../../tink/state/State.js";
 import { AutoObservable } from "../../tink/state/internal/AutoObservable.js";
 import { Widget } from "../../coconut/diffing/Widget.js";
 import { WidgetFactory } from "../../coconut/diffing/internal/WidgetFactory.js";
-import { Css_layout_ec46cb_86b1e335 } from "../css/generated/Css_layout_ec46cb_86b1e335.js";
+import { Css_layout_ec46cb_9a83257c } from "../css/generated/Css_layout_ec46cb_9a83257c.js";
 import { Platform } from "../../portable/Platform.js";
 import { ClassName } from "../../tink/domspec/ClassName.js";
 import { Scheduler } from "../../tink/state/Scheduler.js";
 import { Computation } from "../../tink/state/internal/Computation.js";
 
 export class AppShell extends View {
-	static css = Css_layout_ec46cb_86b1e335.load();
+	static css = Css_layout_ec46cb_9a83257c.load();
 	static #__factory;
 	constructor(__coco_data_, implicits) {
 		Widget._hx_skip_constructor = true;

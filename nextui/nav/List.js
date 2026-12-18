@@ -12,10 +12,12 @@ import { AutoObservable } from "../../tink/state/internal/AutoObservable.js";
 import { Std } from "../../Std.js";
 import { Widget } from "../../coconut/diffing/Widget.js";
 import { WidgetFactory } from "../../coconut/diffing/internal/WidgetFactory.js";
+import { Timer } from "../../haxe/Timer.js";
 import { CollectionHandle } from "../collections/CollectionHandle.js";
 import { ItemState } from "../collections/ItemState.js";
 import { SelectionOps } from "../collections/SelectionOps.js";
-import { Css_nav_9a96cf_02c21c11 } from "../css/generated/Css_nav_9a96cf_02c21c11.js";
+import { Css_nav_9a96cf_b9bfdfa3 } from "../css/generated/Css_nav_9a96cf_b9bfdfa3.js";
+import { DragScroll } from "../internal/DragScroll.js";
 import { ListItem } from "./ListItem.js";
 import { Platform } from "../../portable/Platform.js";
 import { ClassName } from "../../tink/domspec/ClassName.js";
@@ -23,7 +25,7 @@ import { Scheduler } from "../../tink/state/Scheduler.js";
 import { Computation } from "../../tink/state/internal/Computation.js";
 
 export class List extends View {
-	static css = Css_nav_9a96cf_02c21c11.load();
+	static css = Css_nav_9a96cf_b9bfdfa3.load();
 	static ACTION_WIDTH = 64.0;
 	static #__factory;
 	constructor(__coco_data_, implicits) {
@@ -40,6 +42,9 @@ export class List extends View {
 		this.selectionAnchor = null;
 		this.swipeKey = null;
 		this.handleImpl = null;
+		this.suppressScrollClick = false;
+		this.indexSuppressClick = false;
+		this.indexScrollUnsub = null;
 		this.indexResizeUnsub = null;
 		this.indexSizeUnsub = null;
 		this.indexAncestor = null;
@@ -79,6 +84,8 @@ export class List extends View {
 		this.__coco_swipeDragKey = State.new(null);
 		this.__coco_swipeDragOffset = State.new(0);
 		this.__coco_indexMaxHeight = State.new(0);
+		this.__coco_indexCanUp = State.new(false);
+		this.__coco_indexCanDown = State.new(false);
 		this.__initAttributes(__coco_data_);
 		const snapshot = null;
 		super._hx_constructor(() => this.render(), null, null, null, (firstTime) => {
@@ -468,6 +475,9 @@ export class List extends View {
 	}
 	rowClickHandler(item, key) {
 		return (event) => {
+			if (this.consumeDragClick()) {
+				return;
+			}
 			if (this.suppressClickKey == key) {
 				this.suppressClickKey = null;
 				return;
@@ -982,6 +992,125 @@ export class List extends View {
 		}
 		this.measureIndexRail();
 	}
+	syncIndexScroll() {
+		const active = this.hasSections() && Observable.get_value(this.__coco_showIndex) && this.indexScrollEl != null;
+		if (!active) {
+			if (this.indexScrollUnsub != null) {
+				this.indexScrollUnsub();
+				this.indexScrollUnsub = null;
+			}
+			if (State.get_value(this.__coco_indexCanUp) || State.get_value(this.__coco_indexCanDown)) {
+				Scheduler.atomically(() => {
+					this.__coco_indexCanUp.set(false);
+					this.__coco_indexCanDown.set(false);
+				});
+			}
+			return;
+		}
+		if (this.indexScrollUnsub == null) {
+			this.indexScrollUnsub = Platform.onScroll(this.indexScrollEl, $hx.bind(this, "measureIndexScroll"));
+		}
+		this.measureIndexScroll();
+	}
+	measureIndexScroll() {
+		if (this.indexScrollEl == null) {
+			return;
+		}
+		const top = Platform.scrollTop(this.indexScrollEl);
+		const view = Platform.clientHeight(this.indexScrollEl);
+		const total = Platform.scrollHeight(this.indexScrollEl);
+		const up = top > 0.5;
+		const down = top + view < total - 0.5;
+		if (up != State.get_value(this.__coco_indexCanUp) || down != State.get_value(this.__coco_indexCanDown)) {
+			Scheduler.atomically(() => {
+				this.__coco_indexCanUp.set(up);
+				this.__coco_indexCanDown.set(down);
+			});
+		}
+	}
+	scrollIndexBy(delta) {
+		if (this.indexScrollEl == null) {
+			return;
+		}
+		const top = Platform.scrollTop(this.indexScrollEl);
+		const view = Platform.clientHeight(this.indexScrollEl);
+		let max = Platform.scrollHeight(this.indexScrollEl) - view;
+		if (max < 0) {
+			max = 0;
+		}
+		let next = top + delta;
+		if (next < 0) {
+			next = 0;
+		}
+		if (next > max) {
+			next = max;
+		}
+		Platform.setScrollTop(this.indexScrollEl, next);
+		this.measureIndexScroll();
+	}
+	indexPageStep() {
+		if (this.indexScrollEl == null) {
+			return 40;
+		}
+		const view = Platform.clientHeight(this.indexScrollEl);
+		if (view > 40) {
+			return view * 0.8;
+		} else {
+			return 40;
+		}
+	}
+	scrollIndexUp(event) {
+		event.stopPropagation();
+		this.scrollIndexBy(-this.indexPageStep());
+	}
+	scrollIndexDown(event) {
+		event.stopPropagation();
+		this.scrollIndexBy(this.indexPageStep());
+	}
+	indexButtonClick(sectionId) {
+		if (this.indexSuppressClick) {
+			this.indexSuppressClick = false;
+			return;
+		}
+		this.jumpToSection(sectionId);
+	}
+	indexRailMouseDown(event) {
+		if (event.button != 0 || this.indexScrollEl == null) {
+			return;
+		}
+		event.stopPropagation();
+		const target = event.target;
+		let startedOnButton = false;
+		let node = target;
+		while (node != null && node != this.indexScrollEl) {
+			if (node.localName == "button") {
+				startedOnButton = true;
+				break;
+			}
+			node = node.parentElement;
+		}
+		const startY = event.clientY;
+		const startTop = Platform.scrollTop(this.indexScrollEl);
+		let moved = false;
+		this.indexSuppressClick = false;
+		Platform.startPointerDrag(this.indexScrollEl, (x, y) => {
+			const dy = y - startY;
+			if (!moved && Math.abs(dy) > 3) {
+				moved = true;
+			}
+			if (moved) {
+				Platform.setScrollTop(this.indexScrollEl, startTop - dy);
+				this.measureIndexScroll();
+			}
+		}, (x, y) => {
+			if (moved && startedOnButton) {
+				this.indexSuppressClick = true;
+				Timer.delay(() => {
+					this.indexSuppressClick = false;
+				}, 0);
+			}
+		});
+	}
 	viewDidMount() {
 		if (Observable.get_value(this.__coco_handle) != null) {
 			Observable.get_value(this.__coco_handle)(this.makeHandle());
@@ -992,10 +1121,12 @@ export class List extends View {
 			});
 		}
 		this.syncIndexRail();
+		this.syncIndexScroll();
 		this.syncSelectionView(true);
 	}
 	viewDidUpdate() {
 		this.syncIndexRail();
+		this.syncIndexScroll();
 		this.syncSelectionView(false);
 		if (this.pendingFocusReorder != null) {
 			const el = Platform.byId(this.root, this.reorderHandleId(this.pendingFocusReorder));
@@ -1021,6 +1152,36 @@ export class List extends View {
 			this.indexResizeUnsub();
 			this.indexResizeUnsub = null;
 		}
+		if (this.indexScrollUnsub != null) {
+			this.indexScrollUnsub();
+			this.indexScrollUnsub = null;
+		}
+	}
+	consumeDragClick() {
+		if (!this.suppressScrollClick) {
+			return false;
+		}
+		this.suppressScrollClick = false;
+		return true;
+	}
+	dragScrollMouseDown(event) {
+		if (this.root == null) {
+			return;
+		}
+		const scroll = this.indexAncestor != null ? this.indexAncestor : Platform.scrollParent(this.root);
+		if (scroll == null) {
+			return;
+		}
+		const target = event.target;
+		if (DragScroll.isInteractiveTarget(target, this.root)) {
+			return;
+		}
+		DragScroll.begin(event, scroll, false, () => {
+			this.suppressScrollClick = true;
+			Timer.delay(() => {
+				this.suppressScrollClick = false;
+			}, 0);
+		});
 	}
 	renderRow(entry, total) {
 		const key = entry.key;
@@ -1237,6 +1398,7 @@ export class List extends View {
 			}
 		})() : extra1 == null || extra1 == "" ? base1 : base1 + " " + extra1);
 		const _gthis1 = $hx.bind(this, "keyDown");
+		const _gthis2 = $hx.bind(this, "dragScrollMouseDown");
 		const attr2 = useIndex ? null : Observable.get_value(this.__coco_ariaLabel);
 		const attr3 = Observable.get_value(this.__coco_inset) ? "true" : "false";
 		const attr4 = {
@@ -1244,6 +1406,7 @@ export class List extends View {
 			className: attr1,
 			role: useIndex ? null : "listbox",
 			onkeydown: _gthis1,
+			onmousedown: _gthis2,
 			attributes: {
 				"aria-label": attr2,
 				"data-inset": attr3,
@@ -1318,6 +1481,27 @@ export class List extends View {
 				attributes: { "aria-label": "List sections" }
 			};
 			const __r1 = [];
+			if (State.get_value(this.__coco_indexCanUp)) {
+				const hxxMeta = {};
+				const attr = {
+					id: this.baseId() + "-index-up",
+					type: "button",
+					className: ClassName.ofString(List.css.listIndexScrollButton),
+					onclick: $hx.bind(this, "scrollIndexUp"),
+					attributes: { "aria-label": "Scroll sections up" }
+				};
+				const children = new AutoObservable(Computation.sync(() => "chevron-up"));
+				const children1 = new AutoObservable(Computation.sync(() => "sm"));
+				const children2 = [Icon.fromHxx({}, { name: children, size: children1 })];
+				__r1.push(Html.BUTTON.vnode(attr, hxxMeta.key, hxxMeta.ref, children2));
+			}
+			const hxxMeta1 = { ref: $hx.bind(this, "_coco_set_indexScrollEl") };
+			const attr1 = {
+				id: this.baseId() + "-index-scroll",
+				className: ClassName.ofString(List.css.listIndexScroll),
+				onmousedown: $hx.bind(this, "indexRailMouseDown")
+			};
+			const __r2 = [];
 			for (const section of Observable.get_value(this.__coco_sections)) {
 				const hxxMeta = {};
 				const attr = {
@@ -1325,13 +1509,28 @@ export class List extends View {
 					type: "button",
 					className: ClassName.ofString(List.css.listIndexButton),
 					onclick: (_) => {
-						this.jumpToSection(section.id);
+						this.indexButtonClick(section.id);
 					},
 					attributes: { "aria-label": "Jump to " + section.label }
 				};
 				const s = section.label;
 				const children = s == null ? null : Text.inst.vnode(s);
-				__r1.push(Html.BUTTON.vnode(attr, hxxMeta.key, hxxMeta.ref, [children]));
+				__r2.push(Html.BUTTON.vnode(attr, hxxMeta.key, hxxMeta.ref, [children]));
+			}
+			__r1.push(Html.DIV.vnode(attr1, hxxMeta1.key, hxxMeta1.ref, __r2));
+			if (State.get_value(this.__coco_indexCanDown)) {
+				const hxxMeta = {};
+				const attr = {
+					id: this.baseId() + "-index-down",
+					type: "button",
+					className: ClassName.ofString(List.css.listIndexScrollButton),
+					onclick: $hx.bind(this, "scrollIndexDown"),
+					attributes: { "aria-label": "Scroll sections down" }
+				};
+				const children = new AutoObservable(Computation.sync(() => "chevron-down"));
+				const children1 = new AutoObservable(Computation.sync(() => "sm"));
+				const children2 = [Icon.fromHxx({}, { name: children, size: children1 })];
+				__r1.push(Html.BUTTON.vnode(attr, hxxMeta.key, hxxMeta.ref, children2));
 			}
 			__r.push(Html.DIV.vnode(attr, hxxMeta.key, hxxMeta.ref, __r1));
 		}
@@ -1430,6 +1629,9 @@ export class List extends View {
 	_coco_set_root(param) {
 		this.root = param;
 	}
+	_coco_set_indexScrollEl(param) {
+		this.indexScrollEl = param;
+	}
 	get localActive() {
 		return State.get_value(this.__coco_localActive);
 	}
@@ -1463,6 +1665,20 @@ export class List extends View {
 	}
 	set indexMaxHeight(param) {
 		this.__coco_indexMaxHeight.set(param);
+		return param;
+	}
+	get indexCanUp() {
+		return State.get_value(this.__coco_indexCanUp);
+	}
+	set indexCanUp(param) {
+		this.__coco_indexCanUp.set(param);
+		return param;
+	}
+	get indexCanDown() {
+		return State.get_value(this.__coco_indexCanDown);
+	}
+	set indexCanDown(param) {
+		this.__coco_indexCanDown.set(param);
 		return param;
 	}
 	__initAttributes(attributes) {

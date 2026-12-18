@@ -63,6 +63,7 @@ export class NavigationDemoView extends View {
 		this.__coco_splitRow = State.new(0.4);
 		this.__coco_splitCol = State.new(0.5);
 		this.__coco_splitCollapsed = State.new(false);
+		this.__coco_splitColCollapsed = State.new(false);
 		this.__initAttributes(__coco_data_);
 		const snapshot = null;
 		super._hx_constructor(() => this.render(), null, null, null, null);
@@ -328,7 +329,11 @@ export class NavigationDemoView extends View {
 					const compute3 = new AutoObservable(Computation.sync(() => (r) => {
 						this.__coco_splitCol.set(r);
 					}));
-					const compute4 = new AutoObservable(Computation.sync(() => {
+					const compute4 = new AutoObservable(Computation.sync(() => State.get_value(this.__coco_splitColCollapsed)));
+					const compute5 = new AutoObservable(Computation.sync(() => (c) => {
+						this.__coco_splitColCollapsed.set(c);
+					}));
+					const compute6 = new AutoObservable(Computation.sync(() => {
 						const compute = new ConstObservable("split-top");
 						const compute1 = new AutoObservable(Computation.sync(() => {
 							const compute = new ConstObservable("split-top-text");
@@ -337,7 +342,7 @@ export class NavigationDemoView extends View {
 						}));
 						return [Pane.fromHxx({}, { id: compute, children: compute1 })];
 					}));
-					const compute5 = new AutoObservable(Computation.sync(() => {
+					const compute7 = new AutoObservable(Computation.sync(() => {
 						const compute = new ConstObservable("split-bottom");
 						const compute1 = new AutoObservable(Computation.sync(() => {
 							const compute = new ConstObservable("split-bottom-text");
@@ -352,8 +357,10 @@ export class NavigationDemoView extends View {
 							direction: compute1,
 							ratio: compute2,
 							onRatioChange: compute3,
-							first: compute4,
-							second: compute5
+							collapsed: compute4,
+							onCollapsedChange: compute5,
+							first: compute6,
+							second: compute7
 						})
 					];
 				}));
@@ -617,6 +624,13 @@ export class NavigationDemoView extends View {
 	}
 	set splitCollapsed(param) {
 		this.__coco_splitCollapsed.set(param);
+		return param;
+	}
+	get splitColCollapsed() {
+		return State.get_value(this.__coco_splitColCollapsed);
+	}
+	set splitColCollapsed(param) {
+		this.__coco_splitColCollapsed.set(param);
 		return param;
 	}
 	__initAttributes(attributes) {}

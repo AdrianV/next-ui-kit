@@ -11,13 +11,13 @@ import { AutoObservable } from "../../tink/state/internal/AutoObservable.js";
 import { Std } from "../../Std.js";
 import { Widget } from "../../coconut/diffing/Widget.js";
 import { WidgetFactory } from "../../coconut/diffing/internal/WidgetFactory.js";
-import { Css_layout_ec46cb_86b1e335 } from "../css/generated/Css_layout_ec46cb_86b1e335.js";
+import { Css_layout_ec46cb_9a83257c } from "../css/generated/Css_layout_ec46cb_9a83257c.js";
 import { Platform } from "../../portable/Platform.js";
 import { ClassName } from "../../tink/domspec/ClassName.js";
 import { Computation } from "../../tink/state/internal/Computation.js";
 
 export class Splitter extends View {
-	static css = Css_layout_ec46cb_86b1e335.load();
+	static css = Css_layout_ec46cb_9a83257c.load();
 	static #__factory;
 	constructor(__coco_data_, implicits) {
 		Widget._hx_skip_constructor = true;
@@ -86,6 +86,9 @@ export class Splitter extends View {
 		if (Observable.get_value(this.__coco_collapsible) && Observable.get_value(this.__coco_onCollapsedChange) != null) {
 			Observable.get_value(this.__coco_onCollapsedChange)(!Observable.get_value(this.__coco_collapsed));
 		}
+	}
+	collapseButtonMouseDown(event) {
+		event.stopPropagation();
 	}
 	collapseButtonClick(event) {
 		event.stopPropagation();
@@ -156,7 +159,7 @@ export class Splitter extends View {
 		};
 		const __r = [];
 		if (!Observable.get_value(this.__coco_collapsed)) {
-			const hxxMeta = {};
+			const hxxMeta = { key: "first" };
 			const attr = {
 				className: ClassName.ofString(Splitter.css.splitPane),
 				style: {
@@ -173,7 +176,7 @@ export class Splitter extends View {
 			}
 			__r.push(Html.DIV.vnode(attr, hxxMeta.key, hxxMeta.ref, __r1));
 		}
-		const hxxMeta1 = {};
+		const hxxMeta1 = { key: "separator" };
 		const attr2 = Observable.get_value(this.__coco_id) == null ? null : Observable.get_value(this.__coco_id) + "-separator";
 		const attr3 = ClassName.ofString(Splitter.css.separator);
 		const _gthis1 = $hx.bind(this, "mouseDown");
@@ -191,7 +194,8 @@ export class Splitter extends View {
 			const hxxMeta = {};
 			const attr = Observable.get_value(this.__coco_id) == null ? null : Observable.get_value(this.__coco_id) + "-collapse";
 			const attr1 = ClassName.ofString(Splitter.css.collapseButton);
-			const _gthis1 = $hx.bind(this, "collapseButtonClick");
+			const _gthis1 = $hx.bind(this, "collapseButtonMouseDown");
+			const _gthis2 = $hx.bind(this, "collapseButtonClick");
 			const attr2 = Observable.get_value(this.__coco_collapsed) ? "Expand pane" : "Collapse pane";
 			const children1 = new AutoObservable(Computation.sync(() => this.collapseIcon()));
 			const children2 = new AutoObservable(Computation.sync(() => "sm"));
@@ -200,7 +204,8 @@ export class Splitter extends View {
 				id: attr,
 				type: "button",
 				className: attr1,
-				onclick: _gthis1,
+				onmousedown: _gthis1,
+				onclick: _gthis2,
 				attributes: { "aria-label": attr2 }
 			}, hxxMeta.key, hxxMeta.ref, children3);
 		} else {
@@ -221,7 +226,7 @@ export class Splitter extends View {
 				"aria-expanded": attr5
 			}
 		}, hxxMeta1.key, hxxMeta1.ref, [children]));
-		const hxxMeta2 = {};
+		const hxxMeta2 = { key: "second" };
 		const attr6 = {
 			className: ClassName.ofString(Splitter.css.splitPane),
 			style: { flex: "1 1 auto" }
