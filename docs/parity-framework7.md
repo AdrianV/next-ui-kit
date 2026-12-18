@@ -93,7 +93,7 @@ Statuses are as of Phase 4 completion (2026-12-16, 0.2.0), not a release manifes
 | events | — | Out-of-scope | Framework utility: event bus; kit uses callbacks/Coconut state. |
 | init-app | — | Out-of-scope | Framework utility: F7 app bootstrap; there is no F7 runtime to initialise. |
 | installation | — | Out-of-scope | Docs/tooling: kit is a Haxe/haxelib package; see the kit README. |
-| kitchen-sink | — | Out-of-scope | Docs/demo: the kit's story gallery lives in `tests/gallery`. |
+| kitchen-sink | — | Out-of-scope | Docs/demo: the kit's story gallery lives in `examples/gallery`. |
 | lazy-modules | — | Out-of-scope | Framework/tooling: bundling concern, not a kit control. |
 | page | — | Out-of-scope | Framework utility: F7 page container/router view; kit uses `AppShell`/body and app-owned navigation. |
 | plugins-api | — | Out-of-scope | Framework utility: no plugin API; kit extensions are Haxe/Coconut components. |

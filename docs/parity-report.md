@@ -85,4 +85,4 @@ node tests/scripts/check-all.mjs --plugin
 ```
 
 Reports: `bin/kit/report.json`, `bin/gallery/report.json`, `bin/summary.json`. Gallery references:
-[tests/gallery/baselines](../../tests/gallery/baselines/README.md).
+[examples/gallery/baselines](../examples/gallery/baselines/README.md).

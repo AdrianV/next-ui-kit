@@ -7,9 +7,10 @@ source for native Helder and browser; typed enums (`Variant`, `Size`, `Tone`, `S
 `Align`, `Justify`, `TextVariant`, `HeadingLevel`, `IconName`, `ButtonType`, `TextInputType`,
 `SelectionMode`, `SortDirection`, `FilterOperator`, ...) replace stringly-typed props.
 
-The shared fixture in [`tests/kit/shared/kit`](../../tests/kit/shared/kit) is the executable
+The shared test fixture in [`tests/kit/shared/kit`](../../tests/kit/shared/kit) and the example
+demo views in [`examples/gallery/src/kit`](../examples/gallery/src/kit) are the executable
 reference for attributes, events and states; the gallery in
-[`tests/gallery/shared/gallery`](../../tests/gallery/shared/gallery) shows a composition.
+[`examples/gallery/src/gallery`](../examples/gallery/src/gallery) shows a composition.
 
 ## Primitives (`nextui.primitives`)
 

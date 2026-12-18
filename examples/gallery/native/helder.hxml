@@ -1,0 +1,10 @@
+# Interactive native gallery app (real OS window via helder.app.ui.UiWindow).
+# Shared sources are portable; Helder supplies the OS window, event loop and
+# software rasterizer. Headless visual captures live in ../native-visual.
+--custom-extension coconut_hxmc
+-lib tink_hxx
+-lib tink_domspec:0.5.0
+-lib coconut.diffing
+-lib coconut.data
+-D helder.soft
+-D helder.root=.

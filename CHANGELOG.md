@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased — example gallery (2026-12-18)
+
+### Added
+
+- **Example gallery in the kit repository:** the gallery app moved from the workspace
+  `tests/gallery` into `examples/gallery`, with its demo stories under `examples/gallery/src`.
+  The committed browser build lives in `examples/live` for GitHub Pages; the README now
+  documents dependencies, native/browser build steps, the live demo and a screenshot. The
+  Windows direct build is `examples/gallery/build.hxml`.
+
+### Changed
+
+- Workspace gallery scripts (`tests/scripts/check-gallery.mjs`, `run-gallery-native.mjs`) and
+  the kit test fixture class paths now reference `next-ui-kit/examples/gallery`; the moved
+  demo stories are shared from there instead of `tests/kit/shared`.
+
 ## Unreleased — multi-select for collections (2026-12-17)
 
 ### Added

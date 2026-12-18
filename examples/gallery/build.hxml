@@ -1,0 +1,26 @@
+# Direct Windows build of the interactive example gallery app.
+# Run from examples/gallery on Windows with hxmc/haxe:
+#   haxe build.hxml        (or: hxmc build.hxml)
+# Output: bin/gallery-app.exe
+# Expects the workspace layout next-ui/{coconut-helder,coconut-portable,
+# helder,next-ui-kit} and the Haxe libraries listed below to be installed.
+-cp native/src
+-cp src
+-cp ../../src
+-cp ../../../coconut-portable/src
+-cp ../../../coconut-helder/src
+-cp ../../../helder
+-main Main
+--custom-extension coconut_hxmc
+-lib tink_hxx
+-lib tink_domspec:0.5.0
+-lib coconut.diffing
+-lib coconut.data
+-D helder.soft
+-D helder.os=windows
+-D hxmc.target=windows-x86_64
+-D hxmc.markup-braces
+-D helder.root=../../..
+-dce full
+-D helder.release
+--custom-target hxmc=bin/gallery-app.exe

@@ -1,0 +1,11 @@
+{
+  "name": "nextui-gallery-native",
+  "private": true,
+  "haxe": {
+    "classPath": ["src", "../src", "../../../src", "../../../../coconut-portable/src", "../../../../coconut-helder/src"]
+  },
+  "helder": {
+    "name": "nextui-gallery-native",
+    "main": "Main"
+  }
+}
